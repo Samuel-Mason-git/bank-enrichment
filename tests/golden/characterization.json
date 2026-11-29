@@ -22293,22 +22293,32 @@
   }
  ],
  "backup files": [
+  "app_settings.parquet",
+  "budget_alerts.parquet",
+  "budgets.parquet",
   "category_proposals.parquet",
   "category_roles.parquet",
   "context_events.parquet",
   "judge_reviews.parquet",
   "label_events.parquet",
+  "llm_calls.parquet",
+  "log_events.parquet",
   "manifest.json",
   "parent_categories.parquet",
+  "prompt_versions.parquet",
   "rule_suggestions.parquet",
   "rules.parquet",
+  "runs.parquet",
+  "settings_changes.parquet",
   "split_events.parquet",
   "subcategories.parquet",
+  "subscription_alerts.parquet",
   "subscriptions.parquet",
   "summaries.parquet",
   "taxonomy_proposals.parquet",
   "transaction_updates.parquet",
-  "transactions_raw.parquet"
+  "transactions_raw.parquet",
+  "unusual_payment_alerts.parquet"
  ],
  "backup label_events": [
   {
