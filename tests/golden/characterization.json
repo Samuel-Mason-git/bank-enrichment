@@ -22302,6 +22302,7 @@
   "parent_categories.parquet",
   "rule_suggestions.parquet",
   "rules.parquet",
+  "split_events.parquet",
   "subcategories.parquet",
   "subscriptions.parquet",
   "summaries.parquet",
