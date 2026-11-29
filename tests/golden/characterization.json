@@ -22310,6 +22310,7 @@
   "rules.parquet",
   "runs.parquet",
   "settings_changes.parquet",
+  "split_events.parquet",
   "subcategories.parquet",
   "subscription_alerts.parquet",
   "subscriptions.parquet",
