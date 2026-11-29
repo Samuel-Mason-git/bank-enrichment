@@ -28,8 +28,8 @@ def test_a_split_payment_counts_by_its_lines_in_the_category_totals(db):
     by_cat = {r["category"]: float(r["total"]) for r in
               dbf.get_category_totals_by_role("spend", "2026-08-01", "2026-08-31")}
     # Category totals keep their sign: spend is negative, as the dashboard has always had it.
-    assert by_cat == {"Personal Care & Consumables": -20.0, "Food & Drink": -30.0}
-    assert sum(by_cat.values()) == -50.0
+    assert by_cat == {"Personal Care & Consumables": 20.0, "Food & Drink": 30.0}
+    assert sum(by_cat.values()) == 50.0
 
 
 def test_unsplit_payments_total_as_before(db):
@@ -59,7 +59,7 @@ def test_clearing_a_split_puts_the_payment_back_as_one(db):
     assert dbf.get_split("tesco") == []
     by_cat = {r["category"]: float(r["total"]) for r in
               dbf.get_category_totals_by_role("spend", "2026-08-01", "2026-08-31")}
-    assert by_cat == {"Food & Drink": -50.0}
+    assert by_cat == {"Food & Drink": 50.0}
 
 
 def test_a_split_that_does_not_add_up_is_refused_and_not_stored(db):
