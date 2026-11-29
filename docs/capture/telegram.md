@@ -20,6 +20,17 @@ The bot talks only to your own chat (`TELEGRAM_CHAT_ID`). Anyone else who messag
 
 A plain message (anything that isn't a command) answers the payment the bot has just asked about: a sentence of context, or Skip. A category button is the same as typing that category as the context. See [Asking at the point of purchase](point-of-purchase.md).
 
+## Splitting a payment
+
+Some payments cover more than one category: a supermarket trip with toiletries and coffee, say. On the card, tap **✂️ Split**, then:
+
+1. **Pick the first category.** Tap one of the suggestions, or type a few letters to search the list.
+2. **Type how much of the payment it is**, e.g. `20` or `12.50`. The bot tells you what's left.
+3. **Add another part**, or tap **The rest goes to one category** to give the remainder to the last one.
+4. **Confirm.** The bot shows every part and its amount. Tap **✅ Confirm** to save, or **Cancel** to change nothing.
+
+The parts have to add up to the payment exactly. A split you start and don't finish expires after ten minutes, and nothing is saved. The dashboard's payment page does the same thing, with the same checks.
+
 ## Messages the bot sends you
 
 - **A payment question** for each payment no rule covers, with quick taps for that merchant's usual categories.

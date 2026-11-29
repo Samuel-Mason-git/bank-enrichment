@@ -32,7 +32,7 @@ class TestSendCardKeyboard:
         _, kwargs = mock_post.call_args
         keyboard = kwargs["json"]["reply_markup"]["inline_keyboard"]
         assert len(keyboard) == 1
-        assert [b["text"] for b in keyboard[0]] == ["✏️ Enrich", "⏭ Skip"]
+        assert [b["text"] for b in keyboard[0]] == ["✏️ Enrich", "✂️ Split", "⏭ Skip"]
 
     def test_quick_categories_rendered_above_enrich_skip(self):
         bot = TelegramBot()
@@ -50,7 +50,7 @@ class TestSendCardKeyboard:
             {"text": "Groceries", "callback_data": "qcat:tx_001:1"},
             {"text": "Snacks", "callback_data": "qcat:tx_001:2"},
         ]
-        assert [b["text"] for b in keyboard[-1]] == ["✏️ Enrich", "⏭ Skip"]
+        assert [b["text"] for b in keyboard[-1]] == ["✏️ Enrich", "✂️ Split", "⏭ Skip"]
 
     def test_quick_categories_wrap_after_three_per_row(self):
         bot = TelegramBot()
@@ -65,7 +65,7 @@ class TestSendCardKeyboard:
         keyboard = kwargs["json"]["reply_markup"]["inline_keyboard"]
         assert len(keyboard[0]) == 3
         assert len(keyboard[1]) == 2
-        assert [b["text"] for b in keyboard[2]] == ["✏️ Enrich", "⏭ Skip"]
+        assert [b["text"] for b in keyboard[2]] == ["✏️ Enrich", "✂️ Split", "⏭ Skip"]
 
     def test_callback_data_uses_transaction_id(self):
         bot = TelegramBot()

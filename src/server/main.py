@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 
 from server_db import (
     init_db, get_con, get_quick_categories, insert_with_next_id, now, payload, record_context, record_label,
-    record_request, record_update, subcategory, subcategory_id,
+    record_request, record_update, set_split, subcategory, subcategory_id, subcategory_options,
 )
 from telegram import TelegramBot
 from check_rules import check_rules, NO_MATCH
@@ -44,6 +44,7 @@ import database_functions  # noqa: E402
 import ask_tg  # noqa: E402  (imports the pipeline's finance_agent)
 import bot_help  # noqa: E402
 import bot_health  # noqa: E402
+import split_chat  # noqa: E402  (splitting a payment in Telegram)
 import budget_messages  # noqa: E402
 
 LOG_PATH = os.path.join(BASE_DIR, "..", "..", "data", "server.log")
@@ -119,6 +120,7 @@ def _unset_webhook_secrets() -> list[str]:
 DASHBOARD_USER = app_config.monzo_login_user()
 DASHBOARD_PASSWORD = app_config.monzo_login_password()
 _sessions: dict = {}
+_split_drafts: dict = {}   # chat -> {draft, quick, task}: a split in progress, one per chat
 _pending_skips: dict = {}
 
 security = HTTPBasic()
@@ -150,6 +152,104 @@ async def _enrich_timeout(chat_id: int, transaction_id: str):
         del _sessions[chat_id]
         if bot:
             bot.send_message(chat_id, "⏱ Enrich session expired. Tap ✏️ Enrich again when ready.")
+
+
+async def _split_timeout(chat_id: int, transaction_id: str):
+    await asyncio.sleep(split_chat.SESSION_MINUTES * 60)
+    entry = _split_drafts.get(chat_id)
+    if entry and entry["draft"].txn_id == transaction_id:
+        del _split_drafts[chat_id]
+        if bot:
+            bot.send_message(chat_id, "⏱ Split session expired. Tap ✂️ Split on the payment to start again.")
+
+
+def _split_send(chat_id: int, text: str, markup: dict | None = None) -> None:
+    if bot:
+        bot.send_message(chat_id, text, reply_markup=markup)
+
+
+def _split_end(chat_id: int) -> None:
+    entry = _split_drafts.pop(chat_id, None)
+    if entry and entry.get("task"):
+        entry["task"].cancel()
+
+
+def _split_start(chat_id: int, transaction_id: str) -> None:
+    con = get_con()
+    row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
+                      [transaction_id]).fetchone()
+    if not row or row[0] is None:
+        _split_send(chat_id, "That payment isn't in the database any more.")
+        return
+    _split_end(chat_id)
+    merchant = ((payload(con, transaction_id) or {}).get("data", {}).get("merchant") or {}).get("name")
+    quick = get_quick_categories(merchant)
+    draft = split_chat.Draft(transaction_id, int(row[0]), _txn_short_label(con, transaction_id))
+    task = asyncio.create_task(_split_timeout(chat_id, transaction_id))
+    _split_drafts[chat_id] = {"draft": draft, "quick": quick, "task": task}
+    text, markup = split_chat.ask_category(draft, quick)
+    _split_send(chat_id, text, markup)
+
+
+def _split_callback(chat_id: int, data: str) -> None:
+    """The split's buttons: split:<payment> to start, then splitcat, splitadd, splitrest, splitok, splitno."""
+    action, _, rest = data.partition(":")
+    transaction_id, _, arg = rest.partition(":")
+    if action == "split":
+        _split_start(chat_id, transaction_id)
+        return
+    entry = _split_drafts.get(chat_id)
+    if not entry or entry["draft"].txn_id != transaction_id:
+        _split_send(chat_id, "That split has ended. Tap ✂️ Split on the payment to start again.")
+        return
+    draft = entry["draft"]
+    if action == "splitno":
+        _split_end(chat_id)
+        _split_send(chat_id, "Split cancelled. Nothing was changed.")
+    elif action == "splitcat":
+        found = subcategory(get_con(), int(arg))
+        if not found:
+            _split_send(chat_id, "That category doesn't exist any more. Pick another.")
+            return
+        parent_id, category, name = found
+        option = {"label": f"{category} › {name}", "parent_id": parent_id, "subcategory_id": int(arg)}
+        text, markup = split_chat.choose(draft, option)
+        if draft.step == "amount":
+            _split_send(chat_id, text, {"force_reply": True, "input_field_placeholder": "e.g. 20"})
+        else:
+            _split_send(chat_id, text, markup)
+    elif action == "splitadd":
+        text, markup = split_chat.ask_category(draft, entry["quick"])
+        _split_send(chat_id, text, markup)
+    elif action == "splitrest":
+        draft.rest_next = True
+        text, markup = split_chat.ask_category(draft, entry["quick"])
+        _split_send(chat_id, text, markup)
+    elif action == "splitok":
+        try:
+            set_split(get_con(), transaction_id, [line.as_json() for line in draft.parts], "telegram")
+        except ValueError as e:
+            _split_send(chat_id, f"Couldn't save the split: {e}")
+            return
+        except Exception as e:
+            log.error(f"Failed to save a split of {transaction_id}: {e}", exc_info=True)
+            _split_send(chat_id, "Something went wrong saving the split. Try again.")
+            return
+        _split_end(chat_id)
+        lines = split_chat.summary_lines(draft)
+        _split_send(chat_id, "✅ Split saved:\n" + lines)
+
+
+def _split_text(chat_id: int, text: str) -> None:
+    """A typed message while a split is in progress: a search for a category, or an amount for one."""
+    draft = _split_drafts[chat_id]["draft"]
+    if draft.step == "category":
+        reply, markup = split_chat.search(draft, text, subcategory_options(get_con()))
+    elif draft.step == "amount":
+        reply, markup = split_chat.take_amount(draft, text)
+    else:
+        reply, markup = "Tap ✅ Confirm or Cancel above.", None
+    _split_send(chat_id, reply, markup)
 
 
 async def _skip_timeout(chat_id: int, message_id: int):
@@ -725,6 +825,9 @@ async def recieve_telegram(request: Request):
                 bot.send_message(chat_id, "👍 Won't suggest that one again.")
             log.info(f"Rule suggestion {suggestion_id} {action}d via Telegram")
 
+        elif cq.data and cq.data.startswith(("split:", "splitcat:", "splitadd:", "splitrest:", "splitok:", "splitno:")):
+            _split_callback(chat_id, cq.data)
+
         elif cq.data and cq.data.startswith("qcat:"):
             # qcat:<transaction>:<subcategory id>. The id rather than a position
             # in a list, so a tap files exactly what the button said even if the
@@ -787,6 +890,10 @@ async def recieve_telegram(request: Request):
         question = ask_tg.ask_text(msg.text)
         if question is not None:
             ask_chats.start(bot, chat_id, question)
+            return {"ok": True}
+
+        if chat_id in _split_drafts:
+            _split_text(chat_id, msg.text)
             return {"ok": True}
 
         session = _sessions.get(chat_id)
