@@ -1176,6 +1176,9 @@ BACKUP_TABLES = [
     "parent_categories", "subcategories", "category_roles",
     "rules", "rule_suggestions", "taxonomy_proposals", "category_proposals",
     "judge_reviews", "subscriptions", "summaries",
+    "budgets", "budget_alerts", "subscription_alerts", "unusual_payment_alerts",
+    "app_settings", "settings_changes", "prompt_versions",
+    "runs", "log_events", "llm_calls",
 ]
 
 
