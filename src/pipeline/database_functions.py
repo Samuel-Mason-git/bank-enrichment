@@ -1044,17 +1044,8 @@ def set_split(txn_id: str, lines: list[dict], source: str) -> None:
         raise ValueError(f"unknown split source {source!r}")
     con = get_con()
     if lines:
-        amount = con.execute("SELECT amount FROM transactions WHERE id = %s", [txn_id]).fetchone()
-        if not amount:
-            raise ValueError(f"No transaction {txn_id}")
-        checked = [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"])) for l in lines]
-        splits.check(round(float(amount[0]) * 100), checked)
-        for line in lines:
-            if line.get("subcategory_id") is not None:
-                parent = con.execute("SELECT parent_id FROM subcategories WHERE id = %s AND archived_at IS NULL",
-                                     [line["subcategory_id"]]).fetchone()
-                if not parent or parent[0] != line["parent_id"]:
-                    raise ValueError("A split line's subcategory isn't in its category")
+        splits.validate(con, txn_id, [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
+                                      for l in lines])
     con.execute(
         "INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
         [txn_id, json.dumps(lines), source],
