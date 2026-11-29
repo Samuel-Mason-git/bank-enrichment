@@ -92,3 +92,30 @@ def lines_from_rows(rows: list[tuple[str, str]], total_pence: int, lookup: dict)
         lines.append(Line(parent_id, subcategory_id, pence))
     check(total_pence, lines)
     return lines
+
+
+def payment_pence(con, transaction_id: str) -> int:
+    """A payment's amount in pence (negative for money out), from the payment as Monzo sent it."""
+    row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
+                      [transaction_id]).fetchone()
+    if not row or row[0] is None:
+        raise ValueError(f"No transaction {transaction_id}")
+    return int(row[0])
+
+
+def check_lines_belong(con, lines: list[Line]) -> None:
+    """Each line's subcategory must be a live subcategory of its own category."""
+    for line in lines:
+        if line.subcategory_id is None:
+            continue
+        row = con.execute("SELECT parent_id FROM subcategories WHERE id = %s AND archived_at IS NULL",
+                          [line.subcategory_id]).fetchone()
+        if not row or row[0] != line.parent_id:
+            raise SplitError("A split line's subcategory isn't in its category")
+
+
+def validate(con, transaction_id: str, lines: list[Line]) -> None:
+    """Everything a saved split must pass: it adds up to the payment, and every line's subcategory is in
+    its category. Both the dashboard and the Telegram bot save through this, so they can't disagree."""
+    check(payment_pence(con, transaction_id), lines)
+    check_lines_belong(con, lines)

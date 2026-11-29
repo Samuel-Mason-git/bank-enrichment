@@ -90,3 +90,22 @@ def test_a_category_that_isnt_known_is_refused():
 def test_no_categories_is_refused():
     with pytest.raises(SplitError, match="Pick a category"):
         splits.lines_from_rows([("", "10")], -5000, LOOKUP)
+
+
+def test_a_line_whose_subcategory_is_in_another_category_is_refused(db):
+    from tests.local_helpers import ensure_category, insert_transaction
+    from splits import Line
+    food, groceries = ensure_category(db, "Food & Drink", "Groceries")
+    health, _ = ensure_category(db, "Health", "Dental")
+    insert_transaction(db, "mixed", amount=-50.0, description="x", created_at="2026-08-10 12:00:00")
+    with pytest.raises(SplitError, match="isn't in its category"):
+        splits.validate(db, "mixed", [Line(health, groceries, 2500), Line(food, None, 2500)])
+
+
+def test_a_split_that_adds_up_and_belongs_is_accepted(db):
+    from tests.local_helpers import ensure_category, insert_transaction
+    from splits import Line
+    food, groceries = ensure_category(db, "Food & Drink", "Groceries")
+    _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
+    insert_transaction(db, "mixed2", amount=-50.0, description="x", created_at="2026-08-10 12:00:00")
+    splits.validate(db, "mixed2", [Line(food, groceries, 4000), Line(food, coffee, 1000)])

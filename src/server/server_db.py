@@ -211,11 +211,7 @@ def set_split(con, transaction_id: str, lines: list[dict], source: str) -> None:
     if source not in ("telegram", "dashboard"):
         raise ValueError(f"unknown split source {source!r}")
     if lines:
-        row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
-                          [transaction_id]).fetchone()
-        if not row or row[0] is None:
-            raise ValueError(f"No transaction {transaction_id}")
-        splits.check(int(row[0]), [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
-                                   for l in lines])
+        splits.validate(con, transaction_id, [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
+                                              for l in lines])
     con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
                 [transaction_id, json.dumps(lines), source])
