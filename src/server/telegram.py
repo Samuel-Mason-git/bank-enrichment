@@ -392,6 +392,7 @@ class TelegramBot:
             keyboard_rows.append(row)
         keyboard_rows.append([
             {"text": "✏️ Enrich", "callback_data": f"enrich:{data['id']}"},
+            {"text": "✂️ Split", "callback_data": f"split:{data['id']}"},
             {"text": "⏭ Skip", "callback_data": f"skip_confirm:{data['id']}"},
         ])
 

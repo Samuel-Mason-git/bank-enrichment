@@ -190,3 +190,32 @@ def get_quick_categories(merchant_name: str | None) -> list[dict]:
 def dumps(value) -> str:
     """JSON for a JSONB parameter."""
     return json.dumps(value)
+
+
+def subcategory_options(con) -> list[dict]:
+    """Every live subcategory as a choice: its label ("Parent › Sub") and its ids. For searching a split."""
+    rows = con.execute(
+        """SELECT p.name, s.name, p.id, s.id FROM subcategories s
+           JOIN parent_categories p ON p.id = s.parent_id
+           WHERE s.archived_at IS NULL AND p.archived_at IS NULL
+           ORDER BY p.name, s.name"""
+    ).fetchall()
+    return [{"label": f"{p} › {s}", "parent_id": p_id, "subcategory_id": s_id} for p, s, p_id, s_id in rows]
+
+
+def set_split(con, transaction_id: str, lines: list[dict], source: str) -> None:
+    """Save a split of a payment (or clear it with lines=[]), checked the same way as the dashboard's:
+    the lines must add up to the payment. Each change is a new row, so the history is kept."""
+    import json
+    import splits
+    if source not in ("telegram", "dashboard"):
+        raise ValueError(f"unknown split source {source!r}")
+    if lines:
+        row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
+                          [transaction_id]).fetchone()
+        if not row or row[0] is None:
+            raise ValueError(f"No transaction {transaction_id}")
+        splits.check(int(row[0]), [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
+                                   for l in lines])
+    con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
+                [transaction_id, json.dumps(lines), source])
