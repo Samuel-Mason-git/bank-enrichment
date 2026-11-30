@@ -28,6 +28,7 @@ import pytest
 import alerts
 import category_proposals as cp
 import backups
+import subscriptions
 import database_functions as dbf
 import judge_backlog as jb
 import llm_labelling as ll
@@ -258,7 +259,7 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
         rec.value(f"get_totals_by_role {a}", dbf.get_totals_by_role(a, b))
         for role in dbf.ROLES:
             rec.value(f"get_category_totals_by_role {role} {a}", dbf.get_category_totals_by_role(role, a, b))
-    rec.value("get_subscriptions", dbf.get_subscriptions())
+    rec.value("get_subscriptions", subscriptions.get_subscriptions())
     rec.value("denied_parent_names", cp.denied_parent_names())
     rec.value("denied_sub_names", cp.denied_sub_names())
     rec.value("held_by", cp.held_by(dbf.get_con(), 1))
@@ -377,12 +378,12 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
     rec.tables("reshaping the taxonomy")
 
     # Subscriptions
-    sid = dbf.upsert_subscription("Spotify", 11.99, "monthly", "Spotify")
-    dbf.update_subscription(sid, "Spotify Duo", 14.99, "monthly", "Spotify")
-    dbf.toggle_subscription(1)
-    dbf.upsert_subscription("Gym", 30, "monthly")
-    dbf.delete_subscription(sid)
-    rec.value("subscriptions after edits", dbf.get_subscriptions())
+    sid = subscriptions.upsert_subscription("Spotify", 11.99, "monthly", "Spotify")
+    subscriptions.update_subscription(sid, "Spotify Duo", 14.99, "monthly", "Spotify")
+    subscriptions.toggle_subscription(1)
+    subscriptions.upsert_subscription("Gym", 30, "monthly")
+    subscriptions.delete_subscription(sid)
+    rec.value("subscriptions after edits", subscriptions.get_subscriptions())
     rec.tables("subscriptions")
 
     # A backup: every table, read back

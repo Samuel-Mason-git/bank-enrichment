@@ -12,10 +12,7 @@ import psycopg
 import plotly.graph_objects as go
 import streamlit as st
 
-from database_functions import (
-    first_recorded_run_day, get_activity_by_day, get_day_events, get_llm_spend, get_log_events, get_runs,
-    get_settings_changes,
-)
+from activity_queries import first_recorded_run_day, get_activity_by_day, get_day_events, get_llm_spend, get_log_events, get_runs, get_settings_changes
 from payment_actions import LABEL_SOURCES, describe_event
 from ui import _card_rows
 

@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 import streamlit as st
 import backups
+import rule_store
+import subscriptions
 import database_functions
 from streamlit.testing.v1 import AppTest
 
@@ -90,7 +92,7 @@ def test_subscription_delete_requires_confirmation(db):
     """Clicking the subscription delete button must not delete immediately —
     it should show a confirm/cancel step first."""
     _seed(db)
-    database_functions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
+    subscriptions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
 
     at = _app("subscriptions")
     subs_tab = at
@@ -98,7 +100,7 @@ def test_subscription_delete_requires_confirmation(db):
     delete_button.click().run()
 
     assert not at.exception
-    assert database_functions.get_subscriptions(), "subscription should not be deleted yet"
+    assert subscriptions.get_subscriptions(), "subscription should not be deleted yet"
     assert any("Delete" in w.value for w in at.warning)
 
 
@@ -118,7 +120,7 @@ def test_subscription_can_be_edited(db):
     upsert_subscription() is insert-only, so the only way to change a price
     was delete-and-recreate. Editing must update the existing row in place."""
     _seed(db)
-    database_functions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
+    subscriptions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
 
     at = _app("subscriptions")
     subs_tab = at
@@ -135,7 +137,7 @@ def test_subscription_can_be_edited(db):
     save_button.click().run()
 
     assert not at.exception
-    subs = database_functions.get_subscriptions()
+    subs = subscriptions.get_subscriptions()
     assert len(subs) == 1, "editing must not create a duplicate row"
     assert float(subs[0]["amount"]) == pytest.approx(12.99)
     assert subs[0]["name"] == "Netflix"
@@ -894,7 +896,7 @@ class TestOverviewNetsSavingAndInvestmentButNotTransfers:
 def _add_tesco_rule(**overrides) -> int:
     rule = {"name": "Tesco", "match_field": "merchant_name", "match_type": "contains", "match_value": "tesco",
             "auto_context": "Groceries", "auto_skip": False, "subcategory_id": None}
-    return database_functions.add_rule({**rule, **overrides})
+    return rule_store.add_rule({**rule, **overrides})
 
 
 def test_rules_tab_previews_and_adds_a_rule(db):
@@ -910,7 +912,7 @@ def test_rules_tab_previews_and_adds_a_rule(db):
     next(b for b in at.button if b.label == "Add rule").click().run()
 
     assert not at.exception
-    rules = database_functions.get_rules()
+    rules = rule_store.get_rules()
     assert [(r["name"], r["match_field"], r["match_type"], r["match_value"], r["auto_context"])
             for r in rules] == [("Weekly shop", "merchant_name", "contains", "tesco", "Groceries")]
     assert at.text_input(key="rule_name").value == "", "the form clears after adding"
@@ -940,7 +942,7 @@ def test_rules_tab_edits_in_place(db):
     next(b for b in at.button if b.label == "Save changes").click().run()
 
     assert not at.exception
-    rules = database_functions.get_rules()
+    rules = rule_store.get_rules()
     assert len(rules) == 1 and rules[0]["id"] == rule_id
     assert rules[0]["auto_context"] == "Food shop"
 
@@ -950,13 +952,13 @@ def test_rules_tab_pauses_and_confirms_delete(db):
     rule_id = _add_tesco_rule()
     at = _app("rules")
     at.button(key=f"rule_toggle_{rule_id}").click().run()
-    assert database_functions.get_rules()[0]["enabled"] is False
+    assert rule_store.get_rules()[0]["enabled"] is False
 
     at.button(key=f"rule_del_{rule_id}").click().run()
-    assert database_functions.get_rules(), "not deleted before confirming"
+    assert rule_store.get_rules(), "not deleted before confirming"
     at.button(key=f"rule_del_yes_{rule_id}").click().run()
     assert not at.exception
-    assert database_functions.get_rules() == []
+    assert rule_store.get_rules() == []
 
 
 def test_rules_tab_says_when_an_earlier_rule_wins(db):

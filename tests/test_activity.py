@@ -10,6 +10,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import activity
+import activity_queries
 import database_functions as dbf
 import process
 from tests.local_helpers import insert_transaction
@@ -117,15 +118,15 @@ def test_a_days_runs_problems_and_events_in_london_time(db):
                        received_at="2026-07-01T09:00:00", answered=False)
     db.execute("INSERT INTO context_events (txn_id, source, set_at) VALUES ('tx_1', 'request', '2026-07-01T09:01:00Z')")
 
-    assert len(dbf.get_runs(date(2026, 7, 1))) == 1 and dbf.get_runs(date(2026, 6, 30)) == []
-    assert [p["message"] for p in dbf.get_log_events(date(2026, 7, 1))] == ["x"]
-    events = dbf.get_day_events(date(2026, 7, 1))
+    assert len(activity_queries.get_runs(date(2026, 7, 1))) == 1 and activity_queries.get_runs(date(2026, 6, 30)) == []
+    assert [p["message"] for p in activity_queries.get_log_events(date(2026, 7, 1))] == ["x"]
+    events = activity_queries.get_day_events(date(2026, 7, 1))
     assert [(e["kind"], e["payee"], float(e["amount"])) for e in events] == [
         ("arrived", "Tesco", -4.5), ("asked", "Tesco", -4.5)]
 
 
 def test_activity_by_day_covers_every_day(db):
-    days = dbf.get_activity_by_day(7)
+    days = activity_queries.get_activity_by_day(7)
     assert len(days) == 7 and all(d["runs"] == 0 for d in days)
 
 

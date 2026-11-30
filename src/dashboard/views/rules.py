@@ -9,9 +9,8 @@ from dashboard_helpers import (
     DIRECTION_TYPES, DIRECTION_VALUE, RULE_FIELDS, describe_action, describe_conditions, first_rule_for,
     match_types_for, rule_matches, rule_problems,
 )
-from database_functions import (
-    add_rule, delete_rule, get_rule_test_transactions, get_rules, get_subcategories, toggle_rule, update_rule,
-)
+from database_functions import get_subcategories
+from rule_store import add_rule, delete_rule, get_rule_test_transactions, get_rules, toggle_rule, update_rule
 from check_rules import payload_field
 from ui import _fmt, _card_rows
 

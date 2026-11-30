@@ -3,7 +3,7 @@ import html
 import pandas as pd
 import streamlit as st
 from dashboard_helpers import FREQ_MONTHLY, detect_subscriptions, merchant_display_name, should_deactivate_subscription
-from database_functions import delete_subscription, get_subscriptions, toggle_subscription, update_subscription, upsert_subscription
+from subscriptions import delete_subscription, get_subscriptions, toggle_subscription, update_subscription, upsert_subscription
 from ui import _fmt, _card_rows, row_colors, settings_link
 from page_context import shared
 
