@@ -9,8 +9,8 @@ def render(ctx: dict) -> dict:
     total_classified = ctx['total_classified']
     total_subs_all = ctx['total_subs_all']
     total_txns = ctx['total_txns']
-    with st.expander("⚠️ Danger zone: the actions below can't be undone"):
-        st.error("**Danger zone.** What's below can't be undone. Read each warning before you confirm.")
+    st.error("**⚠️ Danger zone.** What's below can't be undone. Read each warning before you confirm.")
+    with st.container(border=True):
         st.markdown("**Wipe entire taxonomy**")
 
         st.warning(
