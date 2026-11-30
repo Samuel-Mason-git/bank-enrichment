@@ -29,7 +29,8 @@ import psycopg
 
 
 import placement_judge
-from database_functions import _rows, backup_db, init_db
+from database_functions import _rows, init_db
+from backups import backup_db
 import llm_calls
 from llm_labelling import JOBS, make_placement_reviewer
 

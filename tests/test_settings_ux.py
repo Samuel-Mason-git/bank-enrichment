@@ -3,7 +3,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from database_functions import backup_dir
+from backups import backup_dir
 
 _DASHBOARD = str(Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py")
 

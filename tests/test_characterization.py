@@ -27,6 +27,7 @@ import pytest
 
 import alerts
 import category_proposals as cp
+import backups
 import database_functions as dbf
 import judge_backlog as jb
 import llm_labelling as ll
@@ -386,9 +387,9 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
 
     # A backup: every table, read back
     import pandas as pd
-    target = dbf.backup_db("characterization")
+    target = backups.backup_db("characterization")
     rec.value("backup files", sorted(p.name for p in target.iterdir()))
-    rec.value("backup manifest", {k: v for k, v in dbf.read_backup_manifest(target).items() if k != "created_at"})
+    rec.value("backup manifest", {k: v for k, v in backups.read_backup_manifest(target).items() if k != "created_at"})
     for table in ("label_events", "category_proposals", "subcategories"):
         frame = pd.read_parquet(target / f"{table}.parquet")
         rows = frame.astype(object).where(frame.notna(), None).to_dict("records")

@@ -2,7 +2,7 @@
 import io
 import zipfile
 
-from database_functions import backup_db, backup_zip
+from backups import backup_db, backup_zip
 
 
 def test_a_backup_downloads_as_a_zip_with_its_files(db):

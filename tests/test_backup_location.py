@@ -4,8 +4,9 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+import backups
 import database_functions as dbf
-from database_functions import BackupDirError, backup_dir, reset_backup_dir, set_backup_dir
+from backups import BackupDirError, backup_dir, reset_backup_dir, set_backup_dir
 
 _DASHBOARD = str(Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py")
 
@@ -20,7 +21,7 @@ def test_a_chosen_folder_is_used_and_created(db, tmp_path):
 def test_backups_go_into_the_chosen_folder(db, tmp_path):
     folder = tmp_path / "chosen"
     set_backup_dir(str(folder))
-    taken = dbf.backup_db("manual")
+    taken = backups.backup_db("manual")
     assert taken.parent == folder
     assert (taken / "transactions_raw.parquet").exists()
 
@@ -32,7 +33,7 @@ def test_without_a_choice_BACKUP_DIR_is_used(db, tmp_path, monkeypatch):
 
 def test_without_a_choice_or_BACKUP_DIR_the_default_is_used(db, monkeypatch):
     monkeypatch.delenv("BACKUP_DIR", raising=False)
-    assert backup_dir() == dbf.default_backup_dir()
+    assert backup_dir() == backups.default_backup_dir()
 
 
 def test_the_default_clears_the_choice(db, tmp_path, monkeypatch):

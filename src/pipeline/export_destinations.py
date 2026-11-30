@@ -25,7 +25,8 @@ from datetime import datetime
 from pathlib import Path
 
 import app_config
-from database_functions import BACKUP_TABLES, get_con, get_setting, now, set_setting
+from database_functions import get_con, get_setting, now, set_setting
+from backups import BACKUP_TABLES
 
 log = logging.getLogger(__name__)
 
