@@ -33,7 +33,7 @@ def _choose(draft, label_index):
 
 def test_the_first_question_offers_the_quick_categories_as_buttons():
     text, markup = split_chat.ask_category(_draft(), QUICK)
-    assert "£50.00 left to split" in text
+    assert "£50.00 to split" in text
     data = [b["callback_data"] for b in _buttons(markup)]
     assert f"splitcat:{TXN}:10" in data and f"splitcat:{TXN}:11" in data
     assert f"splitno:{TXN}" in data
@@ -64,11 +64,13 @@ def test_a_blank_search_matches_nothing():
 
 # ── amounts ──────────────────────────────────────────────────────────────────
 
-def test_choosing_a_category_asks_for_its_amount_and_expects_a_typed_reply():
+def test_choosing_a_category_asks_for_its_amount_with_one_tap_amounts():
     draft = _draft()
     text, markup = _choose(draft, 0)
-    assert draft.step == "amount" and markup is None
+    assert draft.step == "amount"
     assert "How much" in text and "Groceries" in text
+    data = [b["callback_data"] for b in _buttons(markup)]
+    assert f"splitamt:{TXN}:500" in data and f"splitamt:{TXN}:5000" in data
 
 
 def test_a_typed_amount_is_added_and_the_rest_is_shown():
@@ -111,8 +113,8 @@ def test_adding_parts_until_nothing_is_left_goes_to_confirm():
     _choose(draft, 2)
     text, markup = split_chat.take_amount(draft, "20")
     assert draft.step == "confirm"
-    assert "Split" in text and "Toiletries" in text and "Groceries" in text
-    assert [b["callback_data"] for b in _buttons(markup)] == [f"splitok:{TXN}", f"splitno:{TXN}"]
+    assert "Save this split?" in text and "Toiletries" in text and "Groceries" in text
+    assert [b["callback_data"] for b in _buttons(markup)] == [f"splitok:{TXN}", f"splitno:{TXN}", f"splitundo:{TXN}"]
 
 
 def test_the_rest_goes_to_one_category():
