@@ -20,19 +20,7 @@ def get_split(txn_id: str) -> list[dict]:
     ).fetchone()
     return list(row[0]) if row and row[0] else []
 def set_split(txn_id: str, lines: list[dict], source: str) -> None:
-    """Split a payment across categories, or clear the split with lines=[]. `lines` are dicts of
-    {"parent_id", "subcategory_id", "pence"} (see splits.Line). The lines are checked against the
-    payment first, so a split that doesn't add up is never stored. Each change is a new row, so the
-    history of splits is kept."""
-    import json
+    """Split a payment across categories, or clear the split with lines=[]. See splits.save: the one place a
+    split is checked and written."""
     import splits
-    if source not in ("telegram", "dashboard"):
-        raise ValueError(f"unknown split source {source!r}")
-    con = get_con()
-    if lines:
-        splits.validate(con, txn_id, [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
-                                      for l in lines])
-    con.execute(
-        "INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
-        [txn_id, json.dumps(lines), source],
-    )
+    splits.save(get_con(), txn_id, lines, source)
