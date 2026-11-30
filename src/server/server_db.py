@@ -215,3 +215,26 @@ def set_split(con, transaction_id: str, lines: list[dict], source: str) -> None:
                                               for l in lines])
     con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
                 [transaction_id, json.dumps(lines), source])
+
+
+def recent_split_subcategories(con, limit: int = 12) -> list[dict]:
+    """The categories used in the most recent splits, newest first, without repeats: the first buttons in a
+    split when the merchant hasn't been seen before."""
+    rows = con.execute(
+        """SELECT l->>'subcategory_id' FROM (SELECT lines FROM split_events ORDER BY event_id DESC LIMIT 20) e,
+           jsonb_array_elements(e.lines) AS l
+           WHERE l->>'subcategory_id' IS NOT NULL"""
+    ).fetchall()
+    out: list[dict] = []
+    seen: set[int] = set()
+    for (sid,) in rows:
+        sub_id = int(sid)
+        if sub_id in seen:
+            continue
+        seen.add(sub_id)
+        found = subcategory(con, sub_id)
+        if found:
+            out.append({"id": sub_id, "subcategory": found[2]})
+        if len(out) >= limit:
+            break
+    return out
