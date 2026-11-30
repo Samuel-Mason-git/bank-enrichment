@@ -2,7 +2,9 @@ import pytest
 
 import backups
 import database_functions
-from database_functions import get_con, get_transaction, get_all_transactions, get_unclassified, get_stats, upsert_parent, upsert_subcategory, get_parents, get_subcategories, search, _rows, apply_quick_tap_classifications, get_totals_by_role, get_category_totals_by_role, set_parent_role, set_subcategory_role, _seed_taxonomy
+from database_functions import get_con, get_transaction, get_all_transactions, get_unclassified, get_stats, upsert_parent, upsert_subcategory, get_parents, get_subcategories, search, _rows, apply_quick_tap_classifications, _seed_taxonomy
+from period_totals import get_totals_by_role, get_category_totals_by_role
+from taxonomy_edit import set_parent_role, set_subcategory_role
 from subscriptions import get_subscriptions, upsert_subscription, toggle_subscription, delete_subscription
 from tests.local_helpers import ensure_category, write_to_db as _write_to_db
 

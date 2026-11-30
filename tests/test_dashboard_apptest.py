@@ -6,6 +6,7 @@ import streamlit as st
 import backups
 import rule_store
 import subscriptions
+import taxonomy_edit
 import database_functions
 from streamlit.testing.v1 import AppTest
 
@@ -231,7 +232,7 @@ def test_settings_rename_parent_carries_over_custom_role(db):
     _seed(db)
     parents = {p["name"]: p for p in database_functions.get_parents()}
     health_id = parents["Health"]["id"]
-    database_functions.set_parent_role(health_id, "excluded")
+    taxonomy_edit.set_parent_role(health_id, "excluded")
 
     at = _app("settings")
     settings_tab = at
@@ -724,10 +725,10 @@ def _seed_investment_and_saving(db):
     ])
     invest_parent = database_functions.upsert_parent("Investments")
     invest_sub = database_functions.upsert_subcategory("General Investment Account Contributions", invest_parent)
-    database_functions.set_parent_role(invest_parent, "investment")
+    taxonomy_edit.set_parent_role(invest_parent, "investment")
     save_parent = database_functions.upsert_parent("Savings")
     save_sub = database_functions.upsert_subcategory("Deposit", save_parent)
-    database_functions.set_parent_role(save_parent, "saving")
+    taxonomy_edit.set_parent_role(save_parent, "saving")
     update_classification("tx_invest", "Investments", "General Investment Account Contributions", None, "test")
     update_classification("tx_save", "Savings", "Deposit", None, "test")
 
@@ -833,7 +834,7 @@ def _seed_saving_deposit_and_withdrawal(db):
     save_parent = database_functions.upsert_parent("Savings")
     deposit_sub = database_functions.upsert_subcategory("Deposit", save_parent)
     withdrawal_sub = database_functions.upsert_subcategory("Withdrawal", save_parent)
-    database_functions.set_parent_role(save_parent, "saving")
+    taxonomy_edit.set_parent_role(save_parent, "saving")
     update_classification("tx_deposit", "Savings", "Deposit", None, "test")
     update_classification("tx_withdrawal", "Savings", "Withdrawal", None, "test")
 
@@ -861,7 +862,7 @@ def _seed_transfer_in_and_out(db):
     parent = database_functions.upsert_parent("Transfers")
     database_functions.upsert_subcategory("Inbound Transfer", parent)
     database_functions.upsert_subcategory("Outbound Transfer", parent)
-    database_functions.set_parent_role(parent, "transfer")
+    taxonomy_edit.set_parent_role(parent, "transfer")
     update_classification("tx_transfer_in", "Transfers", "Inbound Transfer", None, "test")
     update_classification("tx_transfer_out", "Transfers", "Outbound Transfer", None, "test")
 

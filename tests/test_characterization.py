@@ -29,6 +29,8 @@ import alerts
 import category_proposals as cp
 import backups
 import subscriptions
+import period_totals
+import taxonomy_edit
 import database_functions as dbf
 import judge_backlog as jb
 import llm_labelling as ll
@@ -124,7 +126,7 @@ class Recorder:
 
 def _seed(db, pg):
     dbf._seed_taxonomy()
-    dbf.set_subcategory_role(dbf.label_ids("Investments", "Savings Deposits")[1], "saving")
+    taxonomy_edit.set_subcategory_role(dbf.label_ids("Investments", "Savings Deposits")[1], "saving")
 
     def t(id, amount, when, **kw):
         insert_transaction(db, id, amount=amount, created_at=when, **kw)
@@ -256,9 +258,9 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
     rec.value("get_merchant_history", dbf.get_merchant_history("tesco", "tesco_0"))
     for a, b in [("2026-06-01", "2026-06-30"), ("2026-08-01", "2026-08-31"), ("2026-09-01", "2026-09-30"),
                  ("2026-01-01", "2026-12-31")]:
-        rec.value(f"get_totals_by_role {a}", dbf.get_totals_by_role(a, b))
-        for role in dbf.ROLES:
-            rec.value(f"get_category_totals_by_role {role} {a}", dbf.get_category_totals_by_role(role, a, b))
+        rec.value(f"get_totals_by_role {a}", period_totals.get_totals_by_role(a, b))
+        for role in period_totals.ROLES:
+            rec.value(f"get_category_totals_by_role {role} {a}", period_totals.get_category_totals_by_role(role, a, b))
     rec.value("get_subscriptions", subscriptions.get_subscriptions())
     rec.value("denied_parent_names", cp.denied_parent_names())
     rec.value("denied_sub_names", cp.denied_sub_names())
@@ -357,24 +359,24 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
     # Reshaping the taxonomy
     food = dbf.label_ids("Food & Drink", None)[0]
     groceries = dbf.label_ids("Food & Drink", "Groceries")[1]
-    dbf.rename_parent(food, "Food")
-    dbf.set_parent_role(food, "spend")
-    dbf.set_subcategory_role(groceries, "excluded")
-    dbf.set_subcategory_role(groceries, None)
+    taxonomy_edit.rename_parent(food, "Food")
+    taxonomy_edit.set_parent_role(food, "spend")
+    taxonomy_edit.set_subcategory_role(groceries, "excluded")
+    taxonomy_edit.set_subcategory_role(groceries, None)
     transport = dbf.label_ids("Transport", None)[0]
-    dbf.edit_subcategory(groceries, "Food Shopping", transport)
-    rec.value("move_all_transactions", dbf.move_all_transactions(
+    taxonomy_edit.edit_subcategory(groceries, "Food Shopping", transport)
+    rec.value("move_all_transactions", taxonomy_edit.move_all_transactions(
         dbf.label_ids("Transport", "Food Shopping")[1], dbf.label_ids("Shopping", "General Retail")[1]))
-    rec.value("delete_subcategory", dbf.delete_subcategory(dbf.label_ids("Income", "Refunds")[1]))
-    rec.value("wipe_parent_labels", dbf.wipe_parent_labels(dbf.label_ids("Investments", None)[0]))
-    rec.value("delete_parent", dbf.delete_parent(dbf.label_ids("Transfers", None)[0]))
+    rec.value("delete_subcategory", taxonomy_edit.delete_subcategory(dbf.label_ids("Income", "Refunds")[1]))
+    rec.value("wipe_parent_labels", taxonomy_edit.wipe_parent_labels(dbf.label_ids("Investments", None)[0]))
+    rec.value("delete_parent", taxonomy_edit.delete_parent(dbf.label_ids("Transfers", None)[0]))
     rec.value("upsert existing", dbf.upsert_parent("Food"))
     rec.value("upsert new", [dbf.upsert_subcategory("Bakery", dbf.upsert_parent("Treats"))])
     with pytest.raises(ValueError):
-        dbf.set_parent_role(food, "nonsense")
+        taxonomy_edit.set_parent_role(food, "nonsense")
     rec.value("parents after reshaping", dbf.get_parents())
     rec.value("subcategories after reshaping", dbf.get_subcategories())
-    rec.value("totals after reshaping", dbf.get_totals_by_role("2026-01-01", "2026-12-31"))
+    rec.value("totals after reshaping", period_totals.get_totals_by_role("2026-01-01", "2026-12-31"))
     rec.tables("reshaping the taxonomy")
 
     # Subscriptions
@@ -398,7 +400,7 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
         rec.value(f"backup {table}", sorted(rows, key=lambda r: r[key]))
 
     # Starting the taxonomy again
-    rec.value("wipe_taxonomy", dbf.wipe_taxonomy())
+    rec.value("wipe_taxonomy", taxonomy_edit.wipe_taxonomy())
     dbf._seed_taxonomy()
     rec.value("parents after reseeding", [p["name"] for p in dbf.get_parents()])
     rec.tables("wiping and reseeding")

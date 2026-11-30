@@ -4,13 +4,14 @@ reviews), and the raw payload. Answer, skip or delete it from here too.
 
 The open payment is in the address (?id=tx_...), so a page can be bookmarked
 or linked to."""
+import split_store
 import pandas as pd
 import streamlit as st
 
 import database_functions as dbf
 import splits
-from database_functions import (get_payment, get_payment_history, get_queue_transactions,
-                                get_split, get_subcategory_options)
+from database_functions import get_payment, get_payment_history, get_queue_transactions
+from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
 
@@ -65,13 +66,13 @@ def _split_editor(t: dict) -> None:
     if save:
         try:
             chosen = splits.lines_from_rows(rows, total, lookup)
-            dbf.set_split(t["id"], [line.as_json() for line in chosen], source="dashboard")
+            split_store.set_split(t["id"], [line.as_json() for line in chosen], source="dashboard")
             st.session_state["split_saved"] = t["id"]
             st.rerun()
         except ValueError as e:
             st.error(str(e))
     if clear:
-        dbf.set_split(t["id"], [], source="dashboard")
+        split_store.set_split(t["id"], [], source="dashboard")
         st.rerun()
 
 

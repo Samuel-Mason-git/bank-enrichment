@@ -4,7 +4,9 @@ import pandas as pd
 import app_settings
 import streamlit as st
 from pathlib import Path
-from database_functions import ROLES, delete_parent, delete_subcategory, edit_subcategory, get_con, get_parents, get_subcategories, move_all_transactions, rename_parent, set_parent_role, set_subcategory_role, upsert_parent, upsert_subcategory, wipe_parent_labels, wipe_taxonomy
+from database_functions import get_con, get_parents, get_subcategories, upsert_parent, upsert_subcategory
+from period_totals import ROLES
+from taxonomy_edit import delete_parent, delete_subcategory, edit_subcategory, move_all_transactions, rename_parent, set_parent_role, set_subcategory_role, wipe_parent_labels, wipe_taxonomy
 from backups import BACKUPS_KEPT, BackupDirError, backup_db, backup_dir, backup_size_bytes, backup_zip, default_backup_dir, delete_backup, reset_backup_dir, set_backup_dir, list_backups, read_backup_manifest
 from dashboard_helpers import (
     backup_coverage, backup_label, backup_reason, format_bytes, merchant_display_name,

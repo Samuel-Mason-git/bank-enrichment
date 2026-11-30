@@ -5,6 +5,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+import split_store
 import database_functions as dbf
 from tests.local_helpers import ensure_category, insert_transaction, label
 
@@ -41,7 +42,7 @@ def test_saving_a_split_stores_its_parts_and_the_rest(db):
     at.button(key="split_save").click().run()
 
     assert not at.exception
-    lines = dbf.get_split("tesco")
+    lines = split_store.get_split("tesco")
     assert sorted(l["pence"] for l in lines) == [1000, 2000, 2000]
     assert sum(l["pence"] for l in lines) == 5000
 
@@ -56,15 +57,15 @@ def test_a_split_that_does_not_add_up_says_so_and_saves_nothing(db):
     at.button(key="split_save").click().run()
 
     assert any("still to be given" in e.value for e in at.error)
-    assert dbf.get_split("tesco") == []
+    assert split_store.get_split("tesco") == []
 
 
 def test_clearing_the_split_puts_the_payment_back(db):
     _tesco(db)
     parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
     _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
-    dbf.set_split("tesco", [{"parent_id": parent, "subcategory_id": groceries, "pence": 3000},
+    split_store.set_split("tesco", [{"parent_id": parent, "subcategory_id": groceries, "pence": 3000},
                             {"parent_id": parent, "subcategory_id": coffee, "pence": 2000}], source="dashboard")
     at = _page()
     at.button(key="split_clear").click().run()
-    assert dbf.get_split("tesco") == []
+    assert split_store.get_split("tesco") == []
