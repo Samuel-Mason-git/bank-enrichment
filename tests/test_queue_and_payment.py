@@ -6,6 +6,7 @@ from pathlib import Path
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+import payment_store
 import database_functions as dbf
 from tests.local_helpers import ensure_category, hold, insert_transaction, row
 
@@ -38,7 +39,7 @@ def _seed(con) -> None:
 
 def test_set_context_is_a_dashboard_context_event(db):
     _seed(db)
-    dbf.set_context("tx_waiting", "Weekly shop")
+    payment_store.set_context("tx_waiting", "Weekly shop")
     t = row(db, "tx_waiting")
     assert t["user_context"] == "Weekly shop" and not t["skipped"]
     assert db.execute("SELECT source FROM context_events WHERE txn_id = 'tx_waiting' "
@@ -47,33 +48,33 @@ def test_set_context_is_a_dashboard_context_event(db):
 
 def test_set_context_carries_a_corrected_date_forward(db):
     _seed(db)
-    dbf.update_transaction_details("tx_answered", "2026-01-20 09:00:00", "Plasters")
-    dbf.set_context("tx_answered", "First aid")
+    payment_store.update_transaction_details("tx_answered", "2026-01-20 09:00:00", "Plasters")
+    payment_store.set_context("tx_answered", "First aid")
     assert str(row(db, "tx_answered")["created_at"]).startswith("2026-01-20 09:00")
 
 
 def test_set_context_clears_a_rule_label_but_not_others(db):
     _seed(db)
     _rule_label(db, "tx_answered")
-    dbf.set_context("tx_answered", "Actually a gift")
+    payment_store.set_context("tx_answered", "Actually a gift")
     assert row(db, "tx_answered")["llm_subcategory"] is None, "a rule's label gives way to your answer"
 
-    dbf.set_context("tx_done", "Lunch with Sam")
+    payment_store.set_context("tx_done", "Lunch with Sam")
     assert row(db, "tx_done")["llm_subcategory"] == "Eating Out", "a classifier's label stays"
 
 
 def test_skip_and_unskip(db):
     _seed(db)
-    dbf.skip_transaction("tx_waiting")
+    payment_store.skip_transaction("tx_waiting")
     assert row(db, "tx_waiting")["skipped"]
-    dbf.unskip_transaction("tx_waiting")
+    payment_store.unskip_transaction("tx_waiting")
     t = row(db, "tx_waiting")
     assert not t["skipped"] and t["user_context"] is None
 
 
 def test_delete_takes_the_whole_history(db):
     _seed(db)
-    dbf.delete_transaction("tx_waiting")
+    payment_store.delete_transaction("tx_waiting")
     for table, column in (("transactions_raw", "id"), ("context_events", "txn_id"), ("label_events", "txn_id")):
         assert db.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} = 'tx_waiting'").fetchone()[0] == 0
     assert row(db, "tx_answered") is not None
@@ -83,8 +84,8 @@ def test_delete_takes_the_whole_history(db):
 
 def test_queue_statuses_and_times_asked(db):
     _seed(db)
-    dbf.skip_transaction("tx_answered")
-    by_id = {t["id"]: t for t in dbf.get_queue_transactions()}
+    payment_store.skip_transaction("tx_answered")
+    by_id = {t["id"]: t for t in payment_store.get_queue_transactions()}
     assert by_id["tx_waiting"]["status"] == "pending"
     assert by_id["tx_waiting"]["times_asked"] == 2
     assert by_id["tx_answered"]["status"] == "skipped"
@@ -93,19 +94,19 @@ def test_queue_statuses_and_times_asked(db):
 
 def test_payment_history_tells_the_story_in_order(db):
     _seed(db)
-    dbf.set_context("tx_waiting", "Weekly shop")
+    payment_store.set_context("tx_waiting", "Weekly shop")
     _rule_label(db, "tx_waiting")
-    kinds = [h["kind"] for h in dbf.get_payment_history("tx_waiting")]
+    kinds = [h["kind"] for h in payment_store.get_payment_history("tx_waiting")]
     assert kinds[0] == "arrived"
     assert kinds.count("asked") == 2
     assert kinds.index("context") < kinds.index("labelled")
-    labelled = next(h for h in dbf.get_payment_history("tx_waiting") if h["kind"] == "labelled")
+    labelled = next(h for h in payment_store.get_payment_history("tx_waiting") if h["kind"] == "labelled")
     assert labelled["detail"] == "Food & Drink › Groceries" and labelled["source"] == "rule"
 
 
 def test_lifetime_stats(db):
     _seed(db)
-    stats = dbf.get_lifetime_stats()
+    stats = payment_store.get_lifetime_stats()
     assert stats == {"received": 3, "asked": 2, "answered": 2, "classified": 1}
 
 
@@ -163,7 +164,7 @@ def test_a_payment_held_for_a_new_category_says_so(db):
     _seed(db)
     db.execute("INSERT INTO category_proposals (id, options, proposed_at) VALUES (1, '[]', NOW())")
     hold(db, 1, ["tx_answered"])
-    by_id = {t["id"]: t for t in dbf.get_queue_transactions()}
+    by_id = {t["id"]: t for t in payment_store.get_queue_transactions()}
     assert by_id["tx_answered"]["status"] == "held"
 
 
@@ -172,6 +173,6 @@ def test_history_shows_a_new_category_suggestion(db):
     db.execute("""INSERT INTO category_proposals (id, options, proposed_at) VALUES
                   (1, '[{"parent_name": "Government & Compliance", "subcategory_name": "Government Fees"}]', NOW())""")
     hold(db, 1, ["tx_answered"])
-    proposed = next(h for h in dbf.get_payment_history("tx_answered") if h["kind"] == "proposed")
+    proposed = next(h for h in payment_store.get_payment_history("tx_answered") if h["kind"] == "proposed")
     assert proposed["detail"] == "Government & Compliance › Government Fees"
     assert proposed["extra"] == "pending"

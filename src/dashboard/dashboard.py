@@ -4,6 +4,7 @@ Loads the transactions, draws the sidebar's filters (shared by every page),
 then runs the page picked in the navigation. Each page is its own script in
 views/ and gets the filtered data through page_context.shared(). Only the open
 page runs on each click, rather than every tab's code as before."""
+import subscriptions
 import os
 import sys
 from datetime import date, timedelta

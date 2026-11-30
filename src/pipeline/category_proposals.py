@@ -26,7 +26,8 @@ import logging
 
 from psycopg.types.json import Jsonb
 
-from database_functions import get_con, insert_with_next_id, now, release_holds, update_classification
+from database_functions import get_con, insert_with_next_id, now
+from payment_store import release_holds, update_classification
 
 log = logging.getLogger(__name__)
 
@@ -209,7 +210,7 @@ def apply_selected(proposal_id: int, option_index: int) -> int:
     is still classified (judge_backlog.py reviews history, and leaves it where
     it is until you decide). Those are recognised by their 'held' row in
     judge_reviews."""
-    from database_functions import upsert_parent, upsert_subcategory
+    from subcategory_profiles import upsert_parent, upsert_subcategory
 
     con = get_con()
     row = con.execute("SELECT options FROM category_proposals WHERE id = %s", [proposal_id]).fetchone()

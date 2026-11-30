@@ -2,6 +2,7 @@
 from datetime import timedelta
 from unittest.mock import MagicMock
 
+import subscriptions
 import database_functions as dbf
 import subscription_alerts as sa
 from tests.local_helpers import insert_transaction
@@ -12,7 +13,7 @@ def _london_now(db):
 
 
 def _sub(db, name="StreamBox", amount=10.99, frequency="monthly", merchant="StreamBox"):
-    return dbf.upsert_subscription(name, amount, frequency, merchant)
+    return subscriptions.upsert_subscription(name, amount, frequency, merchant)
 
 
 def _charge(db, txn_id, amount, days_ago, merchant="StreamBox"):
@@ -96,7 +97,7 @@ def test_a_payment_after_a_gap_clears_it(db, alert_post):
 
 def test_an_old_gap_is_not_reported_on_the_first_run(db, alert_post):
     # a monthly subscription last paid 200 days ago: cancelled, or never deactivated
-    dbf.upsert_subscription("OldPlan", 5.0, "monthly", "OldPlan")
+    subscriptions.upsert_subscription("OldPlan", 5.0, "monthly", "OldPlan")
     _charge(db, "old", 5.0, days_ago=200, merchant="OldPlan")
     assert sa.run() == 0
     assert alert_post.call_count == 0
@@ -104,7 +105,7 @@ def test_an_old_gap_is_not_reported_on_the_first_run(db, alert_post):
 
 def test_a_fresh_gap_is_reported(db, alert_post):
     # 50 days: past a month and a week's grace, and still within the two-week window
-    dbf.upsert_subscription("NewGap", 5.0, "monthly", "NewGap")
+    subscriptions.upsert_subscription("NewGap", 5.0, "monthly", "NewGap")
     _charge(db, "fresh", 5.0, days_ago=50, merchant="NewGap")
     assert sa.run() == 1
 

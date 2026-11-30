@@ -28,6 +28,12 @@ import pytest
 import alerts
 import category_proposals as cp
 import backups
+import subscriptions
+import period_totals
+import taxonomy_edit
+import payment_store
+import subcategory_profiles
+import transaction_reads
 import database_functions as dbf
 import judge_backlog as jb
 import llm_labelling as ll
@@ -123,7 +129,7 @@ class Recorder:
 
 def _seed(db, pg):
     dbf._seed_taxonomy()
-    dbf.set_subcategory_role(dbf.label_ids("Investments", "Savings Deposits")[1], "saving")
+    taxonomy_edit.set_subcategory_role(payment_store.label_ids("Investments", "Savings Deposits")[1], "saving")
 
     def t(id, amount, when, **kw):
         insert_transaction(db, id, amount=amount, created_at=when, **kw)
@@ -167,7 +173,7 @@ def _seed(db, pg):
 
     pg.execute("""INSERT INTO rules (id, name, match_field, match_type, match_value, auto_context, subcategory_id)
                   VALUES (1, 'Rent', 'counterparty_name', 'exact', 'Landlord', 'Rent', %s)""",
-               [dbf.label_ids("Bills & Utilities", "Rent")[1]])
+               [payment_store.label_ids("Bills & Utilities", "Rent")[1]])
     pg.execute("""INSERT INTO rules (id, name, match_field, match_type, match_value, enabled)
                   VALUES (2, 'Old', 'merchant_name', 'contains', 'Netflix', FALSE)""")
     pg.execute("""INSERT INTO category_proposals (id, options, txn_ids, examples, status, proposed_at)
@@ -235,30 +241,30 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
     rec.tables("seeding")
 
     # Reading
-    rec.value("get_all_transactions", dbf.get_all_transactions())
-    rec.value("get_transaction", dbf.get_transaction("deposit"))
-    rec.value("get_transaction missing", dbf.get_transaction("nope"))
-    rec.value("get_unclassified", dbf.get_unclassified())
-    rec.value("get_parents", dbf.get_parents())
-    rec.value("get_subcategories", dbf.get_subcategories())
+    rec.value("get_all_transactions", transaction_reads.get_all_transactions())
+    rec.value("get_transaction", transaction_reads.get_transaction("deposit"))
+    rec.value("get_transaction missing", transaction_reads.get_transaction("nope"))
+    rec.value("get_unclassified", transaction_reads.get_unclassified())
+    rec.value("get_parents", transaction_reads.get_parents())
+    rec.value("get_subcategories", transaction_reads.get_subcategories())
     rec.value("search", dbf.search("tes"))
     rec.value("search case", dbf.search("LANDLORD"))
-    rec.value("get_stats", dbf.get_stats())
-    rec.value("label_ids", [dbf.label_ids("Food & Drink", "Groceries"), dbf.label_ids("Food & Drink", None),
-                            dbf.label_ids("Nope", "x"), dbf.label_ids(None, None),
-                            dbf.label_ids("Food & Drink", "Nope")])
-    stats = dbf.get_subcategory_stats()
+    rec.value("get_stats", transaction_reads.get_stats())
+    rec.value("label_ids", [payment_store.label_ids("Food & Drink", "Groceries"), payment_store.label_ids("Food & Drink", None),
+                            payment_store.label_ids("Nope", "x"), payment_store.label_ids(None, None),
+                            payment_store.label_ids("Food & Drink", "Nope")])
+    stats = subcategory_profiles.get_subcategory_stats()
     rec.value("get_subcategory_stats", {f"{k[0]} / {k[1]}": v for k, v in sorted(stats.items())})
-    rec.value("format_subcategory_stats", {f"{k[0]} / {k[1]}": dbf.format_subcategory_stats(v)
+    rec.value("format_subcategory_stats", {f"{k[0]} / {k[1]}": subcategory_profiles.format_subcategory_stats(v)
                                            for k, v in sorted(stats.items())})
-    rec.value("get_subcategory_examples", dbf.get_subcategory_examples("Food & Drink", "Groceries", 3))
-    rec.value("get_merchant_history", dbf.get_merchant_history("tesco", "tesco_0"))
+    rec.value("get_subcategory_examples", subcategory_profiles.get_subcategory_examples("Food & Drink", "Groceries", 3))
+    rec.value("get_merchant_history", subcategory_profiles.get_merchant_history("tesco", "tesco_0"))
     for a, b in [("2026-06-01", "2026-06-30"), ("2026-08-01", "2026-08-31"), ("2026-09-01", "2026-09-30"),
                  ("2026-01-01", "2026-12-31")]:
-        rec.value(f"get_totals_by_role {a}", dbf.get_totals_by_role(a, b))
-        for role in dbf.ROLES:
-            rec.value(f"get_category_totals_by_role {role} {a}", dbf.get_category_totals_by_role(role, a, b))
-    rec.value("get_subscriptions", dbf.get_subscriptions())
+        rec.value(f"get_totals_by_role {a}", period_totals.get_totals_by_role(a, b))
+        for role in period_totals.ROLES:
+            rec.value(f"get_category_totals_by_role {role} {a}", period_totals.get_category_totals_by_role(role, a, b))
+    rec.value("get_subscriptions", subscriptions.get_subscriptions())
     rec.value("denied_parent_names", cp.denied_parent_names())
     rec.value("denied_sub_names", cp.denied_sub_names())
     rec.value("held_by", cp.held_by(dbf.get_con(), 1))
@@ -281,14 +287,14 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
 
     # Writing: labels and history
     rec.value("quick taps applied", dbf.apply_quick_tap_classifications())
-    dbf.update_classification("hmrc", "Bills & Utilities", "Council Tax", 0.7, "claude-sonnet")
-    dbf.update_classification("hmrc", "Bills & Utilities", None, None, "manual")
+    payment_store.update_classification("hmrc", "Bills & Utilities", "Council Tax", 0.7, "claude-sonnet")
+    payment_store.update_classification("hmrc", "Bills & Utilities", None, None, "manual")
     with pytest.raises(ValueError):
-        dbf.update_classification("hmrc", "Nope", "Never", None, "manual")
-    dbf.clear_label("coffee")
-    dbf.clear_label("netflix", keep_parent=True)
-    dbf.update_transaction_details("fuel", "2026-10-24 18:00:00", "Petrol, full tank")
-    dbf.update_transaction_details("dentist", datetime(2026, 10, 22, 9, 30), "Check-up, moved")
+        payment_store.update_classification("hmrc", "Nope", "Never", None, "manual")
+    payment_store.clear_label("coffee")
+    payment_store.clear_label("netflix", keep_parent=True)
+    payment_store.update_transaction_details("fuel", "2026-10-24 18:00:00", "Petrol, full tank")
+    payment_store.update_transaction_details("dentist", datetime(2026, 10, 22, 9, 30), "Check-up, moved")
     rec.tables("labels and history")
 
     # Category proposals: register, merge, decide
@@ -329,11 +335,11 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
 
     # The placement judge and the classifier, with Claude faked
     reviewer = ll.make_placement_reviewer()
-    txn = dbf.get_transaction("deposit")
+    txn = transaction_reads.get_transaction("deposit")
     rec.value("review_tap objects", reviewer.review_tap(txn, "Bills & Utilities", "Rent"))
-    rec.value("review_tap settled", reviewer.review_tap(dbf.get_transaction("rent_2"), "Bills & Utilities", "Rent"))
-    rec.value("review_tap approves", reviewer.review_tap(dbf.get_transaction("fuel"), "Transport", "Fuel"))
-    rec.value("review_tap approves again", reviewer.review_tap(dbf.get_transaction("fuel"), "Transport", "Fuel"))
+    rec.value("review_tap settled", reviewer.review_tap(transaction_reads.get_transaction("rent_2"), "Bills & Utilities", "Rent"))
+    rec.value("review_tap approves", reviewer.review_tap(transaction_reads.get_transaction("fuel"), "Transport", "Fuel"))
+    rec.value("review_tap approves again", reviewer.review_tap(transaction_reads.get_transaction("fuel"), "Transport", "Fuel"))
     monkeypatch.setattr(ll, "match_existing", lambda client, txns, subs: {
         t["id"]: {"category": "Transport", "subcategory": "Fuel"} for t in txns if t["id"] == "fuel"})
     monkeypatch.setattr(ll, "classify_parents", lambda client, txns, parents, denied_parent_names=None: {
@@ -343,7 +349,7 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
                             t["id"]: ("Dental" if parent == "Health" else "Gadgets") for t in txns})
     monkeypatch.setattr(ll, "propose_alternatives", lambda client, groups, parents, subs: {
         0: [{"parent_name": "Shopping", "subcategory_name": "Electronics", "rationale": "Close enough."}]})
-    rec.value("unclassified before run", [t["id"] for t in dbf.get_unclassified()])
+    rec.value("unclassified before run", [t["id"] for t in transaction_reads.get_unclassified()])
     ll.run()
     rec.tables("classifier run")
 
@@ -354,35 +360,35 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
     rec.tables("summaries")
 
     # Reshaping the taxonomy
-    food = dbf.label_ids("Food & Drink", None)[0]
-    groceries = dbf.label_ids("Food & Drink", "Groceries")[1]
-    dbf.rename_parent(food, "Food")
-    dbf.set_parent_role(food, "spend")
-    dbf.set_subcategory_role(groceries, "excluded")
-    dbf.set_subcategory_role(groceries, None)
-    transport = dbf.label_ids("Transport", None)[0]
-    dbf.edit_subcategory(groceries, "Food Shopping", transport)
-    rec.value("move_all_transactions", dbf.move_all_transactions(
-        dbf.label_ids("Transport", "Food Shopping")[1], dbf.label_ids("Shopping", "General Retail")[1]))
-    rec.value("delete_subcategory", dbf.delete_subcategory(dbf.label_ids("Income", "Refunds")[1]))
-    rec.value("wipe_parent_labels", dbf.wipe_parent_labels(dbf.label_ids("Investments", None)[0]))
-    rec.value("delete_parent", dbf.delete_parent(dbf.label_ids("Transfers", None)[0]))
-    rec.value("upsert existing", dbf.upsert_parent("Food"))
-    rec.value("upsert new", [dbf.upsert_subcategory("Bakery", dbf.upsert_parent("Treats"))])
+    food = payment_store.label_ids("Food & Drink", None)[0]
+    groceries = payment_store.label_ids("Food & Drink", "Groceries")[1]
+    taxonomy_edit.rename_parent(food, "Food")
+    taxonomy_edit.set_parent_role(food, "spend")
+    taxonomy_edit.set_subcategory_role(groceries, "excluded")
+    taxonomy_edit.set_subcategory_role(groceries, None)
+    transport = payment_store.label_ids("Transport", None)[0]
+    taxonomy_edit.edit_subcategory(groceries, "Food Shopping", transport)
+    rec.value("move_all_transactions", taxonomy_edit.move_all_transactions(
+        payment_store.label_ids("Transport", "Food Shopping")[1], payment_store.label_ids("Shopping", "General Retail")[1]))
+    rec.value("delete_subcategory", taxonomy_edit.delete_subcategory(payment_store.label_ids("Income", "Refunds")[1]))
+    rec.value("wipe_parent_labels", taxonomy_edit.wipe_parent_labels(payment_store.label_ids("Investments", None)[0]))
+    rec.value("delete_parent", taxonomy_edit.delete_parent(payment_store.label_ids("Transfers", None)[0]))
+    rec.value("upsert existing", subcategory_profiles.upsert_parent("Food"))
+    rec.value("upsert new", [subcategory_profiles.upsert_subcategory("Bakery", subcategory_profiles.upsert_parent("Treats"))])
     with pytest.raises(ValueError):
-        dbf.set_parent_role(food, "nonsense")
-    rec.value("parents after reshaping", dbf.get_parents())
-    rec.value("subcategories after reshaping", dbf.get_subcategories())
-    rec.value("totals after reshaping", dbf.get_totals_by_role("2026-01-01", "2026-12-31"))
+        taxonomy_edit.set_parent_role(food, "nonsense")
+    rec.value("parents after reshaping", transaction_reads.get_parents())
+    rec.value("subcategories after reshaping", transaction_reads.get_subcategories())
+    rec.value("totals after reshaping", period_totals.get_totals_by_role("2026-01-01", "2026-12-31"))
     rec.tables("reshaping the taxonomy")
 
     # Subscriptions
-    sid = dbf.upsert_subscription("Spotify", 11.99, "monthly", "Spotify")
-    dbf.update_subscription(sid, "Spotify Duo", 14.99, "monthly", "Spotify")
-    dbf.toggle_subscription(1)
-    dbf.upsert_subscription("Gym", 30, "monthly")
-    dbf.delete_subscription(sid)
-    rec.value("subscriptions after edits", dbf.get_subscriptions())
+    sid = subscriptions.upsert_subscription("Spotify", 11.99, "monthly", "Spotify")
+    subscriptions.update_subscription(sid, "Spotify Duo", 14.99, "monthly", "Spotify")
+    subscriptions.toggle_subscription(1)
+    subscriptions.upsert_subscription("Gym", 30, "monthly")
+    subscriptions.delete_subscription(sid)
+    rec.value("subscriptions after edits", subscriptions.get_subscriptions())
     rec.tables("subscriptions")
 
     # A backup: every table, read back
@@ -397,9 +403,9 @@ def test_everything_behaves_exactly_as_recorded(db, pg, frozen, tmp_path, monkey
         rec.value(f"backup {table}", sorted(rows, key=lambda r: r[key]))
 
     # Starting the taxonomy again
-    rec.value("wipe_taxonomy", dbf.wipe_taxonomy())
+    rec.value("wipe_taxonomy", taxonomy_edit.wipe_taxonomy())
     dbf._seed_taxonomy()
-    rec.value("parents after reseeding", [p["name"] for p in dbf.get_parents()])
+    rec.value("parents after reseeding", [p["name"] for p in transaction_reads.get_parents()])
     rec.tables("wiping and reseeding")
 
     _compare_or_record(rec.out)

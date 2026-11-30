@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 import manual_run
-from database_functions import get_lifetime_stats, get_queue_transactions
+from payment_store import get_lifetime_stats, get_queue_transactions
 from payment_actions import STATUS_LABELS, payee, payment_actions, payment_label
 from ui import _card_rows
 

@@ -1,17 +1,14 @@
 import pytest
 
 import backups
+import payment_store
 import database_functions
-from database_functions import (
-    get_con, get_transaction, get_all_transactions,
-    get_unclassified, get_stats,
-    upsert_parent, upsert_subcategory, get_parents, get_subcategories,
-    get_subscriptions, upsert_subscription, toggle_subscription,
-    delete_subscription, search, _rows,
-    apply_quick_tap_classifications,
-    get_totals_by_role, get_category_totals_by_role, set_parent_role, set_subcategory_role,
-    _seed_taxonomy,
-)
+from database_functions import get_con, search, _rows, apply_quick_tap_classifications, _seed_taxonomy
+from subcategory_profiles import upsert_parent, upsert_subcategory
+from transaction_reads import get_transaction, get_all_transactions, get_unclassified, get_stats, get_parents, get_subcategories
+from period_totals import get_totals_by_role, get_category_totals_by_role
+from taxonomy_edit import set_parent_role, set_subcategory_role
+from subscriptions import get_subscriptions, upsert_subscription, toggle_subscription, delete_subscription
 from tests.local_helpers import ensure_category, write_to_db as _write_to_db
 
 
@@ -25,7 +22,7 @@ def update_classification(txn_id, category, subcategory, confidence, model):
     the real function only files into categories that exist."""
     if category:
         ensure_category(get_con(), category, subcategory)
-    database_functions.update_classification(txn_id, category, subcategory, confidence, model)
+    payment_store.update_classification(txn_id, category, subcategory, confidence, model)
 
 
 def _txn(id="tx_001", amount_pence=-1234, description="Coffee",
@@ -150,7 +147,7 @@ class TestUpdateClassification:
     def test_a_category_that_doesnt_exist_is_refused(self, db):
         write_to_db([_txn()])
         with pytest.raises(ValueError):
-            database_functions.update_classification("tx_001", "Nope", "Never", None, "m")
+            payment_store.update_classification("tx_001", "Nope", "Never", None, "m")
 
     def test_keeps_the_previous_label_in_the_history(self, db):
         write_to_db([_txn()])

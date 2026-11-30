@@ -13,6 +13,9 @@ from anthropic.types import Message
 from streamlit.testing.v1 import AppTest
 
 import activity
+import activity_queries
+import rule_store
+import payment_store
 import database_functions as dbf
 import llm_calls
 import process
@@ -217,7 +220,7 @@ class TestReading:
         dbf._seed_taxonomy()
         insert_transaction(db, "tx_1", merchant_name="Tesco", user_context="Food")
         _call(db)
-        call = next(h for h in dbf.get_payment_history("tx_1") if h["kind"] == "llm call")
+        call = next(h for h in payment_store.get_payment_history("tx_1") if h["kind"] == "llm call")
         assert call["source"] == "classify_parents" and call["call_id"] is not None
         assert "claude-sonnet-4-6" in call["detail"] and call["extra"].startswith("$")
 
@@ -227,27 +230,27 @@ class TestReading:
 def test_the_history_names_the_rule(db):
     dbf._seed_taxonomy()
     insert_transaction(db, "tx_1", merchant_name="EE", answered=False)
-    dbf.add_rule({"name": "Phone bill", "match_field": "merchant_name", "match_type": "exact", "match_value": "EE",
+    rule_store.add_rule({"name": "Phone bill", "match_field": "merchant_name", "match_type": "exact", "match_value": "EE",
                   "auto_context": "Phone"})
     db.execute("INSERT INTO context_events (txn_id, user_context, source, rule_id) VALUES ('tx_1', 'Phone', 'rule', 1)")
-    context = next(h for h in dbf.get_payment_history("tx_1") if h["kind"] == "context")
+    context = next(h for h in payment_store.get_payment_history("tx_1") if h["kind"] == "context")
     assert context["extra"] == 'rule "Phone bill"'
 
 
 def test_every_settings_change_is_logged(db):
     rule = {"name": "Gym", "match_field": "merchant_name", "match_type": "contains", "match_value": "gym",
             "auto_context": "Gym"}
-    rule_id = dbf.add_rule(rule)
-    dbf.update_rule(rule_id, rule)            # no real change: not logged
-    dbf.update_rule(rule_id, {**rule, "match_value": "the gym"})
-    dbf.delete_rule(rule_id)
+    rule_id = rule_store.add_rule(rule)
+    rule_store.update_rule(rule_id, rule)            # no real change: not logged
+    rule_store.update_rule(rule_id, {**rule, "match_value": "the gym"})
+    rule_store.delete_rule(rule_id)
     rows = db.execute("SELECT action, before->>'match_value', after->>'match_value' FROM settings_changes "
                       "WHERE table_name = 'rules' ORDER BY change_id").fetchall()
     assert rows == [("INSERT", None, "gym"), ("UPDATE", "gym", "the gym"), ("DELETE", "the gym", None)]
     # An edit keeps only what changed, plus what says which row it was.
     edit = db.execute("SELECT before, after FROM settings_changes WHERE action = 'UPDATE'").fetchone()
     assert set(edit[0]) == set(edit[1]) == {"id", "name", "subcategory_id", "match_value"}
-    assert dbf.get_settings_changes(date.today())  # read back for the Activity page
+    assert activity_queries.get_settings_changes(date.today())  # read back for the Activity page
 
 
 # ── Runs ──────────────────────────────────────────────────────────────────────

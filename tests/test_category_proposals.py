@@ -1,7 +1,7 @@
 import json
 
 import category_proposals as cp
-from database_functions import update_classification
+from payment_store import update_classification
 from tests.local_helpers import ensure_category, insert_transaction
 
 

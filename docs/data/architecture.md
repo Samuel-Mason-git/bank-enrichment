@@ -38,7 +38,17 @@
 │   │   ├── alerts.py          # Telegram messages and alerts, including photos
 │   │   ├── activity.py        # Warnings and errors into the database, for the Activity page
 │   │   ├── judge_backlog.py   # Manual: a second look at older history
-│   │   └── database_functions.py  # The database library, shared with the dashboard — includes a CLI (run the file directly) to print stats/transactions
+│   │   └── database_functions.py  # The connection, shared helpers and settings. The rest lives in the modules below.
+│   │   └── payment_store.py   # Changing a payment: its category, context, skip and delete, and the queue
+│   │   └── transaction_reads.py  # Reading payments and the taxonomy, and the headline counts
+│   │   └── subcategory_profiles.py  # What each subcategory looks like, and creating categories
+│   │   └── taxonomy_edit.py   # Renaming, moving, archiving and wiping categories, and their roles
+│   │   └── period_totals.py   # Totals by role and by category, for the Overview, summaries and budgets
+│   │   └── split_store.py     # Reading and saving splits of a payment
+│   │   └── rule_store.py      # Rules that match payments
+│   │   └── subscriptions.py   # Confirmed recurring payments
+│   │   └── activity_queries.py  # Read-only queries behind the Activity page
+│   │   └── backups.py         # Backups of the whole database
 │   └── dashboard/             # The Streamlit dashboard, on your own machine
 │       ├── dashboard.py       # Entry point: loads the data, the sidebar's filters, the page navigation (Ask and Budget in the top bar)
 │       ├── views/             # One script per page: ask, budget, overview, over_time, transactions, drill_down, merchants, subscriptions, queue, payment, rules, settings, activity, ai

@@ -1,3 +1,4 @@
+import subcategory_profiles
 import json
 from types import SimpleNamespace
 
@@ -6,10 +7,11 @@ import httpx
 import pytest
 
 import category_proposals as cp
+import transaction_reads
 import database_functions as dbf
 import llm_labelling as ll
 import placement_judge as pj
-from database_functions import upsert_parent, upsert_subcategory
+from subcategory_profiles import upsert_parent, upsert_subcategory
 from tests.local_helpers import insert_transaction
 
 
@@ -138,26 +140,26 @@ class TestSubcategoryStats:
     def test_regular_identical_payments_read_as_a_rhythm(self, db):
         for i, day in enumerate(["2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01"]):
             add_txn(db, f"r{i}", amount=-1315.0, category="Bills & Utilities", sub="Rent", created=f"{day} 09:00:00")
-        stat = dbf.get_subcategory_stats()[("Bills & Utilities", "Rent")]
+        stat = subcategory_profiles.get_subcategory_stats()[("Bills & Utilities", "Rent")]
         assert stat["count"] == 4 and stat["min"] == stat["max"] == 1315.0
         assert stat["gap_days"] == 31
-        assert dbf.format_subcategory_stats(stat) == "amounts always £1315.00; typically one every 31 day(s)"
+        assert subcategory_profiles.format_subcategory_stats(stat) == "amounts always £1315.00; typically one every 31 day(s)"
 
     def test_two_transactions_are_not_enough_to_claim_a_rhythm(self, db):
         add_txn(db, "a", amount=-5.0, category="Food & Drink", sub="Snacks", created="2026-08-01 09:00:00")
         add_txn(db, "b", amount=-9.0, category="Food & Drink", sub="Snacks", created="2026-08-09 09:00:00")
-        stat = dbf.get_subcategory_stats()[("Food & Drink", "Snacks")]
+        stat = subcategory_profiles.get_subcategory_stats()[("Food & Drink", "Snacks")]
         assert stat["gap_days"] is None
-        assert dbf.format_subcategory_stats(stat) == "amounts £5.00-£9.00, median £7.00; only 2 so far, no clear rhythm"
+        assert subcategory_profiles.format_subcategory_stats(stat) == "amounts £5.00-£9.00, median £7.00; only 2 so far, no clear rhythm"
 
     def test_amounts_are_absolute_so_refunds_and_spend_share_a_scale(self, db):
         add_txn(db, "a", amount=-20.0, category="X", sub="Y")
         add_txn(db, "b", amount=20.0, category="X", sub="Y")
-        assert dbf.get_subcategory_stats()[("X", "Y")]["min"] == 20.0
+        assert subcategory_profiles.get_subcategory_stats()[("X", "Y")]["min"] == 20.0
 
     def test_unclassified_transactions_are_ignored(self, db):
         add_txn(db, "a", amount=-20.0)
-        assert dbf.get_subcategory_stats() == {}
+        assert subcategory_profiles.get_subcategory_stats() == {}
 
 
 class TestPromptsCarryStats:
@@ -182,7 +184,7 @@ class TestPromptsCarryStats:
     def test_with_stats_only_annotates_subcategories_that_have_history(self, db):
         seed_taxonomy(db)
         add_txn(db, "a", amount=-1315.0, category="Bills & Utilities", sub="Rent")
-        by_name = {s["name"]: s for s in ll._with_stats(dbf.get_subcategories())}
+        by_name = {s["name"]: s for s in ll._with_stats(transaction_reads.get_subcategories())}
         assert "stats" in by_name["Rent"]
         assert "stats" not in by_name["Electricity"]
 

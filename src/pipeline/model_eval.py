@@ -35,10 +35,9 @@ import anthropic
 import llm_calls
 import llm_labelling as ll
 import placement_judge as pj
-from database_functions import (
-    _rows, init_db, get_parents, get_subcategories, get_subcategory_examples,
-    get_subcategory_stats, get_merchant_history, log_path,
-)
+from database_functions import _rows, init_db, log_path
+from subcategory_profiles import get_subcategory_examples, get_subcategory_stats, get_merchant_history
+from transaction_reads import get_parents, get_subcategories
 
 # The candidates. Sonnet 4.6 is what runs today; the 5.5 models think by
 # default (billed as output), which classification doesn't need.

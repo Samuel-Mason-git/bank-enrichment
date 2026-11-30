@@ -5,6 +5,7 @@ The pipeline's tests describe a transaction the way the old local table held
 one -- amount, merchant, context, category -- so `insert_transaction` takes
 those same columns and records them the way they really arrive now: a Monzo
 payload, a context event, and (if it has a category) a label event."""
+import subcategory_profiles
 import json
 import time
 from datetime import datetime
@@ -20,8 +21,8 @@ def ensure_category(con, category: str, subcategory: str | None = None) -> tuple
     """(parent id, subcategory id), creating either if it doesn't exist yet,
     so a test can name categories without seeding a taxonomy first."""
     import database_functions
-    parent_id = database_functions.upsert_parent(category)
-    sub_id = database_functions.upsert_subcategory(subcategory, parent_id) if subcategory else None
+    parent_id = subcategory_profiles.upsert_parent(category)
+    sub_id = subcategory_profiles.upsert_subcategory(subcategory, parent_id) if subcategory else None
     return parent_id, sub_id
 
 

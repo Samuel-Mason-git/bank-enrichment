@@ -1,4 +1,5 @@
 """The alert settings: defaults, what's accepted, and what the checks do with them."""
+import subscriptions
 from datetime import timedelta
 
 import pytest
@@ -103,7 +104,7 @@ def _payment(db, amount, merchant="Corner Pharmacy", txn_id="new"):
 
 def _subscription(db, amount=10.99):
     import database_functions as dbf
-    return dbf.upsert_subscription("StreamBox", amount, "monthly", "StreamBox")
+    return subscriptions.upsert_subscription("StreamBox", amount, "monthly", "StreamBox")
 
 
 def _charge(db, txn_id, amount, days_ago, merchant="StreamBox"):

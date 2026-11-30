@@ -9,7 +9,8 @@ import html
 
 from alerts import send_telegram, send_telegram_photo
 import budget_messages
-from database_functions import init_db, get_con, get_totals_by_role, get_category_totals_by_role, log_path, now
+from database_functions import init_db, get_con, log_path, now
+from period_totals import get_totals_by_role, get_category_totals_by_role
 
 LOG_PATH = log_path("weekly_summary.log")
 

@@ -10,7 +10,8 @@ import html
 from alerts import send_telegram
 import budget_messages
 import budgets as bg
-from database_functions import init_db, get_con, get_totals_by_role, get_category_totals_by_role, log_path, now
+from database_functions import init_db, get_con, log_path, now
+from period_totals import get_totals_by_role, get_category_totals_by_role
 
 LOG_PATH = log_path("monthly_summary.log")
 

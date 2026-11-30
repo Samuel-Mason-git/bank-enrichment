@@ -7,6 +7,7 @@ import time
 import psycopg
 import pytest
 
+import subscriptions
 import database_functions as dbf
 import server_db
 
@@ -60,4 +61,4 @@ def test_ids_continue_after_rows_written_with_their_own(db, pg):
     """Rows copied in with explicit ids (as at the switch) don't trip it up."""
     pg.execute("INSERT INTO subscriptions (id, name, amount, frequency, active, created_at) "
                "VALUES (41, 'Old', 5, 'monthly', TRUE, NOW())")
-    assert dbf.upsert_subscription("New", 9.99, "monthly") == 42
+    assert subscriptions.upsert_subscription("New", 9.99, "monthly") == 42

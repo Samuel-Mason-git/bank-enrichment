@@ -4,6 +4,8 @@ import pytest
 import llm_calls
 
 import category_proposals as cp
+import payment_store
+import subcategory_profiles
 import database_functions as dbf
 import judge_backlog as jb
 import placement_judge as pj
@@ -228,8 +230,8 @@ class TestChoosingTheCard:
 
     def test_a_manual_edit_made_while_the_card_waited_is_not_overwritten(self, run, db):
         pid = self._held(run, db)
-        dbf.upsert_subcategory("Groceries", dbf.upsert_parent("Food & Drink"))
-        dbf.update_classification("dep", "Food & Drink", "Groceries", 1.0, "manual")
+        subcategory_profiles.upsert_subcategory("Groceries", subcategory_profiles.upsert_parent("Food & Drink"))
+        payment_store.update_classification("dep", "Food & Drink", "Groceries", 1.0, "manual")
         assert cp.apply_selected(pid, 0) == 0
         assert txn(db, "dep")["llm_subcategory"] == "Groceries"
 
