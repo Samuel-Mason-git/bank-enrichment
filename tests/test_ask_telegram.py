@@ -2,6 +2,7 @@
 messages are questions, the reply's HTML, a chat carrying on and starting
 afresh, every way a question can fail -- and that plain messages still go to
 describing a transaction."""
+import agent_sql
 import asyncio
 import logging
 from unittest.mock import MagicMock, patch
@@ -135,7 +136,7 @@ def test_not_set_up_says_so_and_asks_nothing(monkeypatch):
 @pytest.mark.parametrize("error, reply", [
     (fa.DailyLimitReached("Today's limit of $0.30 <for questions> has been reached"),
      "⏸ Today's limit of $0.30 &lt;for questions&gt; has been reached"),
-    (fa.AgentNotConfigured("no login"), ask_tg.NOT_SET_UP),
+    (agent_sql.AgentNotConfigured("no login"), ask_tg.NOT_SET_UP),
     (RuntimeError("API down"), ask_tg.FAILED),
 ])
 def test_a_failed_question_says_why(configured, error, reply):

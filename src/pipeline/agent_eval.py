@@ -19,6 +19,7 @@ agent reads through its own read-only login, as it does on the Ask page.
 Every answer, and why each one passed or failed, goes to
 logs/agent_eval-<time>.json (local only: logs/ is gitignored).
 """
+import agent_sql
 import argparse
 import calendar
 import json
@@ -52,7 +53,7 @@ _PAYEE = "COALESCE(NULLIF(merchant_name, ''), NULLIF(counterparty_name, ''), des
 
 
 def _one(sql: str, params: list | None = None):
-    row = fa.agent_con().execute(sql, params or []).fetchone()
+    row = agent_sql.agent_con().execute(sql, params or []).fetchone()
     return row if row is None or len(row) > 1 else row[0]
 
 
@@ -98,7 +99,7 @@ def build_questions(today: date) -> list[Question]:
                        [round((spend_m + spend_p) / 2, 2)], what="average over two months"))
 
     where, p = _range(m1, m2)
-    cats = fa.agent_con().execute(
+    cats = agent_sql.agent_con().execute(
         f"""SELECT COALESCE(llm_category, 'Unclassified'), {_SPEND} AS s FROM transaction_roles WHERE {where}
             GROUP BY 1 HAVING {_SPEND} > 0 ORDER BY s DESC LIMIT 2""", p).fetchall()
     if cats:
@@ -108,26 +109,26 @@ def build_questions(today: date) -> list[Question]:
         qs.append(Question(f"How much did I spend on {cats[1][0]} in {M}?", [float(cats[1][1])],
                            what="one named category"))
 
-    sub = fa.agent_con().execute(
+    sub = agent_sql.agent_con().execute(
         f"""SELECT llm_subcategory, {_SPEND} AS s FROM transaction_roles WHERE {_range(p1, p2)[0]}
             AND llm_subcategory IS NOT NULL GROUP BY 1 HAVING {_SPEND} > 0 ORDER BY s DESC LIMIT 1""", [p1, p2]).fetchone()
     if sub:
         qs.append(Question(f"How much did I spend on {sub[0]} in {P}?", [float(sub[1])], what="one subcategory, earlier month"))
 
-    big = fa.agent_con().execute(
+    big = agent_sql.agent_con().execute(
         f"""SELECT {_PAYEE}, -amount FROM transaction_roles WHERE {where} AND role = 'spend' AND amount < 0
             ORDER BY amount ASC LIMIT 1""", p).fetchone()
     if big:
         qs.append(Question(f"What was my biggest single purchase in {M}?", [float(big[1])], what="largest spend, not a pot move"))
 
-    shop = fa.agent_con().execute(
+    shop = agent_sql.agent_con().execute(
         f"""SELECT {_PAYEE}, {_SPEND} AS s FROM transaction_roles WHERE {where} AND {_PAYEE} IS NOT NULL
             GROUP BY 1 HAVING {_SPEND} > 0 ORDER BY s DESC LIMIT 1""", p).fetchone()
     if shop:
         qs.append(Question(f"How much did I spend at {shop[0]} in {M}?", [float(shop[1])], what="one merchant"))
 
     d1, d2 = today - timedelta(days=90), today
-    freq = fa.agent_con().execute(
+    freq = agent_sql.agent_con().execute(
         f"""SELECT {_PAYEE}, COUNT(*), -SUM(amount) FROM transaction_roles WHERE {_range(d1, d2)[0]}
             AND amount < 0 AND role = 'spend' AND {_PAYEE} IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT 1""",
         [d1, d2]).fetchone()
@@ -144,7 +145,7 @@ def build_questions(today: date) -> list[Question]:
     y1 = date(today.year, 1, 1)
     qs.append(Question(f"How much have I spent so far this year, from 1 January to today?",
                        [_sum(_SPEND, y1, today)], what="year to date"))
-    months = fa.agent_con().execute(
+    months = agent_sql.agent_con().execute(
         f"""SELECT to_char(created_at, 'YYYY-MM') AS m, {_SPEND} AS s FROM transaction_roles WHERE {_range(y1, m2)[0]}
             GROUP BY 1 ORDER BY s DESC LIMIT 1""", [y1, m2]).fetchone()
     if months:
@@ -153,7 +154,7 @@ def build_questions(today: date) -> list[Question]:
                            [float(months[1])], names=[calendar.month_name[best.month]], what="which month, of several"))
 
     per_month = {"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
-    subs = fa.agent_con().execute("SELECT amount, frequency FROM subscriptions WHERE active").fetchall()
+    subs = agent_sql.agent_con().execute("SELECT amount, frequency FROM subscriptions WHERE active").fetchall()
     if subs:
         yearly = sum(float(a) * per_month[f] for a, f in subs) * 12
         qs.append(Question("What do my active subscriptions cost me a year?", [round(yearly, 2)], what="subscriptions"))
@@ -200,7 +201,7 @@ def main():
     args = p.parse_args()
 
     init_db(read_only=False)   # llm_calls is written through the main login; the agent reads through its own
-    today = datetime.now(fa.LONDON).date()
+    today = datetime.now(agent_sql.LONDON).date()
     questions = build_questions(today)
     arms = {k: ARMS[k] for k in (args.arms or ARMS)}
     print(f"{len(questions)} questions, answers worked out from your data ({today}):")

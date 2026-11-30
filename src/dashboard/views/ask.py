@@ -5,6 +5,8 @@ Every answer has its workings underneath -- each tool the agent used, what it
 asked for and what came back -- so any figure can be checked. The agent reads
 through its own read-only database login and ignores the sidebar's filters:
 the dates come from the question. A chat lasts as long as the browser tab."""
+import agent_tools
+import agent_sql
 import json
 import app_settings
 import app_config
@@ -47,7 +49,7 @@ def _workings(steps: list) -> None:
         return
     with st.expander(f"Show workings ({len(steps)} step{'s' if len(steps) != 1 else ''})"):
         for i, s in enumerate(steps, 1):
-            st.markdown(f"**{i}. {fa.TOOL_LABELS.get(s.tool, s.tool)}**"
+            st.markdown(f"**{i}. {agent_tools.TOOL_LABELS.get(s.tool, s.tool)}**"
                         + (" — the tool said no, so the agent tried again" if s.is_error else ""))
             if s.tool == "run_sql" and s.input.get("query"):
                 st.code(s.input["query"], language="sql")
@@ -128,7 +130,7 @@ import ask_settings as ASK
 if not app_settings.get(ASK.PAGE_ON):
     st.info("The Ask page is switched off. Turn it on in Settings → Ask.")
     st.stop()
-if not fa.is_configured():
+if not agent_sql.is_configured():
     st.info("The Ask page needs the agent's own read-only database login: add AGENT_DB_USER and "
             "AGENT_DB_PASSWORD to config/.env (see SETUP.md for creating the role), then restart the dashboard.")
     st.stop()
@@ -170,7 +172,7 @@ if question:
         status = st.status("Working it out…", expanded=True)
 
         def on_step(step):
-            status.write(fa.TOOL_LABELS.get(step.tool, step.tool) + ("… (retrying)" if step.is_error else "…"))
+            status.write(agent_tools.TOOL_LABELS.get(step.tool, step.tool) + ("… (retrying)" if step.is_error else "…"))
 
         try:
             answer = agent.ask(question, on_step=on_step)
@@ -178,7 +180,7 @@ if question:
             status.update(label="Not sent", state="error", expanded=False)
             history.append({"role": "assistant", "text": str(e), "error": True})
             st.warning(str(e))
-        except fa.AgentNotConfigured as e:
+        except agent_sql.AgentNotConfigured as e:
             status.update(label="Not sent", state="error", expanded=False)
             history.append({"role": "assistant", "text": str(e), "error": True})
             st.warning(str(e))

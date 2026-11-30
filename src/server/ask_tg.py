@@ -15,6 +15,7 @@ the Ask page, the answer's text isn't kept.
 The webhook hands a question over and returns at once (Telegram retries a
 webhook that takes too long); the answer is sent when it's ready, with the
 "typing…" indicator showing meanwhile."""
+import agent_sql
 import asyncio
 import app_settings
 import app_config
@@ -132,7 +133,7 @@ class AskChats:
             self._chats.pop(chat_id, None)
             bot.send_message(chat_id, HELP)
             return
-        if not (fa.is_configured() and app_config.anthropic_key()):
+        if not (agent_sql.is_configured() and app_config.anthropic_key()):
             bot.send_message(chat_id, NOT_SET_UP)
             return
         chat = self._chats.get(chat_id)
@@ -150,7 +151,7 @@ class AskChats:
                 answer = await asyncio.to_thread(chat["agent"].ask, question)
             except fa.DailyLimitReached as e:
                 reply = "⏸ " + html.escape(str(e), quote=False)
-            except fa.AgentNotConfigured:
+            except agent_sql.AgentNotConfigured:
                 reply = NOT_SET_UP
             except Exception as e:
                 log.error(f"/ask failed: {type(e).__name__}: {e}")

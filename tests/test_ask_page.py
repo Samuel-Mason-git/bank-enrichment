@@ -1,6 +1,7 @@
 """The Ask page (src/dashboard/views/ask.py), with the agent faked: what it
 shows before it's set up, an answer with its workings and cost, the starter
 questions, follow-ups, a new chat, and every way a question can fail."""
+import agent_sql
 import anthropic
 import httpx
 import pytest
@@ -113,7 +114,7 @@ def test_new_chat_starts_a_fresh_agent(ask):
 
 @pytest.mark.parametrize("error, shown", [
     (fa.DailyLimitReached("Today's limit of $0.30 for questions has been reached"), "Today's limit"),
-    (fa.AgentNotConfigured("read-only database login isn't set up"), "read-only database login"),
+    (agent_sql.AgentNotConfigured("read-only database login isn't set up"), "read-only database login"),
     (anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com")), "couldn't be reached"),
     (RuntimeError("boom"), "Something went wrong"),
 ])

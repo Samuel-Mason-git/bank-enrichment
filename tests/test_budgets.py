@@ -1,6 +1,7 @@
 """Budgets (src/pipeline/budgets.py), their Telegram messages and charts
 (budget_messages.py, telegram_charts.py), the agent's budget tools, and the
 confirm flows for a budget it proposes -- on the Ask page and on Telegram."""
+import agent_tools
 import asyncio
 import json
 from pathlib import Path
@@ -249,14 +250,14 @@ def test_every_chart_is_a_png_and_nothing_to_draw_is_none(shop):
 
 def test_the_agent_reads_budgets_through_its_own_login(shop):
     bg.set_budget(_pid(shop, "Shopping"), 50)
-    out = fa.get_budgets({"month": "2026-10-01"})
+    out = agent_tools.get_budgets({"month": "2026-10-01"})
     [b] = out["budgets"]
     assert (b["category"], b["budget"], b["spent"], b["status"]) == ("Shopping", 50.0, 60.0, "over")
     assert {n["category"] for n in out["no_budget"]} == {"Food & Drink"}
 
 
 def test_without_budgets_the_agent_is_told_where_they_are_set(shop):
-    assert "Budget page" in fa.get_budgets({})["note"]
+    assert "Budget page" in agent_tools.get_budgets({})["note"]
 
 
 def test_a_proposal_changes_nothing_and_rides_on_the_answer(shop):

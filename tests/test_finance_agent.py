@@ -1,5 +1,7 @@
 """The finance agent (src/pipeline/finance_agent.py): its tools against a real
 schema, the read-only SQL guard, and the question loop with a fake client."""
+import agent_tools
+import agent_sql
 import json
 import os
 from pathlib import Path
@@ -33,8 +35,8 @@ def agent_db(db, monkeypatch):
                           options="-c TimeZone=UTC -c default_transaction_read_only=on")
     con.execute(f"SET search_path TO {schema}")
     con.execute(f"SET ROLE {AGENT_ROLE}")
-    monkeypatch.setattr(fa, "_connect", lambda: con)
-    monkeypatch.setattr(fa, "_con", None)
+    monkeypatch.setattr(agent_sql, "_connect", lambda: con)
+    monkeypatch.setattr(agent_sql, "_con", None)
     yield con
     con.close()
 
@@ -76,63 +78,63 @@ OCT = {"date_from": "2026-10-01", "date_to": "2026-10-31"}
 # ── get_totals ────────────────────────────────────────────────────────────────
 
 def test_totals_count_money_the_way_the_overview_does(money):
-    t = fa.get_totals(OCT)["totals"]
+    t = agent_tools.get_totals(OCT)["totals"]
     assert t == {"spend": 57.0, "income": 2000.0, "saved": 200.0, "transferred_out": 500.0,
                  "transferred_in": 100.0, "transactions": 8}
 
 
 def test_totals_by_category_and_month(money):
-    by_cat = {g["category"]: g for g in fa.get_totals({**OCT, "group_by": "category"})["groups"]}
+    by_cat = {g["category"]: g for g in agent_tools.get_totals({**OCT, "group_by": "category"})["groups"]}
     assert by_cat["Food & Drink"]["spend"] == 50.0
     assert by_cat["Unclassified"]["spend"] == 7.0
     assert "spend" not in by_cat["Income"]                       # zero figures are left out
-    months = fa.get_totals({"category": "food & drink", "group_by": "month"})["groups"]
+    months = agent_tools.get_totals({"category": "food & drink", "group_by": "month"})["groups"]
     assert [(m["month"], m["spend"]) for m in months] == [("2026-09", 50.0), ("2026-10", 50.0)]
 
 
 def test_totals_by_subcategory_and_merchant(money):
-    subs = fa.get_totals({**OCT, "group_by": "subcategory", "category": "Food & Drink"})["groups"]
+    subs = agent_tools.get_totals({**OCT, "group_by": "subcategory", "category": "Food & Drink"})["groups"]
     assert subs == [{"category": "Food & Drink", "subcategory": "Groceries", "spend": 50.0, "transactions": 2}]
-    merchants = fa.get_totals({**OCT, "group_by": "merchant"})["groups"]
+    merchants = agent_tools.get_totals({**OCT, "group_by": "merchant"})["groups"]
     assert merchants[0]["merchant"] == "ACME LTD"                 # biggest figure first
 
 
 def test_totals_reject_a_bad_date_or_grouping(money):
-    with pytest.raises(fa.ToolError):
-        fa.get_totals({"date_from": "last month"})
-    with pytest.raises(fa.ToolError):
-        fa.get_totals({"group_by": "week"})
+    with pytest.raises(agent_sql.ToolError):
+        agent_tools.get_totals({"date_from": "last month"})
+    with pytest.raises(agent_sql.ToolError):
+        agent_tools.get_totals({"group_by": "week"})
 
 
 # ── find_transactions ─────────────────────────────────────────────────────────
 
 def test_find_by_text_matches_merchant_and_note_and_totals_every_match(money):
-    out = fa.find_transactions({"text": "tesco", "limit": 1})
+    out = agent_tools.find_transactions({"text": "tesco", "limit": 1})
     assert out["matches"] == 2 and out["money_out"] == 50.0       # the skipped one isn't counted
     assert len(out["transactions"]) == 1 and "showing 1 of 2" in out["note"]
-    assert fa.find_transactions({"text": "weekly shop"})["transactions"][0]["id"] == "g1"
+    assert agent_tools.find_transactions({"text": "weekly shop"})["transactions"][0]["id"] == "g1"
 
 
 def test_find_filters_direction_size_and_sorts(money):
-    out = fa.find_transactions({**OCT, "direction": "in", "sort": "largest"})
+    out = agent_tools.find_transactions({**OCT, "direction": "in", "sort": "largest"})
     assert [t["id"] for t in out["transactions"]] == ["s1", "t2", "p2"]
-    out = fa.find_transactions({**OCT, "direction": "out", "min_amount": 25, "max_amount": 400})
+    out = agent_tools.find_transactions({**OCT, "direction": "out", "min_amount": 25, "max_amount": 400})
     assert {t["id"] for t in out["transactions"]} == {"g2", "p1"}
-    with pytest.raises(fa.ToolError):
-        fa.find_transactions({"direction": "sideways"})
+    with pytest.raises(agent_sql.ToolError):
+        agent_tools.find_transactions({"direction": "sideways"})
 
 
 # ── subscriptions and categories ──────────────────────────────────────────────
 
 def test_subscriptions_cost_only_the_active_ones(money):
-    out = fa.list_subscriptions({})
+    out = agent_tools.list_subscriptions({})
     assert out["active_per_month"] == pytest.approx(10.99 + 1.0)
     assert out["active_per_year"] == pytest.approx((10.99 + 1.0) * 12)
     assert {s["name"]: s["active"] for s in out["subscriptions"]} == {"Netflix": True, "Domain": True, "Old gym": False}
 
 
 def test_categories_carry_their_roles(money):
-    cats = {c["name"]: c for c in fa.list_categories({})["categories"]}
+    cats = {c["name"]: c for c in agent_tools.list_categories({})["categories"]}
     assert cats["Savings"]["role"] == "saving" and cats["Transfers"]["role"] == "transfer"
     assert {s["name"] for s in cats["Food & Drink"]["subcategories"]} == {"Groceries", "Restaurants"}
 
@@ -140,7 +142,7 @@ def test_categories_carry_their_roles(money):
 # ── run_sql ───────────────────────────────────────────────────────────────────
 
 def test_sql_runs_a_select(money):
-    out = fa.run_sql({"query": "SELECT llm_category, SUM(amount) AS total FROM transaction_roles "
+    out = agent_tools.run_sql({"query": "SELECT llm_category, SUM(amount) AS total FROM transaction_roles "
                                "WHERE id IN ('g1', 'g2') GROUP BY 1;"})
     assert out == {"columns": ["llm_category", "total"], "rows": [["Food & Drink", -50.0]]}
 
@@ -151,21 +153,21 @@ def test_sql_runs_a_select(money):
     "",
 ])
 def test_sql_refuses_anything_but_one_select(money, query):
-    with pytest.raises(fa.ToolError):
-        fa.run_sql({"query": query})
+    with pytest.raises(agent_sql.ToolError):
+        agent_tools.run_sql({"query": query})
     assert money.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0] == 3
 
 
 def test_sql_cannot_write_even_disguised_as_a_select(money):
-    with pytest.raises(fa.ToolError, match="(?i)read-only|permission denied"):
-        fa.run_sql({"query": "WITH gone AS (DELETE FROM subscriptions RETURNING 1) SELECT * FROM gone"})
+    with pytest.raises(agent_sql.ToolError, match="(?i)read-only|permission denied"):
+        agent_tools.run_sql({"query": "WITH gone AS (DELETE FROM subscriptions RETURNING 1) SELECT * FROM gone"})
     assert money.execute("SELECT COUNT(*) FROM subscriptions").fetchone()[0] == 3
 
 
 @pytest.mark.parametrize("table", ["llm_calls", "transactions_raw", "label_events", "rules", "transactions"])
 def test_the_agent_cannot_read_what_it_was_not_granted(money, table):
-    with pytest.raises(fa.ToolError, match="permission denied"):
-        fa.run_sql({"query": f"SELECT * FROM {table}"})
+    with pytest.raises(agent_sql.ToolError, match="permission denied"):
+        agent_tools.run_sql({"query": f"SELECT * FROM {table}"})
 
 
 def test_the_agent_login_cannot_write_even_with_read_only_switched_off(money, agent_db):
@@ -179,45 +181,45 @@ def test_the_agent_login_cannot_write_even_with_read_only_switched_off(money, ag
 
 def test_without_its_own_login_the_agent_does_not_run(db, monkeypatch):
     monkeypatch.delenv("AGENT_DB_USER", raising=False)
-    monkeypatch.setattr(fa, "_con", None)
-    assert not fa.is_configured()
+    monkeypatch.setattr(agent_sql, "_con", None)
+    assert not agent_sql.is_configured()
     client = FakeClient([])
-    with pytest.raises(fa.AgentNotConfigured):
+    with pytest.raises(agent_sql.AgentNotConfigured):
         fa.FinanceAgent(client, daily_limit_usd=1).ask("q")
     assert client.requests == []
 
 
 def test_sql_times_out_and_caps_rows(money, monkeypatch):
-    monkeypatch.setattr(fa, "SQL_TIMEOUT_MS", 200)
-    with pytest.raises(fa.ToolError, match="(?i)cancel"):
-        fa.run_sql({"query": "SELECT pg_sleep(2)"})
-    monkeypatch.setattr(fa, "SQL_MAX_ROWS", 5)
-    out = fa.run_sql({"query": "SELECT generate_series(1, 50) AS n"})
+    monkeypatch.setattr(agent_sql, "SQL_TIMEOUT_MS", 200)
+    with pytest.raises(agent_sql.ToolError, match="(?i)cancel"):
+        agent_tools.run_sql({"query": "SELECT pg_sleep(2)"})
+    monkeypatch.setattr(agent_sql, "SQL_MAX_ROWS", 5)
+    out = agent_tools.run_sql({"query": "SELECT generate_series(1, 50) AS n"})
     assert len(out["rows"]) == 5 and "cut at 5" in out["note"]
 
 
 def test_the_connection_still_works_after_a_failed_query(money):
-    with pytest.raises(fa.ToolError):
-        fa.run_sql({"query": "SELECT * FROM no_such_table"})
-    assert fa.get_totals(OCT)["totals"]["spend"] == 57.0
+    with pytest.raises(agent_sql.ToolError):
+        agent_tools.run_sql({"query": "SELECT * FROM no_such_table"})
+    assert agent_tools.get_totals(OCT)["totals"]["spend"] == 57.0
 
 
 # ── run_tool ──────────────────────────────────────────────────────────────────
 
 def test_run_tool_turns_problems_into_readable_errors(money):
-    assert fa.run_tool("nope", {}) == ("No tool called 'nope'.", True)
-    text, is_error = fa.run_tool("get_totals", {"group_by": "week"})
+    assert agent_tools.run_tool("nope", {}) == ("No tool called 'nope'.", True)
+    text, is_error = agent_tools.run_tool("get_totals", {"group_by": "week"})
     assert is_error and "group_by" in text
-    text, is_error = fa.run_tool("get_totals", OCT)
+    text, is_error = agent_tools.run_tool("get_totals", OCT)
     assert not is_error and json.loads(text)["totals"]["spend"] == 57.0
 
 
 def test_every_tool_has_a_definition_and_a_label():
     # propose_budget is handled in the loop (it attaches a proposal), so it has
     # a definition and a label but no plain function; show_chart likewise.
-    offered = {t["name"] for t in fa.TOOLS + fa.BUDGET_TOOLS + [fa.CHART_TOOL]}
-    assert offered == set(fa.TOOL_FUNCTIONS) | {"propose_budget", "show_chart"}
-    assert set(fa.TOOL_LABELS) == offered
+    offered = {t["name"] for t in agent_tools.TOOLS + agent_tools.BUDGET_TOOLS + [fa.CHART_TOOL]}
+    assert offered == set(agent_tools.TOOL_FUNCTIONS) | {"propose_budget", "show_chart"}
+    assert set(agent_tools.TOOL_LABELS) == offered
 
 
 # ── the loop ──────────────────────────────────────────────────────────────────
@@ -273,7 +275,7 @@ def test_each_call_is_recorded_with_tool_names_only(money):
     fa.FinanceAgent(FakeClient([tool_use("list_categories", {}), reply("ok")]), daily_limit_usd=1).ask("q")
     rows = money.execute("SELECT job, params->'tools', cost_usd FROM llm_calls ORDER BY call_id").fetchall()
     assert len(rows) == 2 and rows[0][0] == "finance_agent"
-    assert rows[0][1] == [t["name"] for t in fa.TOOLS + fa.BUDGET_TOOLS + [fa.CHART_TOOL]]
+    assert rows[0][1] == [t["name"] for t in agent_tools.TOOLS + agent_tools.BUDGET_TOOLS + [fa.CHART_TOOL]]
     assert fa.spent_today() == pytest.approx(sum(float(r[2]) for r in rows))
 
 
@@ -379,26 +381,26 @@ def test_before_the_server_has_made_app_settings_the_default_applies(money):
 # ── charts ────────────────────────────────────────────────────────────────────
 
 def test_a_bar_chart_takes_its_figures_from_the_data_biggest_first(money):
-    c = fa.build_chart({**OCT, "title": "October", "metric": "spend", "group_by": "category"})
+    c = agent_tools.build_chart({**OCT, "title": "October", "metric": "spend", "group_by": "category"})
     assert c["kind"] == "bar" and c["title"] == "October"
     assert c["points"] == [{"label": "Food & Drink", "value": 50.0}, {"label": "Unclassified", "value": 7.0}]
 
 
 def test_the_smallest_bars_fold_into_everything_else(money):
-    c = fa.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "merchant", "top_n": 1})
+    c = agent_tools.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "merchant", "top_n": 1})
     assert c["points"] == [{"label": "Tesco", "value": 50.0}, {"label": "Everything else (1)", "value": 7.0}]
 
 
 def test_months_come_out_in_order_as_a_line(money):
-    c = fa.build_chart({"title": "t", "metric": "spend", "group_by": "month", "category": "Food & Drink"})
+    c = agent_tools.build_chart({"title": "t", "metric": "spend", "group_by": "month", "category": "Food & Drink"})
     assert c["kind"] == "line"
     assert [p["label"] for p in c["points"]] == ["2026-09", "2026-10"]
 
 
 def test_subcategory_labels_name_the_parent_unless_it_is_filtered(money):
-    every = fa.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "subcategory"})
+    every = agent_tools.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "subcategory"})
     assert every["points"][0]["label"] == "Food & Drink › Groceries"
-    one = fa.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "subcategory", "category": "Food & Drink"})
+    one = agent_tools.build_chart({**OCT, "title": "t", "metric": "spend", "group_by": "subcategory", "category": "Food & Drink"})
     assert one["points"][0]["label"] == "Groceries"
 
 
@@ -409,8 +411,8 @@ def test_subcategory_labels_name_the_parent_unless_it_is_filtered(money):
     ({"metric": "invested", "group_by": "category", "date_from": "2026-10-01", "date_to": "2026-10-31"}, "Nothing to chart"),
 ])
 def test_a_chart_that_cannot_be_drawn_says_why(money, args, says):
-    with pytest.raises(fa.ToolError, match=says):
-        fa.build_chart({"title": "t", **args})
+    with pytest.raises(agent_sql.ToolError, match=says):
+        agent_tools.build_chart({"title": "t", **args})
 
 
 def test_the_agent_collects_its_charts_and_is_told_only_their_shape(money):
