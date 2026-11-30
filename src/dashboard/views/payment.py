@@ -14,6 +14,7 @@ from payment_store import get_payment, get_payment_history, get_queue_transactio
 from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
+import refund_store
 
 
 @st.cache_data(ttl=30, show_spinner="Loading payments...")
@@ -76,6 +77,46 @@ def _split_editor(t: dict) -> None:
         st.rerun()
 
 
+def _refund_section(t: dict) -> None:
+    """Refunds: a refund links to the payment it returns, and that nets the payment's spend. For money in, the
+    likely payment is suggested to link to; for money out, the refunds already linked are listed."""
+    con = dbf.get_con()
+    tid = t["id"]
+    st.markdown("**Refunds**")
+    if t["amount"] > 0:
+        link = refund_store.link_of(con, tid)
+        if link:
+            st.success(f"This is a refund of {_fmt(link['amount_pence'] / 100)} from "
+                       f"“{link['description'] or 'an earlier payment'}”"
+                       + (f" ({link['created_at']:%d %b %Y})" if link["created_at"] else "") + ".")
+            if st.button("Unlink this refund", key=f"refund_unlink_{tid}"):
+                refund_store.unlink(con, tid)
+                st.rerun()
+            return
+        suggestion = refund_store.suggest(con, tid)
+        if not suggestion:
+            st.caption("Not linked to a payment. Refunds are matched to a payment from the same merchant "
+                       f"within {refund_store.REFUND_WINDOW_DAYS} days.")
+            return
+        st.info(f"This may be a refund of {_fmt(suggestion['amount_pence'] / 100)} from "
+                f"“{suggestion['description'] or 'an earlier payment'}” ({suggestion['created_at']:%d %b %Y}).")
+        if st.button("Link to that payment", key=f"refund_link_{tid}", type="primary"):
+            try:
+                refund_store.link(con, tid, suggestion["original_txn_id"])
+            except ValueError as e:
+                st.error(str(e))
+            else:
+                st.rerun()
+        return
+    refunds = refund_store.refunds_of(con, tid)
+    if not refunds:
+        st.caption("No refunds linked to this payment.")
+        return
+    for r in refunds:
+        st.write(f"Refunded {_fmt(r['amount_pence'] / 100)} on {r['created_at']:%d %b %Y} "
+                 f"({r['description'] or 'refund'}).")
+
+
 payments = load_payments()
 by_id = {t["id"]: t for t in payments}
 if st.session_state.get("payment_id") not in by_id:
@@ -98,6 +139,7 @@ else:
     st.caption(f"{t['created_at']:%A %d %B %Y, %H:%M} · {STATUS_LABELS[t['status']]} · {t['id']}")
 
     _split_editor(t)
+    _refund_section(t)
 
     left, right = st.columns(2)
     with left:

@@ -46,7 +46,8 @@
 │   │   └── subcategory_profiles.py  # What each subcategory looks like, and creating categories
 │   │   └── taxonomy_edit.py   # Renaming, moving, archiving and wiping categories, and their roles
 │   │   └── period_totals.py   # Totals by role and by category, for the Overview, summaries and budgets
-│   │   └── split_store.py     # Reading and saving splits of a payment
+│   │   ├── split_store.py     # Reading and saving splits of a payment
+│   │   └── refund_store.py    # Linking a refund to the payment it returns, and the rules for it
 │   │   └── rule_store.py      # Rules that match payments
 │   │   └── subscriptions.py   # Confirmed recurring payments
 │   │   └── activity_queries.py  # Read-only queries behind the Activity page
