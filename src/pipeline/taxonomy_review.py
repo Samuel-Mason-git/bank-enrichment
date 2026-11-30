@@ -367,7 +367,8 @@ def apply_approved(proposal: dict) -> int:
     Re-checks each transaction is still where it was: the user may have
     recategorised some by hand in the dashboard between the card being sent and
     approved, and an approval should never override a later manual decision."""
-    from database_functions import update_classification, upsert_parent, upsert_subcategory
+    from payment_store import update_classification
+    from subcategory_profiles import upsert_parent, upsert_subcategory
 
     con = get_con()
     ids = proposal["evidence_ids"]

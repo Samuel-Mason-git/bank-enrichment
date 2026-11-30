@@ -36,10 +36,9 @@ import anthropic
 import alerts
 import llm_calls
 import category_proposals
-from database_functions import (
-    get_con, get_parents, get_subcategories, get_subcategory_examples,
-    get_subcategory_stats, get_merchant_history, now,
-)
+from database_functions import get_con, now
+from subcategory_profiles import get_subcategory_examples, get_subcategory_stats, get_merchant_history
+from transaction_reads import get_parents, get_subcategories
 
 log = logging.getLogger(__name__)
 

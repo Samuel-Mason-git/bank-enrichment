@@ -8,6 +8,7 @@ through psycopg (`server_con`), both on the same Postgres schema.
 """
 from unittest.mock import MagicMock
 
+import payment_store
 import database_functions
 import taxonomy_review as tr
 from follow_up_tg import run_new_cards
@@ -74,7 +75,7 @@ class TestTheRoundTrip:
         _lunches(db)
         [stored] = tr.store_proposals([_proposal()], "2026-08")
         ensure_category(db, "Shopping", "General Retail")
-        database_functions.update_classification("tx_2", "Shopping", "General Retail", 1.0, "manual")
+        payment_store.update_classification("tx_2", "Shopping", "General Retail", 1.0, "manual")
         tap(server_con, f"taxprop:approve:{stored['id']}")
         tr.collect_decisions()
 

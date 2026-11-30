@@ -7,6 +7,9 @@ import backups
 import rule_store
 import subscriptions
 import taxonomy_edit
+import payment_store
+import subcategory_profiles
+import transaction_reads
 import database_functions
 from streamlit.testing.v1 import AppTest
 
@@ -36,7 +39,7 @@ def update_classification(txn_id, category, subcategory, confidence, model):
     """Label a transaction, creating the category first if the default
     taxonomy doesn't have it."""
     ensure_category(database_functions.get_con(), category, subcategory)
-    database_functions.update_classification(txn_id, category, subcategory, confidence, model)
+    payment_store.update_classification(txn_id, category, subcategory, confidence, model)
 
 
 def _has_card(overview_tab, label: str, value: str) -> bool:
@@ -149,7 +152,7 @@ def test_settings_tab_shows_default_category_roles(db):
     at = _app("settings")
     settings_tab = at
 
-    parents = {p["name"]: p for p in database_functions.get_parents()}
+    parents = {p["name"]: p for p in transaction_reads.get_parents()}
     role_selectboxes = {sb.key: sb.value for sb in settings_tab.selectbox if sb.key.startswith("role_") and not sb.key.startswith("role_sub_")}
     assert role_selectboxes[f"role_{parents['Income']['id']}"] == "income"
     assert role_selectboxes[f"role_{parents['Investments']['id']}"] == "investment"
@@ -167,13 +170,13 @@ def test_settings_tab_role_edit_persists(db):
     at = _app("settings")
     settings_tab = at
 
-    parents_before = {p["name"]: p for p in database_functions.get_parents()}
+    parents_before = {p["name"]: p for p in transaction_reads.get_parents()}
     bills_id = parents_before["Bills & Utilities"]["id"]
     role_select = next(sb for sb in settings_tab.selectbox if sb.key == f"role_{bills_id}")
     role_select.set_value("excluded").run()
 
     assert not at.exception
-    parents = {p["name"]: p for p in database_functions.get_parents()}
+    parents = {p["name"]: p for p in transaction_reads.get_parents()}
     assert parents["Bills & Utilities"]["role"] == "excluded"
     assert parents["Income"]["role"] == "income", "unrelated categories must not be affected"
 
@@ -183,7 +186,7 @@ def test_settings_tab_subcategory_override_persists(db):
     at = _app("settings")
     settings_tab = at
 
-    subs_before = {s["name"]: s for s in database_functions.get_subcategories() if s["parent_name"] == "Income"}
+    subs_before = {s["name"]: s for s in transaction_reads.get_subcategories() if s["parent_name"] == "Income"}
     refunds_id = subs_before["Refunds"]["id"]
     assert subs_before["Refunds"]["role_override"] == "excluded", "Refunds should default to excluded"
 
@@ -191,7 +194,7 @@ def test_settings_tab_subcategory_override_persists(db):
     override_select.set_value("income").run()
 
     assert not at.exception
-    subs_after = {s["name"]: s for s in database_functions.get_subcategories() if s["parent_name"] == "Income"}
+    subs_after = {s["name"]: s for s in transaction_reads.get_subcategories() if s["parent_name"] == "Income"}
     assert subs_after["Refunds"]["role_override"] == "income"
 
 
@@ -201,7 +204,7 @@ def test_settings_rename_subcategory_to_existing_name_shows_error_not_crash(db):
     same parent used to crash with an uncaught DuckDB constraint violation
     instead of a friendly error."""
     _seed(db)
-    subs = {s["name"]: s for s in database_functions.get_subcategories() if s["parent_name"] == "Food & Drink"}
+    subs = {s["name"]: s for s in transaction_reads.get_subcategories() if s["parent_name"] == "Food & Drink"}
     groceries_id = subs["Groceries"]["id"]
 
     at = _app("settings")
@@ -220,7 +223,7 @@ def test_settings_rename_subcategory_to_existing_name_shows_error_not_crash(db):
     assert not at.exception
     settings_tab3 = at
     assert any("already exists" in e.value for e in settings_tab3.error)
-    subs_after = {s["id"]: s["name"] for s in database_functions.get_subcategories()}
+    subs_after = {s["id"]: s["name"] for s in transaction_reads.get_subcategories()}
     assert subs_after[groceries_id] == "Groceries", "the rename must not have gone through"
 
 
@@ -230,7 +233,7 @@ def test_settings_rename_parent_carries_over_custom_role(db):
     place) -- the old id's role override used to get left behind, silently
     resetting a custom category's role back to its default on every rename."""
     _seed(db)
-    parents = {p["name"]: p for p in database_functions.get_parents()}
+    parents = {p["name"]: p for p in transaction_reads.get_parents()}
     health_id = parents["Health"]["id"]
     taxonomy_edit.set_parent_role(health_id, "excluded")
 
@@ -246,7 +249,7 @@ def test_settings_rename_parent_carries_over_custom_role(db):
     save_btn.click().run()
 
     assert not at.exception
-    parents_after = {p["name"]: p for p in database_functions.get_parents()}
+    parents_after = {p["name"]: p for p in transaction_reads.get_parents()}
     assert "Health & Wellness" in parents_after
     assert parents_after["Health & Wellness"]["role"] == "excluded"
 
@@ -257,7 +260,7 @@ def test_settings_rename_parent_to_existing_name_shows_error_not_silent_merge(db
     upsert_parent's get-or-create), re-pointing all of the renamed parent's
     subcategories and transactions into the other one with zero warning."""
     _seed(db)
-    parents = {p["name"]: p for p in database_functions.get_parents()}
+    parents = {p["name"]: p for p in transaction_reads.get_parents()}
     health_id = parents["Health"]["id"]
 
     at = _app("settings")
@@ -274,7 +277,7 @@ def test_settings_rename_parent_to_existing_name_shows_error_not_silent_merge(db
     assert not at.exception
     settings_tab3 = at
     assert any("already exists" in e.value for e in settings_tab3.error)
-    parents_after = {p["name"] for p in database_functions.get_parents()}
+    parents_after = {p["name"] for p in transaction_reads.get_parents()}
     assert "Health" in parents_after, "Health must still exist, unmerged"
 
 
@@ -723,11 +726,11 @@ def _seed_investment_and_saving(db):
         }}, "user_context": "Moved into savings pot", "skipped": False,
          "received_at": "2026-10-15T09:44:44", "enriched_at": "2026-10-15T09:45:00"},
     ])
-    invest_parent = database_functions.upsert_parent("Investments")
-    invest_sub = database_functions.upsert_subcategory("General Investment Account Contributions", invest_parent)
+    invest_parent = subcategory_profiles.upsert_parent("Investments")
+    invest_sub = subcategory_profiles.upsert_subcategory("General Investment Account Contributions", invest_parent)
     taxonomy_edit.set_parent_role(invest_parent, "investment")
-    save_parent = database_functions.upsert_parent("Savings")
-    save_sub = database_functions.upsert_subcategory("Deposit", save_parent)
+    save_parent = subcategory_profiles.upsert_parent("Savings")
+    save_sub = subcategory_profiles.upsert_subcategory("Deposit", save_parent)
     taxonomy_edit.set_parent_role(save_parent, "saving")
     update_classification("tx_invest", "Investments", "General Investment Account Contributions", None, "test")
     update_classification("tx_save", "Savings", "Deposit", None, "test")
@@ -831,9 +834,9 @@ def _seed_saving_deposit_and_withdrawal(db):
         }}, "user_context": "Moved out of savings pot", "skipped": False,
          "received_at": "2026-10-20T09:44:44", "enriched_at": "2026-10-20T09:45:00"},
     ])
-    save_parent = database_functions.upsert_parent("Savings")
-    deposit_sub = database_functions.upsert_subcategory("Deposit", save_parent)
-    withdrawal_sub = database_functions.upsert_subcategory("Withdrawal", save_parent)
+    save_parent = subcategory_profiles.upsert_parent("Savings")
+    deposit_sub = subcategory_profiles.upsert_subcategory("Deposit", save_parent)
+    withdrawal_sub = subcategory_profiles.upsert_subcategory("Withdrawal", save_parent)
     taxonomy_edit.set_parent_role(save_parent, "saving")
     update_classification("tx_deposit", "Savings", "Deposit", None, "test")
     update_classification("tx_withdrawal", "Savings", "Withdrawal", None, "test")
@@ -859,9 +862,9 @@ def _seed_transfer_in_and_out(db):
         }}, "user_context": "Rent transfer", "skipped": False,
          "received_at": "2026-10-16T09:44:44", "enriched_at": "2026-10-16T09:45:00"},
     ])
-    parent = database_functions.upsert_parent("Transfers")
-    database_functions.upsert_subcategory("Inbound Transfer", parent)
-    database_functions.upsert_subcategory("Outbound Transfer", parent)
+    parent = subcategory_profiles.upsert_parent("Transfers")
+    subcategory_profiles.upsert_subcategory("Inbound Transfer", parent)
+    subcategory_profiles.upsert_subcategory("Outbound Transfer", parent)
     taxonomy_edit.set_parent_role(parent, "transfer")
     update_classification("tx_transfer_in", "Transfers", "Inbound Transfer", None, "test")
     update_classification("tx_transfer_out", "Transfers", "Outbound Transfer", None, "test")

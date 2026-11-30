@@ -15,6 +15,7 @@ from streamlit.testing.v1 import AppTest
 import activity
 import activity_queries
 import rule_store
+import payment_store
 import database_functions as dbf
 import llm_calls
 import process
@@ -219,7 +220,7 @@ class TestReading:
         dbf._seed_taxonomy()
         insert_transaction(db, "tx_1", merchant_name="Tesco", user_context="Food")
         _call(db)
-        call = next(h for h in dbf.get_payment_history("tx_1") if h["kind"] == "llm call")
+        call = next(h for h in payment_store.get_payment_history("tx_1") if h["kind"] == "llm call")
         assert call["source"] == "classify_parents" and call["call_id"] is not None
         assert "claude-sonnet-4-6" in call["detail"] and call["extra"].startswith("$")
 
@@ -232,7 +233,7 @@ def test_the_history_names_the_rule(db):
     rule_store.add_rule({"name": "Phone bill", "match_field": "merchant_name", "match_type": "exact", "match_value": "EE",
                   "auto_context": "Phone"})
     db.execute("INSERT INTO context_events (txn_id, user_context, source, rule_id) VALUES ('tx_1', 'Phone', 'rule', 1)")
-    context = next(h for h in dbf.get_payment_history("tx_1") if h["kind"] == "context")
+    context = next(h for h in payment_store.get_payment_history("tx_1") if h["kind"] == "context")
     assert context["extra"] == 'rule "Phone bill"'
 
 

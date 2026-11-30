@@ -3,7 +3,7 @@ context, skip or unskip it, or delete it. Shared by the Queue and Payment
 pages; written the way the server writes them (database_functions.set_context)."""
 import streamlit as st
 
-from database_functions import delete_transaction, set_context, skip_transaction, unskip_transaction
+from payment_store import delete_transaction, set_context, skip_transaction, unskip_transaction
 from ui import _fmt
 
 

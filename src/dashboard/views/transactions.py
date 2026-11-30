@@ -3,7 +3,8 @@ import pandas as pd
 import streamlit as st
 from datetime import datetime
 from dashboard_helpers import merchant_display_name, sanitize_classification_edit
-from database_functions import update_classification, update_transaction_details, upsert_parent, upsert_subcategory
+from payment_store import update_classification, update_transaction_details
+from subcategory_profiles import upsert_parent, upsert_subcategory
 from ui import _fmt, _card_rows
 from page_context import shared
 

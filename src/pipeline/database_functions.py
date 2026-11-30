@@ -172,6 +172,7 @@ def _seed_taxonomy() -> None:
     live parent category exists (default or custom), seeding is skipped, so a
     taxonomy you've rebuilt your own way never gets the defaults added back
     alongside it."""
+    from subcategory_profiles import upsert_parent, upsert_subcategory  # lazy: that module imports this one
     con = get_con()
     if con.execute("SELECT COUNT(*) FROM parent_categories WHERE archived_at IS NULL").fetchone()[0] > 0:
         return
@@ -198,56 +199,6 @@ def _seed_taxonomy() -> None:
 
 # ── Fetch ─────────────────────────────────────────────────────────────────────
 
-def get_all_transactions() -> list[dict]:
-    return _rows("SELECT * FROM transactions ORDER BY created_at DESC")
-
-
-def get_transaction(transaction_id: str) -> dict | None:
-    rows = _rows("SELECT * FROM transactions WHERE id = %s", [transaction_id])
-    return rows[0] if rows else None
-
-
-def get_unclassified() -> list[dict]:
-    """The classifier's to-do list: answered, not skipped, not fully labelled,
-    and not held back behind a category proposal awaiting a Telegram decision
-    (otherwise every run would re-submit those to the LLM and risk a duplicate
-    proposal and card)."""
-    return _rows("SELECT * FROM needs_label ORDER BY created_at DESC")
-
-
-def get_parents() -> list[dict]:
-    """Live parent categories, with how many transactions each holds."""
-    return _rows(
-        f"""WITH labels AS ({CURRENT_LABELS})
-           SELECT p.id, p.name, p.created_at,
-                  COUNT(t.txn_id) AS transaction_count,
-                  COALESCE(pr.role, {_DEFAULT_ROLE}, 'spend') AS role
-           FROM parent_categories p
-           LEFT JOIN labels t ON t.parent_id = p.id
-           LEFT JOIN category_roles pr ON pr.parent_id = p.id AND pr.subcategory_id IS NULL
-           WHERE p.archived_at IS NULL
-           GROUP BY p.id, p.name, p.created_at, pr.role
-           ORDER BY transaction_count DESC, p.name ASC"""
-    )
-
-
-def get_subcategories() -> list[dict]:
-    """Live subcategories, with how many transactions each holds."""
-    return _rows(
-        f"""WITH labels AS ({CURRENT_LABELS})
-           SELECT s.id, s.name, s.parent_id, p.name AS parent_name, s.created_at,
-                  COUNT(t.txn_id) AS transaction_count,
-                  sr.role AS role_override,
-                  COALESCE(pr.role, {_DEFAULT_ROLE}, 'spend') AS parent_role
-           FROM subcategories s
-           JOIN parent_categories p ON p.id = s.parent_id
-           LEFT JOIN labels t ON t.subcategory_id = s.id
-           LEFT JOIN category_roles sr ON sr.subcategory_id = s.id
-           LEFT JOIN category_roles pr ON pr.parent_id = p.id AND pr.subcategory_id IS NULL
-           WHERE s.archived_at IS NULL AND p.archived_at IS NULL
-           GROUP BY s.id, s.name, s.parent_id, p.name, s.created_at, sr.role, pr.role
-           ORDER BY p.name ASC, transaction_count DESC, s.name ASC"""
-    )
 
 
 def search(term: str) -> list[dict]:
@@ -265,39 +216,6 @@ def search(term: str) -> list[dict]:
 
 # ── Stats ─────────────────────────────────────────────────────────────────────
 
-def get_stats() -> dict:
-    con = get_con()
-    total = con.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
-    total_spend = con.execute(
-        "SELECT SUM(amount) FROM transactions WHERE amount < 0"
-    ).fetchone()[0] or 0
-    total_income = con.execute(
-        "SELECT SUM(amount) FROM transactions WHERE amount > 0"
-    ).fetchone()[0] or 0
-    unclassified = con.execute(
-        "SELECT COUNT(*) FROM transactions WHERE llm_category IS NULL AND skipped = FALSE"
-    ).fetchone()[0]
-    skipped = con.execute(
-        "SELECT COUNT(*) FROM transactions WHERE skipped = TRUE"
-    ).fetchone()[0]
-    by_category = con.execute(
-        """SELECT llm_category, COUNT(*), SUM(amount)
-           FROM transactions
-           WHERE llm_category IS NOT NULL
-           GROUP BY llm_category
-           ORDER BY SUM(amount) ASC"""
-    ).fetchall()
-    return {
-        "total": total,
-        "total_spend": abs(total_spend),
-        "total_income": total_income,
-        "unclassified": unclassified,
-        "skipped": skipped,
-        "by_category": [
-            {"category": r[0], "count": r[1], "total": r[2]}
-            for r in by_category
-        ],
-    }
 
 
 # ── Writing history ───────────────────────────────────────────────────────────
@@ -312,10 +230,6 @@ _now = now
 
 # What each kind of classification is recorded as. Anything else came from the
 # classifier itself.
-_SOURCE_BY_MODEL = {
-    "quick-tap": "quick_tap", "rule": "rule", "category-proposal": "proposal",
-    "taxonomy-proposal": "proposal", "manual": "manual", "judge": "judge",
-}
 
 
 def insert_with_next_id(con, sql: str, params, table: str, attempts: int = 3) -> int:
@@ -332,106 +246,6 @@ def insert_with_next_id(con, sql: str, params, table: str, attempts: int = 3) ->
                 raise
 
 
-def label_ids(category: str | None, subcategory: str | None) -> tuple[int | None, int | None]:
-    """(parent id, subcategory id) of a live category pair, by name. Either is
-    None if it doesn't exist (or the name was None)."""
-    con = get_con()
-    if category is None:
-        return None, None
-    parent = con.execute(
-        "SELECT id FROM parent_categories WHERE name = %s AND archived_at IS NULL", [category]
-    ).fetchone()
-    if not parent:
-        return None, None
-    if subcategory is None:
-        return parent[0], None
-    sub = con.execute(
-        "SELECT id FROM subcategories WHERE name = %s AND parent_id = %s AND archived_at IS NULL",
-        [subcategory, parent[0]],
-    ).fetchone()
-    return parent[0], (sub[0] if sub else None)
-
-
-def release_holds(transaction_ids: list[str]) -> None:
-    """Take these transactions out of whatever category proposal is holding
-    them back from the classifier."""
-    if not transaction_ids:
-        return
-    con = get_con()
-    wanted = set(transaction_ids)
-    for proposal_id, held in con.execute(
-        "SELECT id, txn_ids FROM category_proposals WHERE txn_ids <> '[]'"
-    ).fetchall():
-        kept = [t for t in held if t not in wanted]
-        if len(kept) != len(held):
-            con.execute("UPDATE category_proposals SET txn_ids = %s WHERE id = %s", [Jsonb(kept), proposal_id])
-
-
-def update_classification(
-    transaction_id: str,
-    category: str | None,
-    subcategory: str | None,
-    confidence: float | None,
-    model: str,
-    source: str | None = None,
-) -> None:
-    """A new label for a transaction. Names that aren't (or are no longer) in
-    the taxonomy can't be recorded against an id, so they raise rather than
-    file the transaction somewhere that doesn't exist. A transaction that has
-    just been classified -- by any path -- is never still waiting on a
-    category decision, so any hold on it is released too."""
-    parent_id, subcategory_id = label_ids(category, subcategory)
-    if category is not None and (parent_id is None or (subcategory is not None and subcategory_id is None)):
-        raise ValueError(f"{category!r} / {subcategory!r} isn't in the taxonomy")
-    get_con().execute(
-        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, confidence, set_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-        [transaction_id, parent_id, subcategory_id, source or _SOURCE_BY_MODEL.get(model, "llm"),
-         model, confidence, _now()],
-    )
-    release_holds([transaction_id])
-
-
-def clear_label(transaction_id: str, keep_parent: bool = False) -> None:
-    """Take a transaction's label away (or just its subcategory), as deleting a
-    category does."""
-    t = get_transaction(transaction_id)
-    parent_id = t["parent_id"] if (t and keep_parent) else None
-    get_con().execute(
-        "INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at) VALUES (%s, %s, NULL, 'manual', %s)",
-        [transaction_id, parent_id, _now()],
-    )
-
-
-def update_transaction_details(transaction_id: str, created_at, user_context: str | None) -> None:
-    """A corrected date and/or context from the dashboard, as a new context
-    event. The date is kept as an override only if it differs from Monzo's
-    own, so Monzo's stays in the payload untouched."""
-    con = get_con()
-    current = con.execute(
-        """SELECT skipped, raw_payload -> 'data' ->> 'created'
-           FROM transactions WHERE id = %s""",
-        [transaction_id],
-    ).fetchone()
-    if not current:
-        raise ValueError(f"No transaction {transaction_id}")
-    skipped, monzo_created = current
-    override = None
-    if created_at:
-        # A date typed in the dashboard is London time, as the dashboard shows it.
-        wanted = created_at if isinstance(created_at, datetime) else datetime.fromisoformat(str(created_at))
-        if wanted.tzinfo is None:
-            wanted = wanted.replace(tzinfo=LONDON)
-        monzo = datetime.fromisoformat(monzo_created.replace("Z", "+00:00")) if monzo_created else None
-        if monzo is None or wanted != monzo:
-            override = wanted
-    con.execute(
-        """INSERT INTO context_events (txn_id, user_context, skipped, created_at_override, source, set_at)
-           VALUES (%s, %s, %s, %s, 'dashboard', %s)""",
-        [transaction_id, user_context, bool(skipped), override, _now()],
-    )
-
-
 # ── The queue and one payment (the dashboard's Queue and Payment pages) ──────
 #
 # Written the way the server writes them (server_db.record_context), so a skip
@@ -439,170 +253,10 @@ def update_transaction_details(transaction_id: str, created_at, user_context: st
 
 # Where a payment is up to: no answer yet, answered but not yet classified,
 # held behind a new-category card waiting for your pick, classified, or skipped.
-STATUS_SQL = """CASE WHEN t.skipped THEN 'skipped'
-                     WHEN t.enriched_at IS NULL THEN 'pending'
-                     WHEN t.llm_subcategory IS NULL AND t.pending_category_proposal_id IS NOT NULL THEN 'held'
-                     WHEN t.llm_subcategory IS NULL THEN 'enriched'
-                     ELSE 'classified' END"""
-
-
-def set_context(transaction_id: str, context: str | None, *, skipped: bool = False) -> None:
-    """A payment's context given, changed, skipped or unskipped from the
-    dashboard: a new context event carrying any corrected date forward. A label
-    a rule set is cleared, since what you said now decides the category."""
-    con = get_con()
-    with con.transaction():
-        previous = con.execute(
-            """SELECT created_at_override FROM context_events
-               WHERE txn_id = %s AND source <> 'request' ORDER BY event_id DESC LIMIT 1""",
-            [transaction_id],
-        ).fetchone()
-        con.execute(
-            """INSERT INTO context_events (txn_id, user_context, skipped, created_at_override, source, set_at)
-               VALUES (%s, %s, %s, %s, 'dashboard', %s)""",
-            [transaction_id, context, skipped, previous[0] if previous else None, _now()],
-        )
-        label_source = con.execute(
-            "SELECT source FROM label_events WHERE txn_id = %s ORDER BY event_id DESC LIMIT 1", [transaction_id]
-        ).fetchone()
-        if label_source and label_source[0] == "rule":
-            con.execute(
-                "INSERT INTO label_events (txn_id, source, set_at) VALUES (%s, 'manual', %s)",
-                [transaction_id, _now()],
-            )
-
-
-def skip_transaction(transaction_id: str) -> None:
-    set_context(transaction_id, "Skipped", skipped=True)
-
-
-def unskip_transaction(transaction_id: str) -> None:
-    """Counted again, with no context: the classifier picks it up on its next run."""
-    set_context(transaction_id, None, skipped=False)
-
-
-def delete_transaction(transaction_id: str) -> None:
-    """Gone for good, with its history -- for a test payment or a mistake, not
-    for something you'd rather not see (skip that instead)."""
-    con = get_con()
-    with con.transaction():
-        for table in ("label_events", "context_events", "judge_reviews", "transaction_updates"):
-            con.execute(f"DELETE FROM {table} WHERE txn_id = %s", [transaction_id])
-        con.execute("DELETE FROM transactions_raw WHERE id = %s", [transaction_id])
-    log.info(f"Transaction deleted from the dashboard: {transaction_id}")
-
-
-def get_queue_transactions() -> list[dict]:
-    """Every payment with where it's up to and how often you were asked about
-    it, newest first. The Queue page shows the pending and enriched ones."""
-    return _rows(
-        f"""WITH asks AS (SELECT txn_id, COUNT(*) AS times_asked, MAX(set_at) AS last_asked
-                          FROM context_events WHERE source = 'request' GROUP BY txn_id)
-            SELECT t.id, t.created_at, t.received_at, t.amount, t.merchant_name, t.counterparty_name,
-                   t.description, t.user_context, t.skipped, t.llm_category, t.llm_subcategory,
-                   {STATUS_SQL} AS status,
-                   COALESCE(a.times_asked, 0) AS times_asked,
-                   a.last_asked AT TIME ZONE 'Europe/London' AS last_asked
-            FROM transactions t LEFT JOIN asks a ON a.txn_id = t.id
-            ORDER BY t.created_at DESC"""
-    )
-
-
-def get_payment(transaction_id: str) -> dict | None:
-    """One payment as the Payment page shows it: the transactions view's row,
-    its status, and how often you were asked about it."""
-    rows = _rows(
-        f"""SELECT t.*, {STATUS_SQL} AS status,
-                   (SELECT COUNT(*) FROM context_events e
-                    WHERE e.txn_id = t.id AND e.source = 'request') AS times_asked
-            FROM transactions t WHERE t.id = %s""",
-        [transaction_id],
-    )
-    return rows[0] if rows else None
-
-
-def get_payment_history(transaction_id: str) -> list[dict]:
-    """Everything that's happened to a payment, oldest first: it arriving,
-    Monzo updating it, each question, answer, skip and label (and which rule,
-    if one did it), the judge's reviews, new-category suggestions, and every
-    call to Claude that was about it (call_id set on those). Times in London."""
-    return _rows(
-        """SELECT h.at AT TIME ZONE 'Europe/London' AS at, h.kind, h.source, h.detail, h.extra, h.call_id FROM (
-               SELECT received_at AS at, 'arrived' AS kind, 'webhook' AS source,
-                      NULL::TEXT AS detail, NULL::TEXT AS extra, NULL::BIGINT AS call_id
-               FROM transactions_raw WHERE id = %(id)s
-               UNION ALL
-               SELECT received_at, 'updated', source, NULL, NULL, NULL
-               FROM transaction_updates WHERE txn_id = %(id)s
-               UNION ALL
-               SELECT c.set_at,
-                      CASE WHEN c.source = 'request' THEN 'asked'
-                           WHEN c.skipped THEN 'skipped'
-                           WHEN c.user_context IS NULL THEN 'context cleared'
-                           ELSE 'context' END,
-                      c.source, c.user_context,
-                      NULLIF(concat_ws(' · ', """ + _RULE_NAME_SQL.format(alias="c") + """,
-                                       CASE WHEN c.created_at_override IS NOT NULL
-                                            THEN 'date set to ' || to_char(c.created_at_override AT TIME ZONE 'Europe/London',
-                                                                           'DD Mon YYYY HH24:MI') END), ''),
-                      NULL
-               FROM context_events c LEFT JOIN rules r ON r.id = c.rule_id WHERE c.txn_id = %(id)s
-               UNION ALL
-               SELECT l.set_at,
-                      CASE WHEN l.parent_id IS NULL THEN 'label cleared' ELSE 'labelled' END,
-                      l.source,
-                      CASE WHEN p.name IS NOT NULL THEN p.name || COALESCE(' › ' || s.name, '') END,
-                      NULLIF(concat_ws(' · ', """ + _RULE_NAME_SQL.format(alias="l") + """,
-                                       CASE WHEN l.source <> 'rule' THEN l.model END,
-                                       CASE WHEN l.confidence IS NOT NULL
-                                            THEN round(l.confidence * 100)::TEXT || '%% sure' END), ''),
-                      NULL
-               FROM label_events l
-               LEFT JOIN parent_categories p ON p.id = l.parent_id
-               LEFT JOIN subcategories s ON s.id = l.subcategory_id
-               LEFT JOIN rules r ON r.id = l.rule_id
-               WHERE l.txn_id = %(id)s
-               UNION ALL
-               SELECT reviewed_at, 'reviewed', 'judge', category || ' › ' || subcategory, outcome, NULL
-               FROM judge_reviews WHERE txn_id = %(id)s
-               UNION ALL
-               SELECT proposed_at, 'proposed', 'proposal',
-                      (SELECT string_agg((o->>'parent_name') || ' › ' || (o->>'subcategory_name'), ' / ')
-                       FROM jsonb_array_elements(options) o),
-                      status, NULL
-               FROM category_proposals WHERE txn_ids ? %(id)s
-               UNION ALL
-               SELECT started_at, 'llm call', job,
-                      concat_ws(' · ', COALESCE(response_model, model), (input_tokens + cache_read_tokens + cache_write_5m_tokens
-                                + cache_write_1h_tokens)::TEXT || ' in / ' || output_tokens::TEXT || ' out'),
-                      concat_ws(' · ', CASE WHEN cost_usd IS NOT NULL THEN '$' || round(cost_usd, 4)::TEXT END,
-                                CASE WHEN error IS NOT NULL THEN 'failed' END,
-                                CASE WHEN parsed = false THEN 'reply unusable' END),
-                      call_id
-               FROM llm_calls WHERE txn_ids ? %(id)s
-           ) h
-           ORDER BY h.at""",
-        {"id": transaction_id},
-    )
 
 
 # 'rule "Gym"' for a row a rule wrote (by its name now, or its number if it's
 # since been deleted); NULL otherwise. Needs rules joined as r.
-_RULE_NAME_SQL = """CASE WHEN {alias}.rule_id IS NOT NULL
-                         THEN 'rule "' || COALESCE(r.name, '#' || {alias}.rule_id::TEXT) || '"' END"""
-
-
-def get_lifetime_stats() -> dict:
-    """Totals since the start, as the server's old queue page showed them."""
-    return _rows(
-        """SELECT (SELECT COUNT(*) FROM transactions_raw) AS received,
-                  (SELECT COUNT(*) FROM context_events WHERE source = 'request') AS asked,
-                  (SELECT COUNT(DISTINCT txn_id) FROM context_events
-                   WHERE source NOT IN ('request', 'timeout') AND user_context IS NOT NULL) AS answered,
-                  (SELECT COUNT(*) FROM (SELECT DISTINCT ON (txn_id) subcategory_id FROM label_events
-                                         ORDER BY txn_id, event_id DESC) l
-                   WHERE l.subcategory_id IS NOT NULL) AS classified"""
-    )[0]
 
 
 def apply_quick_tap_classifications(review=None) -> int:
@@ -616,6 +270,7 @@ def apply_quick_tap_classifications(review=None) -> int:
     mis-tap, holding the transaction behind a Telegram card. It is then left
     unclassified here, and excluded from later runs by the hold rather than
     matched again."""
+    from payment_store import update_classification  # lazy: that module imports this one
     con = get_con()
     taxonomy = {
         f"{parent} - {sub}": (parent, sub)
@@ -640,102 +295,6 @@ def apply_quick_tap_classifications(review=None) -> int:
 
 # ── Subcategory profiles (context for the classifier and the placement judge) ─
 
-def get_subcategory_stats() -> dict[tuple[str, str], dict]:
-    """How big and how regular the transactions already in each subcategory
-    are, keyed by (parent name, subcategory name): count, min/median/max
-    absolute amount, and the median number of days between transactions once
-    there are enough of them for that to mean anything.
-
-    This is what lets a £282 one-off be seen as not belonging next to £1,315
-    monthly rent -- the names alone say nothing about either."""
-    rows = get_con().execute(
-        """SELECT llm_category, llm_subcategory, ABS(amount::float8), created_at
-           FROM transactions
-           WHERE llm_category IS NOT NULL AND llm_subcategory IS NOT NULL"""
-    ).fetchall()
-    grouped: dict[tuple[str, str], list] = {}
-    for category, subcategory, amount, created_at in rows:
-        grouped.setdefault((category, subcategory), []).append((amount, created_at))
-    stats = {}
-    for key, items in grouped.items():
-        amounts = [a for a, _ in items]
-        dates = sorted(d for _, d in items if d)
-        gaps = [(b - a).days for a, b in zip(dates, dates[1:])]
-        stats[key] = {
-            "count": len(items),
-            "min": min(amounts),
-            "median": statistics.median(amounts),
-            "max": max(amounts),
-            "gap_days": statistics.median(gaps) if len(items) >= 3 and gaps else None,
-        }
-    return stats
-
-
-def format_subcategory_stats(stat: dict) -> str:
-    if stat["min"] == stat["max"]:
-        amounts = f"always £{stat['min']:.2f}"
-    else:
-        amounts = f"£{stat['min']:.2f}-£{stat['max']:.2f}, median £{stat['median']:.2f}"
-    if stat["gap_days"] is not None:
-        rhythm = f"typically one every {stat['gap_days']:.0f} day(s)"
-    else:
-        rhythm = f"only {stat['count']} so far, no clear rhythm"
-    return f"amounts {amounts}; {rhythm}"
-
-
-def get_subcategory_examples(category: str, subcategory: str, limit: int = 6) -> list[dict]:
-    return _rows(
-        """SELECT amount, created_at, merchant_name, counterparty_name, description, user_context
-           FROM transactions
-           WHERE llm_category = %s AND llm_subcategory = %s
-           ORDER BY created_at DESC LIMIT %s""",
-        [category, subcategory, limit],
-    )
-
-
-def get_merchant_history(merchant_key: str, exclude_id: str) -> list[dict]:
-    """Every other classified transaction from the same merchant or
-    counterparty -- evidence both that something recurs and of where it has
-    been put before."""
-    return _rows(
-        """SELECT llm_category, llm_subcategory, ABS(amount::float8) AS amount
-           FROM transactions
-           WHERE id != %s AND llm_category IS NOT NULL AND llm_subcategory IS NOT NULL
-           AND (LOWER(TRIM(merchant_name)) = %s OR LOWER(TRIM(counterparty_name)) = %s)
-           ORDER BY created_at, id""",
-        [exclude_id, merchant_key, merchant_key],
-    )
-
-
-def upsert_parent(name: str) -> int:
-    """Get or create a live parent category by name. Returns its id."""
-    con = get_con()
-    row = con.execute(
-        "SELECT id FROM parent_categories WHERE name = %s AND archived_at IS NULL", [name]
-    ).fetchone()
-    if row:
-        return row[0]
-    return insert_with_next_id(
-        con,
-        "INSERT INTO parent_categories (id, name, created_at) VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM parent_categories), %s, %s) RETURNING id",
-        [name, _now()], "parent_categories",
-    )
-
-
-def upsert_subcategory(name: str, parent_id: int) -> int:
-    """Get or create a live subcategory by name + parent_id. Returns its id."""
-    con = get_con()
-    row = con.execute(
-        "SELECT id FROM subcategories WHERE name = %s AND parent_id = %s AND archived_at IS NULL",
-        [name, parent_id]
-    ).fetchone()
-    if row:
-        return row[0]
-    return insert_with_next_id(
-        con,
-        "INSERT INTO subcategories (id, name, parent_id, created_at) VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM subcategories), %s, %s, %s) RETURNING id",
-        [name, parent_id, _now()], "subcategories",
-    )
 
 
 # ── Editing the taxonomy (the dashboard's Settings page) ───────────────────────
@@ -783,6 +342,7 @@ def print_transactions(transactions: list[dict]) -> None:
 
 
 def print_stats() -> None:
+    from transaction_reads import get_stats  # lazy: that module imports this one
     s = get_stats()
     print(f"\n{'─' * 40}")
     print(f"  Total transactions : {s['total']}")
@@ -808,6 +368,9 @@ def _rows(sql: str, params: list = []) -> list[dict]:
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    init_db(read_only=True)
-    print_stats()
-    print_transactions(get_all_transactions())
+    # Through the module by its name, so the modules this file lazily imports share its one connection.
+    import database_functions as db
+    db.init_db(read_only=True)
+    db.print_stats()
+    from transaction_reads import get_all_transactions
+    db.print_transactions(get_all_transactions())

@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 import activity
 import activity_queries
+import payment_store
 import database_functions as dbf
 import process
 from tests.local_helpers import insert_transaction
@@ -70,7 +71,7 @@ def test_a_run_is_recorded_with_what_it_did(db):
     insert_transaction(db, "tx_1", merchant_name="Tesco", user_context="Food")
 
     def steps():
-        parent_id, sub_id = dbf.label_ids("Food & Drink", "Groceries")
+        parent_id, sub_id = payment_store.label_ids("Food & Drink", "Groceries")
         db.execute("""INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at)
                       VALUES ('tx_1', %s, %s, 'llm', NOW())""", [parent_id, sub_id])
 

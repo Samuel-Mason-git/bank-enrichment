@@ -10,7 +10,7 @@ import streamlit as st
 
 import database_functions as dbf
 import splits
-from database_functions import get_payment, get_payment_history, get_queue_transactions
+from payment_store import get_payment, get_payment_history, get_queue_transactions
 from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
