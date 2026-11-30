@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 import streamlit as st
+import backups
 import database_functions
 from streamlit.testing.v1 import AppTest
 
@@ -538,15 +539,15 @@ def test_manual_backup_button_writes_a_backup(db):
     save a copy of every table."""
     _seed(db)
     at = _app("settings")
-    assert database_functions.list_backups() == []
+    assert backups.list_backups() == []
 
     settings_tab = at
     next(b for b in settings_tab.button if b.label == "Back up now").click().run()
 
     assert not at.exception
-    backups = database_functions.list_backups()
-    assert len(backups) == 1
-    assert (backups[0] / "transactions_raw.parquet").is_file()
+    found = backups.list_backups()
+    assert len(found) == 1
+    assert (found[0] / "transactions_raw.parquet").is_file()
 
     # The listing must say what was actually saved, not just that a backup
     # happened -- the seed holds exactly one transaction.
@@ -566,12 +567,12 @@ def test_backup_delete_requires_confirmation(db):
     _seed(db)
     at = _app("settings")
     _settings_button(at, "Back up now").click().run()
-    assert len(database_functions.list_backups()) == 1
+    assert len(backups.list_backups()) == 1
 
     _settings_button(at, "Delete backup").click().run()
 
     assert not at.exception
-    assert len(database_functions.list_backups()) == 1, "must not delete on the first click"
+    assert len(backups.list_backups()) == 1, "must not delete on the first click"
     assert any("cannot be recovered" in w.value for w in at.warning)
 
 
@@ -583,14 +584,14 @@ def test_backup_delete_confirmed_removes_it(db):
     _settings_button(at, "Yes, delete it").click().run()
 
     assert not at.exception
-    assert database_functions.list_backups() == []
+    assert backups.list_backups() == []
 
 
 def test_backup_delete_can_be_cancelled(db):
     _seed(db)
     at = _app("settings")
     _settings_button(at, "Back up now").click().run()
-    before = database_functions.list_backups()
+    before = backups.list_backups()
 
     _settings_button(at, "Delete backup").click().run()
     next(b for b in at.button if b.key == "confirm_del_backup_no").click().run()
@@ -600,7 +601,7 @@ def test_backup_delete_can_be_cancelled(db):
     at.run()
 
     assert not at.exception
-    assert database_functions.list_backups() == before
+    assert backups.list_backups() == before
     assert not any("cannot be recovered" in w.value for w in at.warning)
 
 
