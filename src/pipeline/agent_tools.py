@@ -54,7 +54,7 @@ def get_totals(args: dict) -> dict:
     where, params = _filters(args)
     cols = _GROUPS[group_by]
     select = ", ".join(f"{expr} AS {alias}" for expr, alias in cols)
-    sql = f"SELECT {select + ',' if select else ''} {_METRICS} FROM transaction_roles WHERE {' AND '.join(where)}"
+    sql = f"SELECT {select + ',' if select else ''} {_METRICS} FROM transaction_lines WHERE {' AND '.join(where)}"
     if cols:
         sql += f" GROUP BY {', '.join(str(i + 1) for i in range(len(cols)))}"
         # Wrapped so ORDER BY can use the metric names inside an expression.
@@ -116,7 +116,7 @@ def list_subscriptions(args: dict) -> dict:
 def list_categories(args: dict) -> dict:
     """Read from the granted tables only (the agent can't see label_events)."""
     counts: dict[tuple, int] = {}
-    for r in _q("""SELECT parent_id, subcategory_id, COUNT(*) AS n FROM transaction_roles
+    for r in _q("""SELECT parent_id, subcategory_id, COUNT(*) AS n FROM transaction_lines
                    WHERE parent_id IS NOT NULL AND NOT skipped GROUP BY 1, 2"""):
         counts[(r["parent_id"], r["subcategory_id"])] = r["n"]
     rows = _q("""SELECT p.id AS parent_id, p.name AS parent,
@@ -311,7 +311,12 @@ TOOLS = [
         "description": (
             "Last resort, for questions the other tools can't answer: one read-only PostgreSQL SELECT, "
             f"{agent_sql.SQL_TIMEOUT_MS // 1000}s timeout, at most {agent_sql.SQL_MAX_ROWS} rows -- aggregate in SQL rather than listing rows. "
-            "Query the view transaction_roles: id, amount (NUMERIC £, negative = money out), created_at (London "
+            "Query the view transaction_lines for totals by category: one row per part of a payment (a split payment "
+            "has one row per part; an unsplit payment has one row). Columns: txn_id, amount (NUMERIC £, negative = money "
+            "out), created_at (London time, no zone), description, merchant_name, counterparty_name, user_context (the "
+            "user's own note), llm_category (parent category), llm_subcategory, role (spend | income | investment | "
+            "saving | transfer | excluded), skipped (BOOLEAN). For a list of whole payments, query transaction_roles "
+            "instead: id, amount (NUMERIC £, negative = money out), created_at (London "
             "time, no zone), description, merchant_name, counterparty_name, user_context (the user's own note), "
             "monzo_category, llm_category (parent category), llm_subcategory, role (spend | income | investment | "
             "saving | transfer | excluded), skipped (BOOLEAN: leave skipped rows out, as the dashboard does). "
