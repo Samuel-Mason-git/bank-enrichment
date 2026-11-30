@@ -33,6 +33,8 @@
 │   │   ├── subscription_alerts.py # Telegram alerts for a changed subscription price or a missed payment
 │   │   ├── telegram_charts.py # Charts drawn as images for Telegram (matplotlib)
 │   │   ├── finance_agent.py   # The Ask agent: answers questions from the database, with its tools
+│   │   ├── agent_tools.py      # The Ask agent's tools: each thing it can look up, and running one
+│   │   ├── agent_sql.py        # The Ask agent's own read-only connection and the helpers that shape query results
 │   │   ├── agent_eval.py      # How accurate the Ask agent is, on your own data (manual, costs API credit)
 │   │   ├── model_eval.py      # Compares classifier models on labelled history (manual, costs API credit)
 │   │   ├── alerts.py          # Telegram messages and alerts, including photos

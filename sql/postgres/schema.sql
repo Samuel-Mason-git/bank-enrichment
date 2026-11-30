@@ -648,6 +648,7 @@ parts AS (
 )
 SELECT p.txn_id, p.line_no, p.amount,
        t.created_at, t.skipped, t.is_load,
+       t.merchant_name, t.counterparty_name, t.description, t.user_context,
        pc.name AS llm_category,
        sc.name AS llm_subcategory,
        p.parent_id, p.subcategory_id,

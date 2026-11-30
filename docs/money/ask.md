@@ -25,6 +25,12 @@ it used, what it asked for and what came back, so any figure can be checked.
 - **Accuracy** is measured by `src/pipeline/agent_eval.py`: questions whose answers are worked out from
   your data, graded automatically. On 13 Nov 2026 Haiku got 15/15, as did Sonnet 5.5 at 15x the cost.
 
+## What leaves your server
+
+Ask is powered by Claude, which runs on Anthropic's servers. Every question you ask, and the rows the tools read to answer it, are sent to Anthropic to produce the answer. That includes merchant names, descriptions, amounts, dates and the notes you've written on transactions. Nothing else leaves: the database itself, its login and the secrets in `config/.env` stay on your server, and the agent can read only the tables its login is granted.
+
+How long Anthropic keeps and uses what you send is set by its own data terms, which change: check them before relying on any answer here. If you'd rather nothing about your spending reaches Anthropic, turn Ask off in Settings → Ask.
+
 ## Settings
 
 On the Settings page's **Ask** tab you can turn the Ask page off, and turn `/ask` on Telegram off. You can
