@@ -34,17 +34,17 @@ def test_a_split_from_tap_to_saved(db, monkeypatch):
     rec, groceries, coffee = _setup(db, monkeypatch)
     chat = 12345
     split_flow.callback(chat, f"split:{TXN}")
-    assert split_flow.active(chat) and "left to split" in rec.sent[-1][0]
+    assert split_flow.active(chat) and "to split" in rec.sent[-1][0]
 
     split_flow.callback(chat, f"splitcat:{TXN}:{groceries}")
-    assert rec.sent[-1][1] == {"force_reply": True, "input_field_placeholder": "e.g. 20"}
+    assert any(b["callback_data"].startswith("splitamt:") for row in rec.sent[-1][1]["inline_keyboard"] for b in row)
 
     split_flow.text(chat, "30")
     assert "£20.00 left" in rec.sent[-1][0]
 
     split_flow.callback(chat, f"splitrest:{TXN}")
     split_flow.callback(chat, f"splitcat:{TXN}:{coffee}")
-    assert "Split" in rec.sent[-1][0] and "Coffee" in rec.sent[-1][0]
+    assert "Save this split?" in rec.sent[-1][0] and "Coffee" in rec.sent[-1][0]
 
     split_flow.callback(chat, f"splitok:{TXN}")
     assert rec.sent[-1][0].startswith("✅ Split saved")

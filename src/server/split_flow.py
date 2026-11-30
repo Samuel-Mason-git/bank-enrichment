@@ -7,10 +7,12 @@ import asyncio
 import logging
 
 import split_chat
-from server_db import get_con, get_quick_categories, payload, set_split, subcategory, subcategory_options
+from server_db import (get_con, get_quick_categories, payload, recent_split_subcategories, set_split, subcategory,
+                       subcategory_options)
 
 log = logging.getLogger(__name__)
-PREFIXES = ("split:", "splitcat:", "splitadd:", "splitrest:", "splitok:", "splitno:")
+PREFIXES = ("split:", "splitcat:", "splitadd:", "splitrest:", "splitok:", "splitno:", "splitamt:", "splitundo:",
+            "splitmore:")
 bot = None         # the TelegramBot, set by main at start-up
 label_for = None   # main's one-line label for a payment, set by main at start-up
 _drafts: dict = {}   # chat -> {draft, quick, task}: a split in progress, one per chat
@@ -36,6 +38,18 @@ def _end(chat_id: int) -> None:
         entry["task"].cancel()
 
 
+def _quick_for(con, merchant: str | None) -> list[dict]:
+    """The first buttons: what this merchant has been split into or filed under, then the categories used in
+    recent splits, without repeats."""
+    seen: set[int] = set()
+    out: list[dict] = []
+    for q in list(get_quick_categories(merchant)) + list(recent_split_subcategories(con)):
+        if q["id"] not in seen:
+            seen.add(q["id"])
+            out.append(q)
+    return out[:split_chat.SEARCH_LIMIT]
+
+
 def _start(chat_id: int, transaction_id: str) -> None:
     con = get_con()
     row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
@@ -45,7 +59,7 @@ def _start(chat_id: int, transaction_id: str) -> None:
         return
     _end(chat_id)
     merchant = ((payload(con, transaction_id) or {}).get("data", {}).get("merchant") or {}).get("name")
-    quick = get_quick_categories(merchant)
+    quick = _quick_for(con, merchant)
     draft = split_chat.Draft(transaction_id, int(row[0]), label_for(con, transaction_id))
     task = asyncio.create_task(_timeout(chat_id, transaction_id))
     _drafts[chat_id] = {"draft": draft, "quick": quick, "task": task}
@@ -76,10 +90,16 @@ def callback(chat_id: int, data: str) -> None:
         parent_id, category, name = found
         option = {"label": f"{category} › {name}", "parent_id": parent_id, "subcategory_id": int(arg)}
         text, markup = split_chat.choose(draft, option)
-        if draft.step == "amount":
-            _send(chat_id, text, {"force_reply": True, "input_field_placeholder": "e.g. 20"})
-        else:
-            _send(chat_id, text, markup)
+        _send(chat_id, text, markup)
+    elif action == "splitamt":
+        text, markup = split_chat.take_pence(draft, int(arg))
+        _send(chat_id, text, markup)
+    elif action == "splitundo":
+        text, markup = split_chat.undo(draft, entry["quick"])
+        _send(chat_id, text, markup)
+    elif action == "splitmore":
+        text, markup = split_chat.search(draft, draft.query, subcategory_options(get_con()), offset=int(arg))
+        _send(chat_id, text, markup)
     elif action == "splitadd":
         text, markup = split_chat.ask_category(draft, entry["quick"])
         _send(chat_id, text, markup)
