@@ -47,7 +47,8 @@ def ask_category(draft: Draft, quick: list[dict]) -> tuple[str, dict]:
     """The question for the next category: the quick picks as buttons, and a note about searching."""
     what = "the rest of it" if draft.rest_next else "the next part"
     text = (f"<b>{_escape(draft.label)}</b>: {money(draft.left())} left to split.\n"
-            f"Which category is {what}? Tap one, or type a few letters to search.")
+            f"Which category is {what}?\n"
+            "Tap one of the buttons below, or type part of the name (for example <i>groc</i>) and send it.")
     rows = [[_button(q["subcategory"], f"splitcat:{draft.txn_id}:{q['id']}")] for q in quick[:SEARCH_LIMIT]]
     return text, {"inline_keyboard": rows + [_cancel_row(draft)]}
 
@@ -57,7 +58,7 @@ def search(draft: Draft, query: str, options: list[dict]) -> tuple[str, dict]:
     needle = (query or "").strip().lower()
     matches = [o for o in options if needle and needle in o["label"].lower()][:SEARCH_LIMIT]
     if not matches:
-        return (f"Nothing matches “{_escape(query.strip())}”. Try other letters, or tap a category.",
+        return (f"Nothing matches “{_escape(query.strip())}”. Type different letters and send them, or tap one of the buttons above.",
                 {"inline_keyboard": [_cancel_row(draft)]})
     rows = [[_button(o["label"], f"splitcat:{draft.txn_id}:{o['subcategory_id']}")] for o in matches]
     return "Which one?", {"inline_keyboard": rows + [_cancel_row(draft)]}
