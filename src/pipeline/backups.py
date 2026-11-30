@@ -8,7 +8,6 @@ import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-import pandas as pd
 
 from database_functions import get_con, get_setting, set_setting
 log = logging.getLogger("database_functions")
