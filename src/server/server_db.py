@@ -204,17 +204,10 @@ def subcategory_options(con) -> list[dict]:
 
 
 def set_split(con, transaction_id: str, lines: list[dict], source: str) -> None:
-    """Save a split of a payment (or clear it with lines=[]), checked the same way as the dashboard's:
-    the lines must add up to the payment. Each change is a new row, so the history is kept."""
-    import json
+    """Save a split of a payment (or clear it with lines=[]). See splits.save: the one place a split is
+    checked and written, shared with the dashboard."""
     import splits
-    if source not in ("telegram", "dashboard"):
-        raise ValueError(f"unknown split source {source!r}")
-    if lines:
-        splits.validate(con, transaction_id, [splits.Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
-                                              for l in lines])
-    con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
-                [transaction_id, json.dumps(lines), source])
+    splits.save(con, transaction_id, lines, source)
 
 
 def recent_split_subcategories(con, limit: int = 12) -> list[dict]:
