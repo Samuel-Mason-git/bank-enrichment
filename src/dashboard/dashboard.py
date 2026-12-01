@@ -4,7 +4,6 @@ Loads the transactions, draws the sidebar's filters (shared by every page),
 then runs the page picked in the navigation. Each page is its own script in
 views/ and gets the filtered data through page_context.shared(). Only the open
 page runs on each click, rather than every tab's code as before."""
-import subscriptions
 import os
 import sys
 from datetime import date, timedelta
@@ -19,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "pipeline"))
 # The server's rule matching (check_rules), so the Rules page judges a match
 # exactly as the webhook does. Last on the path: nothing there shadows ours.
 sys.path.append(str(Path(__file__).parent.parent / "server"))
+import subscriptions  # noqa: E402  (in src/pipeline, so it's imported after the path above is set)
 import app_config  # noqa: F401  (loads config/.env)
 # Changes made here are recorded as the dashboard's (settings_changes).
 os.environ.setdefault("DB_APP_NAME", "dashboard")
