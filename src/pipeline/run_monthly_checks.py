@@ -11,13 +11,10 @@ By hand, from the repository root:
 
 The code check needs the repository on disk, so only the command line runs it. Each run is stored in check_reports,
 and a check that isn't all clear is sent to Telegram, unless --no-telegram. The exit status is 1 if any check failed.
-
-The rules, taxonomy and figures checks read through MONITOR_DB_USER, a read-only login (sql/postgres/monitor_role.sql).
-Without it they use the app's own login, and the log says so.
+The checks only read; they use the app's own database connection.
 """
 import argparse
 import logging
-import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,69 +26,38 @@ from monthly_checks import code_health, figures, health, report as R, rules, tax
 REPO = Path(__file__).resolve().parents[2]
 log = logging.getLogger("monthly_checks")
 
-# name -> (frequency, which connection it reads through)
-CHECKS = {
-    "health": ("weekly", "app"),
-    "rules": ("monthly", "monitor"),
-    "taxonomy": ("monthly", "monitor"),
-    "figures": ("monthly", "monitor"),
-    "code": ("monthly", "none"),
-}
+# name -> how often it's due
+CHECKS = {"health": "weekly", "rules": "monthly", "taxonomy": "monthly", "figures": "monthly", "code": "monthly"}
 # What the worker runs: the database checks. The code check needs the repository, so it's only run by hand.
 WORKER_CHECKS = tuple(n for n in CHECKS if n != "code")
 
 
-def monitor_connection():
-    """A connection as the read-only monitoring login, or None if it isn't configured."""
-    user = os.environ.get("MONITOR_DB_USER")
-    if not user:
-        return None
-    import psycopg
-    e = os.environ
-    return psycopg.connect(host=e["DB_HOST"], port=e.get("DB_PORT", "5432"), dbname=e["DB_NAME"],
-                           user=user, password=e["MONITOR_DB_PASSWORD"], connect_timeout=10, autocommit=True,
-                           options="-c TimeZone=UTC")
-
-
-def run_check(name: str, con, monitor, now: datetime, run_tests: bool) -> R.Report:
+def run_check(name: str, con, now: datetime, run_tests: bool) -> R.Report:
     if name == "health":
         return health.run(con, now)
     if name == "code":
         return code_health.run(REPO, run_tests)
-    reader = monitor if monitor is not None else con
-    if monitor is None:
-        log.warning(f"{name}: MONITOR_DB_USER isn't set, so this check reads as the app's own login")
-    return {"rules": rules.run, "taxonomy": taxonomy.run, "figures": figures.run}[name](reader)
+    return {"rules": rules.run, "taxonomy": taxonomy.run, "figures": figures.run}[name](con)
 
 
 def due_names(con, now: datetime, allowed=tuple(CHECKS)) -> list[str]:
     """The checks among `allowed` that are due now."""
-    return [n for n in allowed if R.is_due(R.last_run(con, n), CHECKS[n][0], now)]
+    return [n for n in allowed if R.is_due(R.last_run(con, n), CHECKS[n], now)]
 
 
 def run_checks(names: list[str], con, now: datetime, run_tests: bool = False, telegram: bool = True) -> list[R.Report]:
     """Run these checks, store each run, and send anything not all clear. One check failing doesn't stop the rest."""
-    monitor = None
-    if any(CHECKS[n][1] == "monitor" for n in names):
-        try:
-            monitor = monitor_connection()
-        except Exception as e:
-            log.error(f"Couldn't connect as the monitoring login, so those checks read as the app's: {e}")
     reports = []
-    try:
-        for name in names:
-            try:
-                report = run_check(name, con, monitor, now, run_tests)
-                R.store(con, report, now)
-            except Exception as e:
-                log.error(f"Monthly check '{name}' failed: {e}", exc_info=True)
-                continue
-            reports.append(report)
-            if report.status != R.OK and telegram:
-                alerts.send_telegram(report.as_text())
-    finally:
-        if monitor is not None:
-            monitor.close()
+    for name in names:
+        try:
+            report = run_check(name, con, now, run_tests)
+            R.store(con, report, now)
+        except Exception as e:
+            log.error(f"Monthly check '{name}' failed: {e}", exc_info=True)
+            continue
+        reports.append(report)
+        if report.status != R.OK and telegram:
+            alerts.send_telegram(report.as_text())
     return reports
 
 

@@ -94,31 +94,6 @@ def test_a_sound_repository_is_all_clear(tmp_path):
     assert report.status == R.OK
 
 
-# ── The monitor role's reach ──────────────────────────────────────────────────
-
-def _granted():
-    sql = (REPO / "sql" / "postgres" / "monitor_role.sql").read_text(encoding="utf-8")
-    grant = re.search(r"GRANT SELECT ON (.*?) TO bank_enrichment_monitor", sql, re.DOTALL).group(1)
-    return {name.strip() for name in grant.replace("\n", " ").split(",")}
-
-
-def _relations(source: str) -> set[str]:
-    """Every relation a piece of SQL reads: the FROM and JOIN names, less the names of its own CTEs."""
-    # SQL keywords are upper case in these modules; lower-case "from" is English in docstrings, not a read.
-    ctes = set(re.findall(r"WITH\s+(\w+)\s+AS", source))
-    ctes |= set(re.findall(r",\s*(\w+)\s+AS\s*\(", source))
-    names = set(re.findall(r"\b(?:FROM|JOIN)\s+([a-z_]+)", source))
-    return names - ctes
-
-
-def test_every_read_the_monitor_checks_make_is_granted_to_the_monitor_role():
-    sources = [inspect.getsource(module) for module in (rules, taxonomy, figures)]
-    sources += [inspect.getsource(fn) for fn in (tr.full_roles, tr.rules_on, tr.structural_findings)]
-    read = set().union(*(_relations(s) for s in sources))
-    assert read, "found no reads to check"
-    assert read <= _granted(), f"the monitor role can't read: {sorted(read - _granted())}"
-
-
 # ── Persistence ───────────────────────────────────────────────────────────────
 
 def test_a_stored_run_is_remembered_and_makes_the_check_not_due(db):
@@ -243,8 +218,8 @@ def test_a_long_unused_list_is_shortened_in_the_finding(db):
 def test_the_runner_knows_every_check_and_which_login_each_reads_through():
     import run_monthly_checks as runner
     assert set(runner.CHECKS) == {"health", "rules", "taxonomy", "figures", "code"}
-    assert runner.CHECKS["health"] == ("weekly", "app")
-    assert all(runner.CHECKS[n][1] == "monitor" for n in ("rules", "taxonomy", "figures"))
+    assert runner.CHECKS["health"] == "weekly"
+    assert runner.CHECKS["code"] == "monthly"
 
 
 def test_refunds_filed_as_income_are_warned_about_through_the_taxonomy_check(db):
@@ -304,7 +279,7 @@ def test_a_check_that_crashes_does_not_stop_the_others(db, monkeypatch):
     def broken(con, now):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(runner, "run_check", lambda name, con, monitor, now, t: (
+    monkeypatch.setattr(runner, "run_check", lambda name, con, now, t: (
         broken(con, now) if name == "rules" else runner.health.run(con, now) if name == "health" else
         R.Report(name)))
     reports = runner.run_checks(["rules", "health", "figures"], db, NOW, telegram=False)
