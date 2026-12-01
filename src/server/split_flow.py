@@ -91,7 +91,7 @@ def _save(chat_id: int, transaction_id: str, draft) -> None:
     from splits import save_context_split
     con = get_con()
     try:
-        save_context_split(con, transaction_id, draft.parts, "telegram")
+        event_id = save_context_split(con, transaction_id, draft.parts, "telegram")
         record_context(con, transaction_id, "Split: " + ", ".join(p.context for p in draft.parts), source="telegram")
     except ValueError as e:
         _send(chat_id, f"Couldn't save the split: {e}")
@@ -102,11 +102,13 @@ def _save(chat_id: int, transaction_id: str, draft) -> None:
         return
     _end(chat_id)
     _send(chat_id, "✅ Saved. Sorting each part into a category…")
-    threading.Thread(target=_classify_later, args=(chat_id, transaction_id, list(draft.parts)), daemon=True).start()
+    threading.Thread(target=_classify_later, args=(chat_id, transaction_id, list(draft.parts), event_id),
+                     daemon=True).start()
 
 
-def _classify_later(chat_id: int, transaction_id: str, parts: list) -> None:
-    """Sort the saved parts' words into categories, save the result, and say where each part went."""
+def _classify_later(chat_id: int, transaction_id: str, parts: list, saved_event_id: int) -> None:
+    """Sort the saved parts' words into categories, save the result, and say where each part went. If the
+    payment was split again while this ran, the sort isn't saved (see split_classify.sort_saved_split)."""
     import app_config
     import anthropic
     from split_classify import sort_saved_split
@@ -117,11 +119,16 @@ def _classify_later(chat_id: int, transaction_id: str, parts: list) -> None:
             _send(chat_id, "I can't sort the parts into categories without an Anthropic key, so they're in "
                            "Unclassified for now.")
             return
-        placed = sort_saved_split(con, transaction_id, parts, "telegram", anthropic.Anthropic(api_key=key))
+        placed = sort_saved_split(con, transaction_id, parts, "telegram", anthropic.Anthropic(api_key=key),
+                                  saved_event_id)
+        if placed is None:
+            _send(chat_id, "The split was changed again while its parts were being sorted, so this sort wasn't "
+                           "kept. The newer split is the one saved.")
+            return
         lines = []
         for line in placed:
             if line.subcategory_id is None:
-                where = "Unclassified (fix it on the dashboard)"
+                where = "Unclassified (reword it on the dashboard to sort it again)"
             else:
                 _, category, name = subcategory(con, line.subcategory_id) or (None, "?", "?")
                 where = f"{category} › {name}"

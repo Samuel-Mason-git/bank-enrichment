@@ -4,6 +4,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
+import contextlib
+
 import split_flow
 import splits
 from splits import Line
@@ -20,6 +22,9 @@ class Recorder:
 class FakeCon:
     def __init__(self, amount=-5000):
         self.amount = amount
+
+    def transaction(self):
+        return contextlib.nullcontext()
 
     def execute(self, sql, params=None):
         result = MagicMock()
@@ -41,8 +46,10 @@ def flow(monkeypatch):
     monkeypatch.setattr(split_flow, "get_con", lambda: con)
     monkeypatch.setattr(split_flow, "record_context", lambda con_, txn, text, **kw: context.append(text))
     monkeypatch.setattr(split_flow, "_drafts", {})
+    # each save is event 7; the sort only writes if the split is still event 7
     monkeypatch.setattr(splits, "save_context_split",
-                        lambda con_, txn, lines, source: saved.append((txn, list(lines), source)))
+                        lambda con_, txn, lines, source: (saved.append((txn, list(lines), source)), 7)[1])
+    monkeypatch.setattr(splits, "latest_event_id", lambda con_, txn: 7)
     # no event loop in these tests, so the 10-minute expiry timer is not started
     monkeypatch.setattr(split_flow.asyncio, "create_task", lambda coro: (coro.close(), None)[1])
     return {"bot": bot, "con": con, "saved": saved, "context": context}
@@ -85,7 +92,7 @@ def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch)
     import split_classify
     monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
     monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: sorted_parts)
-    split_flow._classify_later(7, "tesco", lines)
+    split_flow._classify_later(7, "tesco", lines, 7)
 
     sorted_msg = bot.sent[-1][1]
     assert sorted_msg.startswith("Sorted:")
@@ -98,15 +105,15 @@ def test_a_part_the_sort_cannot_place_says_so(flow, monkeypatch):
     import split_classify
     monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
     monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: parts)
-    monkeypatch.setattr(splits, "save_context_split", lambda *a, **k: None)
-    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "mystery"), Line(None, None, 3000, "x")])
-    assert "Unclassified (fix it on the dashboard)" in flow["bot"].sent[-1][1]
+    monkeypatch.setattr(splits, "save_context_split", lambda *a, **k: 7)
+    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "mystery"), Line(None, None, 3000, "x")], 7)
+    assert "Unclassified (reword it on the dashboard to sort it again)" in flow["bot"].sent[-1][1]
 
 
 def test_no_anthropic_key_says_the_parts_are_unclassified(flow, monkeypatch):
     import app_config
     monkeypatch.setattr(app_config, "anthropic_key", lambda: None)
-    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "x")])
+    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "x")], 7)
     assert "Unclassified for now" in flow["bot"].sent[-1][1]
 
 

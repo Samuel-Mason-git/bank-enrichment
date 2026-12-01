@@ -68,6 +68,7 @@ A Monzo payment fires a webhook. The server stores it, then either applies a rul
 | [Summaries](docs/money/summaries.md) | Weekly and monthly Telegram summaries |
 | [Budgets](docs/money/budgets.md) | Monthly limits, Telegram messages, alerts and charts |
 | [Ask](docs/money/ask.md) | Questions about your money, on the dashboard or Telegram |
+| [Refunds](docs/money/refunds.md) | Linking a refund to the payment it returns, so spend is net of it |
 | [Dashboard](docs/money/dashboard.md) | Every page, and the shared filters |
 | [Settings](docs/money/settings.md) | Every setting, by tab: categories, budgets, alerts, Ask, backups |
 | [AI usage](docs/classification/ai-usage.md) | What each Claude call cost, and which models are used |
