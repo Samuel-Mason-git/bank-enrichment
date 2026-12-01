@@ -156,6 +156,12 @@ def save(con, transaction_id: str, lines: list[dict], source: str) -> int:
     with con.transaction():
         con.execute("SELECT 1 FROM transactions_raw WHERE id = %s FOR UPDATE", [transaction_id]).fetchall()
         if lines:
+            skipped = con.execute("SELECT skipped FROM transactions WHERE id = %s", [transaction_id]).fetchone()
+            if skipped and skipped[0]:
+                # A skipped payment is a declined card or a hold, which isn't counted. Recording a split's context on
+                # it would un-skip it and put it back in the queue as spend, so refuse until it's unskipped.
+                raise ValueError("This payment is skipped, so it isn't counted and can't be split. "
+                                 "Unskip it first.")
             validate(con, transaction_id, [line_from_json(l) for l in lines])
         row = con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s) RETURNING event_id",
                           [transaction_id, json.dumps(lines), source]).fetchone()
