@@ -283,3 +283,29 @@ def test_figures_warn_about_split_parts_with_no_category(db):
                             {"parent_id": None, "subcategory_id": None, "pence": 3000, "context": "b"}])])
     report = figures.run(db)
     assert _has(report, R.WARN, "have a part with no category")
+
+
+# ── The worker's run ──────────────────────────────────────────────────────────
+
+def test_the_worker_runs_the_database_checks_once_then_leaves_them_until_due(db, monkeypatch):
+    import run_monthly_checks as runner
+    sent = []
+    monkeypatch.setattr(runner.alerts, "send_telegram", lambda text: sent.append(text) or True)
+    first = runner.run_due_checks(db, NOW)
+    assert {r.check for r in first} == {"health", "rules", "taxonomy", "figures"}, "the code check is never the worker's"
+    assert runner.run_due_checks(db, NOW + timedelta(hours=1)) == []
+    assert any("never recorded a run" in t for t in sent), "the health failure on a fresh database is sent"
+
+
+def test_a_check_that_crashes_does_not_stop_the_others(db, monkeypatch):
+    import run_monthly_checks as runner
+    monkeypatch.setattr(runner.alerts, "send_telegram", lambda text: True)
+
+    def broken(con, now):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(runner, "run_check", lambda name, con, monitor, now, t: (
+        broken(con, now) if name == "rules" else runner.health.run(con, now) if name == "health" else
+        R.Report(name)))
+    reports = runner.run_checks(["rules", "health", "figures"], db, NOW, telegram=False)
+    assert [r.check for r in reports] == ["health", "figures"]

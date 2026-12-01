@@ -1,16 +1,19 @@
 """Run the monthly checks (see src/pipeline/monthly_checks/__init__.py).
 
-    python src/pipeline/run_monthly_checks.py               # every check that's due
-    python src/pipeline/run_monthly_checks.py rules figures  # these, now, whether due or not
-    python src/pipeline/run_monthly_checks.py --due --no-telegram
-    python src/pipeline/run_monthly_checks.py code --tests   # the code check, with the test suite
+The worker runs the database checks itself, once each run, and each runs only when it's due (report.FREQUENCY), so
+nothing needs scheduling. process.py calls run_due_checks() after the taxonomy review, the same way.
 
-Each run is stored in check_reports. A check that isn't all clear is sent to Telegram, unless --no-telegram. The exit
-status is 1 if any check failed, so a scheduler can see it. Schedule `--due` daily (docs/agents/monthly-checks.md):
-each check runs when its frequency says it's due, so the day it runs doesn't need to be fixed.
+By hand, from the repository root:
+
+    python src/pipeline/run_monthly_checks.py                 # every check that's due
+    python src/pipeline/run_monthly_checks.py rules figures   # these now, whether due or not
+    python src/pipeline/run_monthly_checks.py code --tests    # the code check, with the test suite
+
+The code check needs the repository on disk, so only the command line runs it. Each run is stored in check_reports,
+and a check that isn't all clear is sent to Telegram, unless --no-telegram. The exit status is 1 if any check failed.
 
 The rules, taxonomy and figures checks read through MONITOR_DB_USER, a read-only login (sql/postgres/monitor_role.sql).
-Without it they use the app's own login, and say so.
+Without it they use the app's own login, and the log says so.
 """
 import argparse
 import logging
@@ -34,6 +37,8 @@ CHECKS = {
     "figures": ("monthly", "monitor"),
     "code": ("monthly", "none"),
 }
+# What the worker runs: the database checks. The code check needs the repository, so it's only run by hand.
+WORKER_CHECKS = tuple(n for n in CHECKS if n != "code")
 
 
 def monitor_connection():
@@ -59,10 +64,45 @@ def run_check(name: str, con, monitor, now: datetime, run_tests: bool) -> R.Repo
     return {"rules": rules.run, "taxonomy": taxonomy.run, "figures": figures.run}[name](reader)
 
 
+def due_names(con, now: datetime, allowed=tuple(CHECKS)) -> list[str]:
+    """The checks among `allowed` that are due now."""
+    return [n for n in allowed if R.is_due(R.last_run(con, n), CHECKS[n][0], now)]
+
+
+def run_checks(names: list[str], con, now: datetime, run_tests: bool = False, telegram: bool = True) -> list[R.Report]:
+    """Run these checks, store each run, and send anything not all clear. One check failing doesn't stop the rest."""
+    monitor = None
+    if any(CHECKS[n][1] == "monitor" for n in names):
+        try:
+            monitor = monitor_connection()
+        except Exception as e:
+            log.error(f"Couldn't connect as the monitoring login, so those checks read as the app's: {e}")
+    reports = []
+    try:
+        for name in names:
+            try:
+                report = run_check(name, con, monitor, now, run_tests)
+                R.store(con, report, now)
+            except Exception as e:
+                log.error(f"Monthly check '{name}' failed: {e}", exc_info=True)
+                continue
+            reports.append(report)
+            if report.status != R.OK and telegram:
+                alerts.send_telegram(report.as_text())
+    finally:
+        if monitor is not None:
+            monitor.close()
+    return reports
+
+
+def run_due_checks(con, now: datetime) -> list[R.Report]:
+    """What the worker calls each run: the database checks that are due. Usually this does nothing."""
+    return run_checks(due_names(con, now, WORKER_CHECKS), con, now)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Run the monthly checks.")
     parser.add_argument("checks", nargs="*", choices=list(CHECKS), help="checks to run now (default: those due)")
-    parser.add_argument("--due", action="store_true", help="run only the checks that are due")
     parser.add_argument("--no-telegram", action="store_true", help="don't send anything that isn't all clear")
     parser.add_argument("--tests", action="store_true", help="include the test suite in the code check")
     args = parser.parse_args(argv)
@@ -71,29 +111,17 @@ def main(argv: list[str]) -> int:
     init_db()
     con = get_con()
     now = datetime.now(timezone.utc)
-    monitor = None
-    if any(CHECKS[n][1] == "monitor" for n in (args.checks or CHECKS)):
-        monitor = monitor_connection()
-
-    if args.checks:
-        names = args.checks
-    else:
-        names = [n for n, (freq, _) in CHECKS.items() if R.is_due(R.last_run(con, n), freq, now)]
+    names = args.checks or due_names(con, now)
     if not names:
         print("Nothing is due.")
         return 0
 
-    failed = False
-    for name in names:
-        report = run_check(name, con, monitor, now, args.tests)
-        R.store(con, report, now)
+    reports = run_checks(names, con, now, args.tests, telegram=not args.no_telegram)
+    for report in reports:
         print(report.summary())
         for finding in report.findings:
             print(f"  [{finding.severity}] {finding.title}" + (f" — {finding.detail}" if finding.detail else ""))
-        if report.status != R.OK and not args.no_telegram:
-            alerts.send_telegram(report.as_text())
-        failed = failed or report.status == R.FAIL
-    return 1 if failed else 0
+    return 1 if any(r.status == R.FAIL for r in reports) else 0
 
 
 if __name__ == "__main__":
