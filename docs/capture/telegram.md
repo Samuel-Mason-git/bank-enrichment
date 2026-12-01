@@ -24,10 +24,14 @@ A plain message (anything that isn't a command) answers the payment the bot has 
 
 Some payments cover more than one category: a supermarket trip with toiletries and coffee, say. On the card, tap **✂️ Split**, then:
 
-1. **Pick the first category.** Tap one of the suggestions, or type a few letters to search the list.
-2. **Type how much of the payment it is**, e.g. `20` or `12.50`. The bot tells you what's left.
+Every message shows the payment, the parts so far and what's left.
+
+1. **Pick the first category.** Tap one of the suggestions: the merchant's own categories come first, then the ones used in recent splits. To find another, type part of its name (for example `groc`) and send it. The bot lists the matches as buttons. If there are more than eight, **Show more** pages through them.
+2. **Say how much of the payment it is.** Tap an amount (£5, £10, £20, or **All** of what's left), or type one and send it, for example `12.50`. Only amounts that fit what's left are offered as buttons.
 3. **Add another part**, or tap **The rest goes to one category** to give the remainder to the last one.
 4. **Confirm.** The bot shows every part and its amount. Tap **✅ Confirm** to save, or **Cancel** to change nothing.
+
+Made a mistake? **Undo last part** takes the last part back, and you choose its category again. It's offered once there's a part, and at the confirm step.
 
 The parts have to add up to the payment exactly. A split you start and don't finish expires after ten minutes, and nothing is saved. The dashboard's payment page does the same thing, with the same checks.
 

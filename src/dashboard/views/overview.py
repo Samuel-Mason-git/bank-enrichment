@@ -157,7 +157,9 @@ if excluded_in > 0:
 # pills at all, so the cards needn't keep room for one.
 _prev_has_data = not prev_filtered.empty
 
-st.caption(f"{len(filtered)} transactions · {int(filtered['llm_category'].isna().sum())} unclassified.")
+# `filtered` has one row per part of a split payment, so count payments, not rows.
+st.caption(f"{filtered['id'].nunique()} transactions · "
+           f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
 
 _section(
     "Standard",
