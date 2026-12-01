@@ -12,7 +12,7 @@ from splits import Line, SplitError
 
 SESSION_MINUTES = 10
 QUICK_AMOUNTS = (500, 1000, 2000, 5000)   # pence: the one-tap amounts offered once a part's words are in
-MAX_CONTEXT = 80                          # characters: a part's words are a short note, not a sentence
+MAX_CONTEXT = splits.MAX_CONTEXT          # characters: a part's words are a short note, not a sentence
 
 
 def money(pence: int) -> str:

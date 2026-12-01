@@ -7,6 +7,7 @@ so the classifier's own prompts and checks are used unchanged.
 """
 import logging
 
+import splits
 from splits import Line
 from transaction_reads import get_parents, get_subcategories
 
@@ -75,3 +76,17 @@ def classify_parts(client, lines: list[Line], merchant: str | None, total_pence:
             out[i] = Line(parent_id, sub_id, lines[i].pence, lines[i].context)
     log.info(f"Split parts classified: {sum(1 for i in todo if f'part-{i}' in placed)} of {len(todo)}")
     return out
+
+
+def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, client) -> list[Line]:
+    """Sort a saved split's parts into categories and save the result as the split's new version. Used by the
+    Telegram bot and the dashboard alike, so a split is sorted the same way wherever it was entered. Returns the
+    parts as placed; any the classifier can't place stay unclassified."""
+    row = con.execute("SELECT payload->'data'->'merchant'->>'name', (payload->'data'->>'amount')::BIGINT "
+                      "FROM transactions_raw WHERE id = %s", [transaction_id]).fetchone()
+    if not row or row[1] is None:
+        raise ValueError(f"No transaction {transaction_id}")
+    merchant, amount = row
+    placed = classify_parts(client, parts, merchant, int(amount))
+    splits.save_context_split(con, transaction_id, placed, source)
+    return placed

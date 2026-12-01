@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 MIN_LINES = 2
+MAX_CONTEXT = 80   # characters: a part's words are a short note, not a sentence
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,40 @@ def lines_from_rows(rows: list[tuple[str, str]], total_pence: int, lookup: dict)
             if pence <= 0:
                 raise SplitError("Nothing is left for the part that takes the rest.")
         lines.append(Line(parent_id, subcategory_id, pence))
+    check(total_pence, lines)
+    return lines
+
+
+def lines_from_words(rows: list[tuple[str, str]], total_pence: int) -> list[Line]:
+    """Context-first lines from a form's rows: (words for the part, amount as typed). A blank row is unused. A
+    part with words but no amount takes the rest, and only one part can. The same rules as the Telegram bot, so
+    a split is judged the same way whichever one it's entered in. Raises SplitError with the message to show."""
+    lines: list[Line] = []
+    rest_index = None
+    for number, (words, text) in enumerate(rows, 1):
+        words = " ".join((words or "").split())
+        text = (text or "").strip()
+        if not words and not text:
+            continue
+        if not words:
+            raise SplitError(f"Say what part {number} was, in a few words.")
+        if len(words) > MAX_CONTEXT:
+            raise SplitError(f"Part {number}: keep the words to {MAX_CONTEXT} characters or fewer.")
+        if text:
+            lines.append(Line(None, None, parse_amount(text), words))
+        else:
+            if rest_index is not None:
+                raise SplitError("Only one part can take the rest. Type an amount for the others.")
+            rest_index = len(lines)
+            lines.append(Line(None, None, 0, words))
+    if not lines:
+        raise SplitError("Describe each part, e.g. toiletries, and give its amount.")
+    if rest_index is not None:
+        typed = sum(line.pence for i, line in enumerate(lines) if i != rest_index)
+        pence = abs(total_pence) - typed
+        if pence <= 0:
+            raise SplitError("Nothing is left for the part that takes the rest.")
+        lines[rest_index] = Line(None, None, pence, lines[rest_index].context)
     check(total_pence, lines)
     return lines
 

@@ -9,7 +9,7 @@ import logging
 import threading
 
 import split_chat
-from server_db import get_con, payload, record_context, set_split, subcategory
+from server_db import get_con, record_context, subcategory
 
 log = logging.getLogger(__name__)
 PREFIXES = ("split:", "splitadd:", "splitrest:", "splitok:", "splitno:", "splitamt:", "splitundo:")
@@ -107,8 +107,9 @@ def _save(chat_id: int, transaction_id: str, draft) -> None:
 
 def _classify_later(chat_id: int, transaction_id: str, parts: list) -> None:
     """Sort the saved parts' words into categories, save the result, and say where each part went."""
-    from splits import save_context_split
     import app_config
+    import anthropic
+    from split_classify import sort_saved_split
     con = get_con()
     try:
         key = app_config.anthropic_key()
@@ -116,14 +117,7 @@ def _classify_later(chat_id: int, transaction_id: str, parts: list) -> None:
             _send(chat_id, "I can't sort the parts into categories without an Anthropic key, so they're in "
                            "Unclassified for now.")
             return
-        import anthropic
-        from split_classify import classify_parts
-        merchant_row = payload(con, transaction_id) or {}
-        merchant = ((merchant_row.get("data") or {}).get("merchant") or {}).get("name")
-        amount = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
-                             [transaction_id]).fetchone()[0]
-        placed = classify_parts(anthropic.Anthropic(api_key=key), parts, merchant, int(amount))
-        save_context_split(con, transaction_id, placed, "telegram")
+        placed = sort_saved_split(con, transaction_id, parts, "telegram", anthropic.Anthropic(api_key=key))
         lines = []
         for line in placed:
             if line.subcategory_id is None:

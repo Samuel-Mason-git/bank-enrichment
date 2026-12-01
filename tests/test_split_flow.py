@@ -23,7 +23,10 @@ class FakeCon:
 
     def execute(self, sql, params=None):
         result = MagicMock()
-        result.fetchone.return_value = (self.amount,)
+        if "merchant" in sql:     # the sort's query reads the merchant and the amount together
+            result.fetchone.return_value = ("Sainsbury's", self.amount)
+        else:
+            result.fetchone.return_value = (self.amount,)
         return result
 
 
@@ -76,15 +79,12 @@ def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch)
 
     # the background sort, run here synchronously
     sorted_parts = [Line(1, 10, 2000, "toiletries"), Line(2, 20, 3000, "coffee")]
-    monkeypatch.setattr(split_flow, "payload", lambda con, txn: {"data": {"merchant": {"name": "Sainsbury's"}}})
     monkeypatch.setattr(split_flow, "subcategory",
                         lambda con, sub_id: {10: (1, "Shopping", "Toiletries"), 20: (2, "Eating out", "Coffee")}[sub_id])
     import app_config
     import split_classify
     monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
     monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: sorted_parts)
-    monkeypatch.setattr(splits, "save_context_split",
-                        lambda con_, txn_, lines_, source_: flow["saved"].append((txn_, list(lines_), source_)))
     split_flow._classify_later(7, "tesco", lines)
 
     sorted_msg = bot.sent[-1][1]
@@ -97,7 +97,6 @@ def test_a_part_the_sort_cannot_place_says_so(flow, monkeypatch):
     import app_config
     import split_classify
     monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
-    monkeypatch.setattr(split_flow, "payload", lambda con, txn: {})
     monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: parts)
     monkeypatch.setattr(splits, "save_context_split", lambda *a, **k: None)
     split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "mystery"), Line(None, None, 3000, "x")])
