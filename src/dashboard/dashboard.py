@@ -65,11 +65,17 @@ def load_transactions():
 @st.cache_data(ttl=60, show_spinner="Loading split payments...")
 def load_split_parts():
     """The lines of every split payment: the parts that the category pages count."""
+    # The split payments come from split_events (their latest split, if it has lines), not from a second pass over
+    # transaction_lines: that view is worked out in full for every payment, so asking it twice doubled the wait.
     result = get_con().execute("""
-        SELECT txn_id AS id, line_no, amount, llm_category, llm_subcategory, role
-        FROM transaction_lines
-        WHERE txn_id IN (SELECT txn_id FROM transaction_lines WHERE line_no > 0)
-        ORDER BY txn_id, line_no
+        WITH latest AS (
+            SELECT DISTINCT ON (txn_id) txn_id, lines FROM split_events ORDER BY txn_id, event_id DESC
+        )
+        SELECT l.txn_id AS id, l.line_no, l.amount, l.llm_category, l.llm_subcategory, l.role
+        FROM transaction_lines l
+        WHERE l.line_no > 0
+          AND l.txn_id IN (SELECT txn_id FROM latest WHERE jsonb_array_length(lines) > 0)
+        ORDER BY l.txn_id, l.line_no
     """)
     cols = [c.name for c in result.description]
     parts = pd.DataFrame(result.fetchall(), columns=cols)
@@ -113,6 +119,8 @@ else:
     max_date = date.today()
 
 today = date.today()
+_last_month_end = today.replace(day=1) - timedelta(days=1)
+_last_month_start = _last_month_end.replace(day=1)
 presets = {
     "All time":   (min_date, max_date),
     "YTD":        (date(today.year, 1, 1), today),
@@ -120,6 +128,7 @@ presets = {
     "6 months":   (today - timedelta(days=183), today),
     "3 months":   (today - timedelta(days=91), today),
     "This month": (today.replace(day=1), today),
+    "Last month": (_last_month_start, _last_month_end),
 }
 
 st.sidebar.markdown("#### 📅 Date Range")
