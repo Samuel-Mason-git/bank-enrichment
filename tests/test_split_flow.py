@@ -1,9 +1,12 @@
-"""A whole split, through the bot's side: tap Split, pick categories, type an amount, give the rest to the last
-category, confirm. The messages are recorded instead of sent, and the saved split is checked in the database."""
-import split_flow
-from tests.local_helpers import ensure_category, insert_transaction
+"""The bot's side of a context-first split: start, the words and amounts, save, then the background sort. The
+database, the bot and the Anthropic client are stubbed; the save's checks themselves are in test_splits.py."""
+from unittest.mock import MagicMock
 
-TXN = "tesco"
+import pytest
+
+import split_flow
+import splits
+from splits import Line
 
 
 class Recorder:
@@ -11,59 +14,124 @@ class Recorder:
         self.sent = []
 
     def send_message(self, chat_id, text, reply_markup=None):
-        self.sent.append((text, reply_markup))
+        self.sent.append((chat_id, text, reply_markup))
 
 
-def _setup(db, monkeypatch):
-    rec = Recorder()
-    monkeypatch.setattr(split_flow, "bot", rec)
-    monkeypatch.setattr(split_flow, "label_for", lambda con, txn: "Tesco")
-    monkeypatch.setattr(split_flow, "get_con", lambda: db)
-    monkeypatch.setattr(split_flow, "get_quick_categories", lambda merchant: [{"id": 1, "subcategory": "Groceries"}])
-    # The expiry timer needs a running event loop; the tests don't run one, so the timer is skipped here.
-    monkeypatch.setattr(split_flow.asyncio, "create_task", lambda coro: coro.close())
-    ensure_category(db, "Personal Care & Consumables", "Toiletries")
-    parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
-    _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
-    insert_transaction(db, TXN, amount=-50.0, description="Tesco", merchant_name="Tesco",
-                       created_at="2026-08-10 12:00:00")
-    return rec, groceries, coffee
+class FakeCon:
+    def __init__(self, amount=-5000):
+        self.amount = amount
+
+    def execute(self, sql, params=None):
+        result = MagicMock()
+        result.fetchone.return_value = (self.amount,)
+        return result
 
 
-def test_a_split_from_tap_to_saved(db, monkeypatch):
-    rec, groceries, coffee = _setup(db, monkeypatch)
-    chat = 12345
-    split_flow.callback(chat, f"split:{TXN}")
-    assert split_flow.active(chat) and "to split" in rec.sent[-1][0]
-
-    split_flow.callback(chat, f"splitcat:{TXN}:{groceries}")
-    assert any(b["callback_data"].startswith("splitamt:") for row in rec.sent[-1][1]["inline_keyboard"] for b in row)
-
-    split_flow.text(chat, "30")
-    assert "£20.00 left" in rec.sent[-1][0]
-
-    split_flow.callback(chat, f"splitrest:{TXN}")
-    split_flow.callback(chat, f"splitcat:{TXN}:{coffee}")
-    assert "Save this split?" in rec.sent[-1][0] and "Coffee" in rec.sent[-1][0]
-
-    split_flow.callback(chat, f"splitok:{TXN}")
-    assert rec.sent[-1][0].startswith("✅ Split saved")
-    assert not split_flow.active(chat)
-    rows = db.execute("SELECT source, lines FROM split_events WHERE txn_id = %s", [TXN]).fetchall()
-    assert rows[0][0] == "telegram"
-    assert sorted(line["pence"] for line in rows[0][1]) == [2000, 3000]
+@pytest.fixture
+def flow(monkeypatch):
+    bot = Recorder()
+    con = FakeCon()
+    saved = []
+    context = []
+    monkeypatch.setattr(split_flow, "bot", bot)
+    monkeypatch.setattr(split_flow, "label_for", lambda con_, txn: "Sainsbury's")
+    monkeypatch.setattr(split_flow, "get_con", lambda: con)
+    monkeypatch.setattr(split_flow, "record_context", lambda con_, txn, text, **kw: context.append(text))
+    monkeypatch.setattr(split_flow, "_drafts", {})
+    monkeypatch.setattr(splits, "save_context_split",
+                        lambda con_, txn, lines, source: saved.append((txn, list(lines), source)))
+    # no event loop in these tests, so the 10-minute expiry timer is not started
+    monkeypatch.setattr(split_flow.asyncio, "create_task", lambda coro: (coro.close(), None)[1])
+    return {"bot": bot, "con": con, "saved": saved, "context": context}
 
 
-def test_cancel_saves_nothing(db, monkeypatch):
-    rec, groceries, _ = _setup(db, monkeypatch)
-    chat = 12345
-    split_flow.callback(chat, f"split:{TXN}")
-    split_flow.callback(chat, f"splitno:{TXN}")
-    assert not split_flow.active(chat)
-    assert db.execute("SELECT count(*) FROM split_events WHERE txn_id = %s", [TXN]).fetchone()[0] == 0
+def _last_text(bot):
+    return bot.sent[-1][1]
 
 
-def test_a_button_from_an_old_split_is_told_it_has_ended(db, monkeypatch):
-    rec, groceries, _ = _setup(db, monkeypatch)
-    split_flow.callback(12345, f"splitcat:{TXN}:{groceries}")
-    assert "has ended" in rec.sent[-1][0]
+def test_start_asks_for_the_words_of_the_first_part_with_no_category_list(flow):
+    split_flow.callback(7, "split:tesco")
+    text = _last_text(flow["bot"])
+    assert "£50.00 to split" in text and "What was the next part" in text
+    buttons = [b["callback_data"] for row in flow["bot"].sent[-1][2]["inline_keyboard"] for b in row]
+    assert not any(b.startswith("splitcat") for b in buttons)
+
+
+def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch):
+    bot = flow["bot"]
+    split_flow.callback(7, "split:tesco")
+    split_flow.text(7, "toiletries")
+    split_flow.callback(7, "splitamt:tesco:2000")
+    split_flow.text(7, "coffee")
+    split_flow.text(7, "30")
+    assert split_flow.active(7)
+    split_flow.callback(7, "splitok:tesco")
+
+    txn, lines, source = flow["saved"][0]
+    assert txn == "tesco" and source == "telegram"
+    assert lines == [Line(None, None, 2000, "toiletries"), Line(None, None, 3000, "coffee")]
+    assert flow["context"] == ["Split: toiletries, coffee"]
+    assert not split_flow.active(7)
+    assert "Saved" in bot.sent[-1][1] or any("Saved" in m[1] for m in bot.sent)
+
+    # the background sort, run here synchronously
+    sorted_parts = [Line(1, 10, 2000, "toiletries"), Line(2, 20, 3000, "coffee")]
+    monkeypatch.setattr(split_flow, "payload", lambda con, txn: {"data": {"merchant": {"name": "Sainsbury's"}}})
+    monkeypatch.setattr(split_flow, "subcategory",
+                        lambda con, sub_id: {10: (1, "Shopping", "Toiletries"), 20: (2, "Eating out", "Coffee")}[sub_id])
+    import app_config
+    import split_classify
+    monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
+    monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: sorted_parts)
+    monkeypatch.setattr(splits, "save_context_split",
+                        lambda con_, txn_, lines_, source_: flow["saved"].append((txn_, list(lines_), source_)))
+    split_flow._classify_later(7, "tesco", lines)
+
+    sorted_msg = bot.sent[-1][1]
+    assert sorted_msg.startswith("Sorted:")
+    assert "Shopping › Toiletries" in sorted_msg and "Eating out › Coffee" in sorted_msg
+    assert flow["saved"][-1][1] == sorted_parts
+
+
+def test_a_part_the_sort_cannot_place_says_so(flow, monkeypatch):
+    import app_config
+    import split_classify
+    monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
+    monkeypatch.setattr(split_flow, "payload", lambda con, txn: {})
+    monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: parts)
+    monkeypatch.setattr(splits, "save_context_split", lambda *a, **k: None)
+    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "mystery"), Line(None, None, 3000, "x")])
+    assert "Unclassified (fix it on the dashboard)" in flow["bot"].sent[-1][1]
+
+
+def test_no_anthropic_key_says_the_parts_are_unclassified(flow, monkeypatch):
+    import app_config
+    monkeypatch.setattr(app_config, "anthropic_key", lambda: None)
+    split_flow._classify_later(7, "tesco", [Line(None, None, 2000, "x")])
+    assert "Unclassified for now" in flow["bot"].sent[-1][1]
+
+
+def test_a_refused_save_keeps_the_split_open(flow, monkeypatch):
+    def refuse(con, txn, lines, source):
+        raise ValueError("The parts add up to £1.00 more than the payment.")
+    monkeypatch.setattr(splits, "save_context_split", refuse)
+    split_flow.callback(7, "split:tesco")
+    split_flow.text(7, "toiletries")
+    split_flow.callback(7, "splitamt:tesco:2000")
+    split_flow.callback(7, "splitok:tesco")
+    assert "Couldn't save the split" in flow["bot"].sent[-1][1]
+
+
+def test_cancel_changes_nothing(flow):
+    split_flow.callback(7, "split:tesco")
+    split_flow.text(7, "toiletries")
+    split_flow.callback(7, "splitno:tesco")
+    assert flow["saved"] == [] and not split_flow.active(7)
+    assert "Nothing was changed" in flow["bot"].sent[-1][1]
+
+
+def test_a_button_for_another_payment_is_refused(flow):
+    split_flow.callback(7, "split:tesco")
+    split_flow.callback(7, "splitok:other")
+    assert "has ended" in flow["bot"].sent[-1][1]
+    assert flow["saved"] == []

@@ -16,12 +16,24 @@ MIN_LINES = 2
 
 @dataclass(frozen=True)
 class Line:
-    parent_id: int
+    """One part of a split. `context` is what the user typed for it (the words the classifier reads). A part
+    with no category yet has parent_id and subcategory_id of None until it's classified."""
+    parent_id: int | None
     subcategory_id: int | None
     pence: int
+    context: str = ""
 
     def as_json(self) -> dict:
-        return {"parent_id": self.parent_id, "subcategory_id": self.subcategory_id, "pence": self.pence}
+        return {"parent_id": self.parent_id, "subcategory_id": self.subcategory_id, "pence": self.pence,
+                "context": self.context}
+
+
+def line_from_json(d: dict) -> Line:
+    """A stored or submitted part, from its JSON form. Missing category and context are fine."""
+    parent = d.get("parent_id")
+    sub = d.get("subcategory_id")
+    return Line(None if parent is None else int(parent), None if sub is None else int(sub),
+                int(d["pence"]), str(d.get("context") or ""))
 
 
 class SplitError(ValueError):
@@ -130,7 +142,11 @@ def save(con, transaction_id: str, lines: list[dict], source: str) -> None:
     if source not in ("telegram", "dashboard"):
         raise ValueError(f"unknown split source {source!r}")
     if lines:
-        validate(con, transaction_id, [Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
-                                       for l in lines])
+        validate(con, transaction_id, [line_from_json(l) for l in lines])
     con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
                 [transaction_id, json.dumps(lines), source])
+
+
+def save_context_split(con, transaction_id: str, lines: list[Line], source: str) -> None:
+    """Save a split whose parts are described in words (their categories come later, from the classifier)."""
+    save(con, transaction_id, [line.as_json() for line in lines], source)
