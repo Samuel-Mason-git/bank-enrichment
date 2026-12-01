@@ -119,3 +119,18 @@ def validate(con, transaction_id: str, lines: list[Line]) -> None:
     its category. Both the dashboard and the Telegram bot save through this, so they can't disagree."""
     check(payment_pence(con, transaction_id), lines)
     check_lines_belong(con, lines)
+
+
+def save(con, transaction_id: str, lines: list[dict], source: str) -> None:
+    """Record a split of a payment (or clear it with lines=[]). The one place a split is written: the dashboard
+    and the Telegram bot both call this. `lines` are dicts of {"parent_id", "subcategory_id", "pence"}. A split
+    is checked against its payment and its categories first, so one that doesn't add up is never stored. Each
+    change is a new row, so the history of splits is kept."""
+    import json
+    if source not in ("telegram", "dashboard"):
+        raise ValueError(f"unknown split source {source!r}")
+    if lines:
+        validate(con, transaction_id, [Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
+                                       for l in lines])
+    con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",
+                [transaction_id, json.dumps(lines), source])
