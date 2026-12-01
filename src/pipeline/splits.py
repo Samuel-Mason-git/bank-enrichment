@@ -130,6 +130,9 @@ def save(con, transaction_id: str, lines: list[dict], source: str) -> None:
     if source not in ("telegram", "dashboard"):
         raise ValueError(f"unknown split source {source!r}")
     if lines:
+        import refund_store
+        if refund_store.is_linked(con, transaction_id):
+            raise ValueError("This payment is linked to a refund. Unlink the refund before splitting it.")
         validate(con, transaction_id, [Line(int(l["parent_id"]), l.get("subcategory_id"), int(l["pence"]))
                                        for l in lines])
     con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s)",

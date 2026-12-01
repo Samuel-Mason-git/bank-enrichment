@@ -109,29 +109,47 @@ def link(con, refund_id: str, original_id: str, source: str = "dashboard") -> in
         raise ValueError(f"unknown refund source {source!r}")
     if refund_id == original_id:
         raise ValueError("A payment can't be a refund of itself.")
-    refund, original = _txn(con, refund_id), _txn(con, original_id)
-    if not refund or not original:
-        raise ValueError("That payment isn't in the database any more.")
-    if refund["pence"] <= 0 or refund["is_load"]:
-        raise ValueError("A refund is money coming back in, and not a top-up.")
-    if original["pence"] >= 0 or original["is_load"]:
-        raise ValueError("A refund returns money that went out, so it has to be linked to a payment out.")
-    if refund["skipped"] or original["skipped"]:
-        raise ValueError("A skipped payment can't be linked.")
-    if refund["is_split"] or original["is_split"]:
-        raise ValueError("A split payment can't be linked to a refund. Link the refund to an unsplit payment.")
-    if not _within_window(refund, original):
-        raise ValueError(f"A refund has to come after the payment it returns, and within {REFUND_WINDOW_DAYS} days.")
-    if linked_in(con, refund_id):
-        raise ValueError("This refund is already linked. Unlink it first to choose another payment.")
-    left_out = -original["pence"] - linked_out(con, original_id)
-    if left_out <= 0:
-        raise ValueError("Everything in that payment has already been given back.")
-    amount = min(refund["pence"], left_out)
-    con.execute(
-        "INSERT INTO refund_links (refund_txn_id, original_txn_id, amount_pence, source) VALUES (%s, %s, %s, %s)",
-        [refund_id, original_id, amount, source])
+    with con.transaction():
+        # Lock both payments until the link is written, so two links at once can't each see the same room left
+        # on the original and together give back more than it cost.
+        con.execute("SELECT id FROM transactions_raw WHERE id = ANY(%s) ORDER BY id FOR UPDATE",
+                    [[refund_id, original_id]])
+        refund, original = _txn(con, refund_id), _txn(con, original_id)
+        if not refund or not original:
+            raise ValueError("That payment isn't in the database any more.")
+        if refund["pence"] <= 0 or refund["is_load"]:
+            raise ValueError("A refund is money coming back in, and not a top-up.")
+        if original["pence"] >= 0 or original["is_load"]:
+            raise ValueError("A refund returns money that went out, so it has to be linked to a payment out.")
+        if refund["skipped"] or original["skipped"]:
+            raise ValueError("A skipped payment can't be linked.")
+        if refund["is_split"] or original["is_split"]:
+            raise ValueError("A split payment can't be linked to a refund. Link the refund to an unsplit payment.")
+        if not _within_window(refund, original):
+            raise ValueError(f"A refund has to come after the payment it returns, and within "
+                             f"{REFUND_WINDOW_DAYS} days.")
+        if linked_in(con, refund_id):
+            raise ValueError("This refund is already linked. Unlink it first to choose another payment.")
+        left_out = -original["pence"] - linked_out(con, original_id)
+        if left_out <= 0:
+            raise ValueError("Everything in that payment has already been given back.")
+        amount = min(refund["pence"], left_out)
+        con.execute(
+            "INSERT INTO refund_links (refund_txn_id, original_txn_id, amount_pence, source) VALUES (%s, %s, %s, %s)",
+            [refund_id, original_id, amount, source])
     return amount
+
+
+def is_linked(con, txn_id: str) -> bool:
+    """Whether a payment is linked to a refund, either as the refund or as the payment it returns. A split can't be
+    saved on such a payment: the parts view nets the links only on unsplit payments."""
+    row = con.execute(
+        """SELECT EXISTS (SELECT 1 FROM (
+               SELECT DISTINCT ON (refund_txn_id) refund_txn_id, original_txn_id, amount_pence
+               FROM refund_links ORDER BY refund_txn_id, event_id DESC) c
+           WHERE c.amount_pence > 0 AND (c.refund_txn_id = %s OR c.original_txn_id = %s))""",
+        [txn_id, txn_id]).fetchone()
+    return bool(row[0])
 
 
 def unlink(con, refund_id: str) -> None:
