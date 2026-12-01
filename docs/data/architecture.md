@@ -53,6 +53,7 @@
 │   │   └── backups.py         # Backups of the whole database
 │   └── dashboard/             # The Streamlit dashboard, on your own machine
 │       ├── dashboard.py       # Entry point: loads the data, the sidebar's filters, the page navigation (Ask and Budget in the top bar)
+│       ├── settings_tabs/     # The Settings page's tabs, one module each (check, categories, storage, classification, budgets, alerts, ask, backups, danger), and the helpers they share
 │       ├── views/             # One script per page: ask, budget, overview, over_time, transactions, drill_down, merchants, subscriptions, queue, payment, rules, settings, activity, ai
 │       ├── ui.py              # Shared drawing helpers: money formatting, metric cards
 │       ├── page_context.py    # Hands the sidebar's filtered data to the open page

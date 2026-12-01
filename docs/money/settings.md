@@ -63,7 +63,8 @@ now, the list of backups, downloading one as a zip, and deleting one. See [Backu
 
 ## Danger zone
 
-Wiping the whole taxonomy, behind a confirmation. See [Categories and roles](../classification/categories-and-roles.md).
+Wiping the whole taxonomy, behind a confirmation. It's shown on the tab rather than hidden away, under a red
+warning, so the wipe is never a surprise. See [Categories and roles](../classification/categories-and-roles.md).
 
 ## Storage
 
