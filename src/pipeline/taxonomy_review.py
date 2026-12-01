@@ -13,7 +13,7 @@ Telegram card.
 
 Beyond the size guardrails, a proposal must also keep the figures honest. Money
 in can't be filed as spend, money out can't be filed as income, and money going
-back is a refund for the refund matcher, not a category. Each card says what
+back is filed under Refunds, not a category of its own. Each card says what
 else approving would change: the role change in the figures, and the rules that
 file payments under the subcategory being left. Structural problems that no
 single review can see (an income category holding money out, say) are logged.
@@ -49,8 +49,8 @@ MIN_CLUSTER_SHARE = 0.25      # must be a real slice of its parent
 MAX_CLUSTER_SHARE = 0.90      # taking nearly all of it is a rename, not a split
 MAX_PROPOSALS_PER_RUN = 2     # at most two decisions to make per month
 
-# Money going back is a refund, and belongs to the refund matcher, which links it to the payment it returns. A
-# category for it (under Income, say) would count money back as income, or hide what a payment really cost.
+# Money going back is a refund, and belongs under Refunds (excluded). A category for it (under Income, say) would
+# count money back as income, or hide what a payment really cost.
 REFUND_SHAPED = re.compile(r"refund|reimburs|repay|money back|pay ?back", re.IGNORECASE)
 # The rule conditions this review can check against a payment's own text. Anything else is listed for a person.
 TEXT_FIELDS = {"merchant_name", "counterparty_name", "description"}
@@ -120,7 +120,7 @@ def filter_proposals(
                 continue
 
         if REFUND_SHAPED.search(name) or REFUND_SHAPED.search(rationale):
-            log.info(f"Rejected '{name}': money going back is a refund; link it to the payment it returns")
+            log.info(f"Rejected '{name}': money going back is a refund; file it under Refunds")
             continue
         if blocked_moves and (source_parent, source_sub, target_parent, name) in blocked_moves:
             log.info(f"Rejected '{name}': a past decision already settled this move, or reverses it")
@@ -431,7 +431,7 @@ def structural_findings(roles: dict | None = None, con=None) -> list[str]:
             findings.append(f"{parent} › {sub} is income, but {n - n_in} payment(s) out are filed there.")
         if role == "income" and REFUND_SHAPED.search(sub):
             findings.append(f"{parent} › {sub} is income, but its name says money back, so it counts refunds as "
-                            "income. Link them to the payments they return, or make it excluded.")
+                            "income. Move them to Refunds, or make it excluded.")
         if role == "spend" and n >= MIN_SUBCATEGORY_SIZE and n_in * 2 > n:
             findings.append(f"{parent} › {sub} is spend, but most of its {n} payments are money in: they may be "
                             "refunds or transfers.")

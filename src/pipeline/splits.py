@@ -162,9 +162,6 @@ def save(con, transaction_id: str, lines: list[dict], source: str) -> int:
                 # it would un-skip it and put it back in the queue as spend, so refuse until it's unskipped.
                 raise ValueError("This payment is skipped, so it isn't counted and can't be split. "
                                  "Unskip it first.")
-            import refund_store
-            if refund_store.is_linked(con, transaction_id):
-                raise ValueError("This payment is linked to a refund. Unlink the refund before splitting it.")
             validate(con, transaction_id, [line_from_json(l) for l in lines])
         row = con.execute("INSERT INTO split_events (txn_id, lines, source) VALUES (%s, %s, %s) RETURNING event_id",
                           [transaction_id, json.dumps(lines), source]).fetchone()
