@@ -1,5 +1,5 @@
 """The taxonomy review's checks on what it's about to change: money in and out must stay in roles that fit them,
-money going back belongs to the refund matcher, and each card says what else approving would disturb: the role
+money going back belongs under Refunds, and each card says what else approving would disturb: the role
 change in the figures and the rules that file the group. Pure checks first; the database ones after."""
 import pytest
 
