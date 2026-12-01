@@ -22298,6 +22298,7 @@
   "budgets.parquet",
   "category_proposals.parquet",
   "category_roles.parquet",
+  "check_reports.parquet",
   "context_events.parquet",
   "judge_reviews.parquet",
   "label_events.parquet",
@@ -28065,38 +28066,56 @@
   {
    "amount": -20.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_0",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   },
   {
    "amount": -21.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_1",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   },
   {
    "amount": -22.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_2",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   },
   {
    "amount": -23.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_3",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   },
   {
    "amount": -24.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_4",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   },
   {
    "amount": -25.0,
    "context": "Weekly shop",
+   "counterparty_name": null,
+   "description": null,
    "id": "tesco_5",
-   "merchant": "Tesco"
+   "merchant": "Tesco",
+   "merchant_name": "Tesco"
   }
  ],
  "unclassified before run": [

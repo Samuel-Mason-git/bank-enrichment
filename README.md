@@ -72,6 +72,7 @@ A Monzo payment fires a webhook. The server stores it, then either applies a rul
 | [Dashboard](docs/money/dashboard.md) | Every page, and the shared filters |
 | [Settings](docs/money/settings.md) | Every setting, by tab: categories, budgets, alerts, Ask, backups |
 | [AI usage](docs/classification/ai-usage.md) | What each Claude call cost, and which models are used |
+| [Monthly checks](docs/agents/monthly-checks.md) | Five read-only checks, run on a schedule: health, rules, taxonomy, figures, code |
 | [Failure alerts](docs/classification/failure-alerts.md) | Telegram alerts when Claude calls fail |
 | [Backups](docs/data/backups.md) | Taking a copy of your data from Settings |
 | [Your data](docs/data/your-data.md) | What's stored, and how it's kept |
