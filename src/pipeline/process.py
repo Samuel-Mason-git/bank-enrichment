@@ -9,7 +9,7 @@ category or taxonomy proposal, a rule suggestion) is sent by the server."""
 import logging
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from zoneinfo import ZoneInfo
 
@@ -24,6 +24,7 @@ from export_destinations import nightly as run_export
 from subscription_alerts import run as run_subscription_alerts
 from unusual_payments import run as run_unusual_payments
 from taxonomy_review import run as run_taxonomy_review, collect_decisions as collect_taxonomy_decisions
+from run_monthly_checks import run_due_checks
 from category_proposals import collect_decisions as collect_category_decisions
 from rule_suggestions import sync_candidates as sync_rule_candidates
 
@@ -185,6 +186,12 @@ def _steps() -> None:
                 log.info(f"Proposed {len(proposed)} taxonomy change(s) for review")
         except Exception as e:
             log.error(f"Taxonomy review run failed: {e}", exc_info=True)
+
+    with _timed("monthly_checks"):
+        try:
+            run_due_checks(get_con(), datetime.now(timezone.utc))
+        except Exception as e:
+            log.error(f"Monthly checks failed: {e}", exc_info=True)
 
     with _timed("rule_suggestions"):
         try:
