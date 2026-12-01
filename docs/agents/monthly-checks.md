@@ -6,8 +6,9 @@ Five checks look over the app on a schedule and say whether anything needs a loo
 rule or a category. Each run is kept in the `check_reports` table, so you can see how a check has done over time, and
 anything that isn't all clear is sent to Telegram.
 
-They don't call Claude. Each check is a set of deterministic queries and comparisons, so a run is free and gives the
-same answer for the same data.
+Two of them, **rules** and **taxonomy**, also have an agent. The agent reads the check's findings, then uses read-only
+tools to look further before it reports anything. It can only add findings it can back up from what its tools
+showed it. The other three checks are plain comparisons and don't call Claude.
 
 | Check | Runs | What it looks at |
 |---|---|---|
@@ -25,6 +26,16 @@ A check's result is one of three things, and the worst finding sets it:
   off.
 
 The checks run from the worker, and only the ones that are due. The code check runs by hand.
+
+## The agents
+
+- **Model.** Haiku 5.5 by default, the cheapest. Settings → Checks picks Haiku or Sonnet 5.5, and turns the agents
+  off. A change applies to the next monthly run.
+- **What they can read.** Rules, categories and their roles, and the payments the rules catch: payee, amount, and how
+  each payment is filed. They can't write anything, and they have no free-form SQL.
+- **What leaves the server.** For these two checks, payees, descriptions and amounts go to Claude, once a month. The
+  same goes for the taxonomy review, described in `docs/money/ask.md`.
+- **Without a key or with agents off**, the checks still run and report their deterministic findings.
 
 ## Running them
 

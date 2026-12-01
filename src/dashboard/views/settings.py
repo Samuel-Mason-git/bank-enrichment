@@ -23,7 +23,7 @@ import classifier_settings as CLS
 import budget_messages
 import budgets as bg
 from page_context import shared
-from settings_tabs import alerts as settings_alerts, ask as settings_ask, backups as settings_backups, budgets as settings_budgets, categories as settings_categories, check as settings_check, classification as settings_classification, danger as settings_danger, shared as settings_shared, storage as settings_storage
+from settings_tabs import alerts as settings_alerts, ask as settings_ask, backups as settings_backups, budgets as settings_budgets, categories as settings_categories, check as settings_check, checks as settings_checks, classification as settings_classification, danger as settings_danger, shared as settings_shared, storage as settings_storage
 
 df, = shared('df')
 
@@ -60,8 +60,8 @@ tax_parent_names = [p["name"] for p in tax_parents]
 
 
 
-tab_check, tab_categories, tab_storage, tab_classification, tab_budgets, tab_alerts, tab_ask, tab_backups, tab_danger = st.tabs(
-    ["Setup check", "Categories", "Storage", "Classification", "Budgets", "Alerts", "Ask", "Backups", "⚠️ Danger zone"]
+tab_check, tab_categories, tab_storage, tab_classification, tab_budgets, tab_alerts, tab_ask, tab_checks, tab_backups, tab_danger = st.tabs(
+    ["Setup check", "Categories", "Storage", "Classification", "Budgets", "Alerts", "Ask", "Checks", "Backups", "⚠️ Danger zone"]
 )
 
 # What the tabs read: computed here, once per run, so a change shows on the next rerun.
@@ -91,6 +91,9 @@ with tab_alerts:
 
 with tab_ask:
     settings_ask.render(ctx)
+
+with tab_checks:
+    settings_checks.render(ctx)
 
 with tab_backups:
     settings_backups.render(ctx)

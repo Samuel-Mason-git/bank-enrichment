@@ -279,7 +279,7 @@ def test_a_check_that_crashes_does_not_stop_the_others(db, monkeypatch):
     def broken(con, now):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(runner, "run_check", lambda name, con, now, t: (
+    monkeypatch.setattr(runner, "run_check", lambda name, con, now, t, client=None: (
         broken(con, now) if name == "rules" else runner.health.run(con, now) if name == "health" else
         R.Report(name)))
     reports = runner.run_checks(["rules", "health", "figures"], db, NOW, telegram=False)
