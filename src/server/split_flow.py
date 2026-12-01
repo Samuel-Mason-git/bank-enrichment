@@ -1,21 +1,21 @@
-"""The bot's side of splitting a payment: the in-progress split for each chat, the messages it sends, and
-saving the result. What each step says and which buttons it shows is in split_chat; this module sends them.
+"""The bot's side of splitting a payment, the context-first way: the in-progress split for each chat, the messages it
+sends, saving the parts, and sorting each part's words into a category afterwards. split_chat says what each step
+says; this module sends it.
 
 main.py sets `bot` and `label_for` at start-up, and routes the split's buttons and typed replies here.
 """
 import asyncio
 import logging
+import threading
 
 import split_chat
-from server_db import (get_con, get_quick_categories, payload, recent_split_subcategories, set_split, subcategory,
-                       subcategory_options)
+from server_db import get_con, record_context, subcategory
 
 log = logging.getLogger(__name__)
-PREFIXES = ("split:", "splitcat:", "splitadd:", "splitrest:", "splitok:", "splitno:", "splitamt:", "splitundo:",
-            "splitmore:")
+PREFIXES = ("split:", "splitadd:", "splitrest:", "splitok:", "splitno:", "splitamt:", "splitundo:")
 bot = None         # the TelegramBot, set by main at start-up
 label_for = None   # main's one-line label for a payment, set by main at start-up
-_drafts: dict = {}   # chat -> {draft, quick, task}: a split in progress, one per chat
+_drafts: dict = {}   # chat -> {draft, task}: a split in progress, one per chat
 
 
 async def _timeout(chat_id: int, transaction_id: str):
@@ -38,18 +38,6 @@ def _end(chat_id: int) -> None:
         entry["task"].cancel()
 
 
-def _quick_for(con, merchant: str | None) -> list[dict]:
-    """The first buttons: what this merchant has been split into or filed under, then the categories used in
-    recent splits, without repeats."""
-    seen: set[int] = set()
-    out: list[dict] = []
-    for q in list(get_quick_categories(merchant)) + list(recent_split_subcategories(con)):
-        if q["id"] not in seen:
-            seen.add(q["id"])
-            out.append(q)
-    return out[:split_chat.SEARCH_LIMIT]
-
-
 def _start(chat_id: int, transaction_id: str) -> None:
     con = get_con()
     row = con.execute("SELECT (payload->'data'->>'amount')::BIGINT FROM transactions_raw WHERE id = %s",
@@ -58,17 +46,15 @@ def _start(chat_id: int, transaction_id: str) -> None:
         _send(chat_id, "That payment isn't in the database any more.")
         return
     _end(chat_id)
-    merchant = ((payload(con, transaction_id) or {}).get("data", {}).get("merchant") or {}).get("name")
-    quick = _quick_for(con, merchant)
     draft = split_chat.Draft(transaction_id, int(row[0]), label_for(con, transaction_id))
     task = asyncio.create_task(_timeout(chat_id, transaction_id))
-    _drafts[chat_id] = {"draft": draft, "quick": quick, "task": task}
-    text, markup = split_chat.ask_category(draft, quick)
+    _drafts[chat_id] = {"draft": draft, "task": task}
+    text, markup = split_chat.ask_context(draft)
     _send(chat_id, text, markup)
 
 
 def callback(chat_id: int, data: str) -> None:
-    """The split's buttons: split:<payment> to start, then splitcat, splitadd, splitrest, splitok, splitno."""
+    """The split's buttons: split:<payment> to start, then splitadd, splitrest, splitamt, splitundo, splitok, splitno."""
     action, _, rest = data.partition(":")
     transaction_id, _, arg = rest.partition(":")
     if action == "split":
@@ -82,55 +68,86 @@ def callback(chat_id: int, data: str) -> None:
     if action == "splitno":
         _end(chat_id)
         _send(chat_id, "Split cancelled. Nothing was changed.")
-    elif action == "splitcat":
-        found = subcategory(get_con(), int(arg))
-        if not found:
-            _send(chat_id, "That category doesn't exist any more. Pick another.")
-            return
-        parent_id, category, name = found
-        option = {"label": f"{category} › {name}", "parent_id": parent_id, "subcategory_id": int(arg)}
-        text, markup = split_chat.choose(draft, option)
-        _send(chat_id, text, markup)
     elif action == "splitamt":
         text, markup = split_chat.take_pence(draft, int(arg))
         _send(chat_id, text, markup)
     elif action == "splitundo":
-        text, markup = split_chat.undo(draft, entry["quick"])
-        _send(chat_id, text, markup)
-    elif action == "splitmore":
-        text, markup = split_chat.search(draft, draft.query, subcategory_options(get_con()), offset=int(arg))
+        text, markup = split_chat.undo(draft)
         _send(chat_id, text, markup)
     elif action == "splitadd":
-        text, markup = split_chat.ask_category(draft, entry["quick"])
+        text, markup = split_chat.ask_context(draft)
         _send(chat_id, text, markup)
     elif action == "splitrest":
         draft.rest_next = True
-        text, markup = split_chat.ask_category(draft, entry["quick"])
+        text, markup = split_chat.ask_context(draft)
         _send(chat_id, text, markup)
     elif action == "splitok":
-        try:
-            set_split(get_con(), transaction_id, [line.as_json() for line in draft.parts], "telegram")
-        except ValueError as e:
-            _send(chat_id, f"Couldn't save the split: {e}")
-            return
-        except Exception as e:
-            log.error(f"Failed to save a split of {transaction_id}: {e}", exc_info=True)
-            _send(chat_id, "Something went wrong saving the split. Try again.")
-            return
-        _end(chat_id)
-        lines = split_chat.summary_lines(draft)
-        _send(chat_id, "✅ Split saved:\n" + lines)
+        _save(chat_id, transaction_id, draft)
 
 
-def text(chat_id: int, text: str) -> None:
-    """A typed message while a split is in progress: a search for a category, or an amount for one."""
+def _save(chat_id: int, transaction_id: str, draft) -> None:
+    """Save the parts as typed, then sort their words into categories in the background, so the reply isn't
+    held up by the classifier."""
+    from splits import save_context_split
+    con = get_con()
+    try:
+        event_id = save_context_split(con, transaction_id, draft.parts, "telegram")
+        record_context(con, transaction_id, "Split: " + ", ".join(p.context for p in draft.parts), source="telegram")
+    except ValueError as e:
+        _send(chat_id, f"Couldn't save the split: {e}")
+        return
+    except Exception as e:
+        log.error(f"Failed to save a split of {transaction_id}: {e}", exc_info=True)
+        _send(chat_id, "Something went wrong saving the split. Try again.")
+        return
+    _end(chat_id)
+    _send(chat_id, "✅ Saved. Sorting each part into a category…")
+    threading.Thread(target=_classify_later, args=(chat_id, transaction_id, list(draft.parts), event_id),
+                     daemon=True).start()
+
+
+def _classify_later(chat_id: int, transaction_id: str, parts: list, saved_event_id: int) -> None:
+    """Sort the saved parts' words into categories, save the result, and say where each part went. If the
+    payment was split again while this ran, the sort isn't saved (see split_classify.sort_saved_split)."""
+    import app_config
+    import anthropic
+    from split_classify import sort_saved_split
+    con = get_con()
+    try:
+        key = app_config.anthropic_key()
+        if not key:
+            _send(chat_id, "I can't sort the parts into categories without an Anthropic key, so they're in "
+                           "Unclassified for now.")
+            return
+        placed = sort_saved_split(con, transaction_id, parts, "telegram", anthropic.Anthropic(api_key=key),
+                                  saved_event_id)
+        if placed is None:
+            _send(chat_id, "The split was changed again while its parts were being sorted, so this sort wasn't "
+                           "kept. The newer split is the one saved.")
+            return
+        lines = []
+        for line in placed:
+            if line.subcategory_id is None:
+                where = "Unclassified (reword it on the dashboard to sort it again)"
+            else:
+                _, category, name = subcategory(con, line.subcategory_id) or (None, "?", "?")
+                where = f"{category} › {name}"
+            lines.append(f"{split_chat._escape(line.context)}  {split_chat.money(line.pence)} → {split_chat._escape(where)}")
+        _send(chat_id, "Sorted:\n" + "\n".join(lines))
+    except Exception as e:
+        log.error(f"Failed to sort the parts of {transaction_id}: {e}", exc_info=True)
+        _send(chat_id, "Saved, but sorting the parts failed. They're in Unclassified; try again from the dashboard.")
+
+
+def text(chat_id: int, message: str) -> None:
+    """A typed message while a split is in progress: the words for a part, or its amount."""
     draft = _drafts[chat_id]["draft"]
-    if draft.step == "category":
-        reply, markup = split_chat.search(draft, text, subcategory_options(get_con()))
+    if draft.step == "context":
+        reply, markup = split_chat.take_context(draft, message)
     elif draft.step == "amount":
-        reply, markup = split_chat.take_amount(draft, text)
+        reply, markup = split_chat.take_amount(draft, message)
     else:
-        reply, markup = "Tap ✅ Confirm or Cancel above.", None
+        reply, markup = "Tap ✅ Save or Cancel above.", None
     _send(chat_id, reply, markup)
 
 

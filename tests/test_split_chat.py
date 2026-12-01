@@ -1,192 +1,140 @@
-"""Splitting in Telegram: the questions, the buttons and the checks, one step at a time. The bot's messages
-are checked here without sending anything; the saving goes through the same checks as the dashboard."""
+"""The context-first split, step by step: the words for each part, its amount, the rest, undo, and the checks."""
 import pytest
 
-import server_db
 import split_chat
 from splits import Line
-from tests.local_helpers import ensure_category, insert_transaction
+
 
 TXN = "tesco"
-OPTIONS = [
-    {"label": "Food & Drink › Groceries", "parent_id": 1, "subcategory_id": 10},
-    {"label": "Food & Drink › Coffee Shops", "parent_id": 1, "subcategory_id": 11},
-    {"label": "Personal Care & Consumables › Toiletries", "parent_id": 2, "subcategory_id": 20},
-]
-QUICK = [{"id": 10, "subcategory": "Groceries"}, {"id": 11, "subcategory": "Coffee Shops"}]
 
 
 def _draft(total=5000):
     return split_chat.Draft(TXN, -total, "Tesco")
 
 
-def _buttons(markup):
-    return [b for row in markup["inline_keyboard"] for b in row]
+def _data(markup):
+    return [b["callback_data"] for row in markup["inline_keyboard"] for b in row]
 
 
-def _choose(draft, label_index):
-    text, markup = split_chat.choose(draft, OPTIONS[label_index])
-    return text, markup
+def _labels(markup):
+    return [b["text"] for row in markup["inline_keyboard"] for b in row]
 
 
-# ── asking ───────────────────────────────────────────────────────────────────
-
-def test_the_first_question_offers_the_quick_categories_as_buttons():
-    text, markup = split_chat.ask_category(_draft(), QUICK)
-    assert "£50.00 to split" in text
-    data = [b["callback_data"] for b in _buttons(markup)]
-    assert f"splitcat:{TXN}:10" in data and f"splitcat:{TXN}:11" in data
-    assert f"splitno:{TXN}" in data
+def test_the_first_question_asks_for_words_not_a_category():
+    text, markup = split_chat.ask_context(_draft())
+    assert "£50.00 to split" in text and "What was the next part" in text
+    assert not any(d.startswith("splitcat") for d in _data(markup))
+    assert f"splitno:{TXN}" in _data(markup)
 
 
-def test_every_button_fits_telegrams_limit_of_64_bytes():
-    _, markup = split_chat.ask_category(_draft(), QUICK)
-    assert all(len(b["callback_data"].encode()) <= 64 for b in _buttons(markup))
-
-
-# ── searching ────────────────────────────────────────────────────────────────
-
-def test_typed_letters_find_matching_categories_whatever_the_case():
-    text, markup = split_chat.search(_draft(), "toilet", OPTIONS)
-    assert [b["text"] for b in _buttons(markup)][:1] == ["Personal Care & Consumables › Toiletries"]
-
-
-def test_a_search_with_no_match_says_so_and_offers_to_cancel():
-    text, markup = split_chat.search(_draft(), "zzz", OPTIONS)
-    assert "Nothing matches" in text
-    assert [b["callback_data"] for b in _buttons(markup)] == [f"splitno:{TXN}"]
-
-
-def test_a_blank_search_matches_nothing():
-    text, _ = split_chat.search(_draft(), "   ", OPTIONS)
-    assert "Nothing matches" in text
-
-
-# ── amounts ──────────────────────────────────────────────────────────────────
-
-def test_choosing_a_category_asks_for_its_amount_with_one_tap_amounts():
+def test_words_are_taken_and_normalised():
     draft = _draft()
-    text, markup = _choose(draft, 0)
-    assert draft.step == "amount"
-    assert "How much" in text and "Groceries" in text
-    data = [b["callback_data"] for b in _buttons(markup)]
-    assert f"splitamt:{TXN}:500" in data and f"splitamt:{TXN}:5000" in data
+    text, markup = split_chat.take_context(draft, "  toiletries   and  shampoo ")
+    assert draft.pending == "toiletries and shampoo" and draft.step == "amount"
+    assert "How much of it was" in text
 
 
-def test_a_typed_amount_is_added_and_the_rest_is_shown():
+def test_blank_words_are_refused():
     draft = _draft()
-    _choose(draft, 0)
-    text, markup = split_chat.take_amount(draft, "20")
-    assert draft.parts == [Line(1, 10, 2000)]
-    assert "£30.00 left" in text
-    assert [b["callback_data"] for b in _buttons(markup)][:2] == [f"splitadd:{TXN}", f"splitrest:{TXN}"]
+    text, markup = split_chat.take_context(draft, "   ")
+    assert draft.pending is None and draft.step == "context" and "Type a few words" in text
 
 
-def test_an_amount_more_than_is_left_is_refused_and_nothing_is_added():
+def test_overlong_words_are_refused():
     draft = _draft()
-    _choose(draft, 0)
-    text, markup = split_chat.take_amount(draft, "60")
-    assert "more than" in text and draft.parts == [] and markup is None
+    text, _ = split_chat.take_context(draft, "x" * (split_chat.MAX_CONTEXT + 1))
+    assert draft.pending is None and "Keep it short" in text
 
 
-@pytest.mark.parametrize("typed", ["abc", "0", "-5", "12.345", ""])
-def test_something_that_is_not_an_amount_is_refused(typed):
+def test_a_typed_amount_adds_the_part_with_its_words():
     draft = _draft()
-    _choose(draft, 0)
-    text, _ = split_chat.take_amount(draft, typed)
-    assert draft.parts == [] and text
+    split_chat.take_context(draft, "coffee")
+    text, _ = split_chat.take_amount(draft, "10")
+    assert draft.parts == [Line(None, None, 1000, "coffee")]
+    assert "£40.00 left" in text
 
 
-def test_an_amount_with_no_category_chosen_is_refused():
-    text, _ = split_chat.take_amount(_draft(), "10")
-    assert "Pick a category first" in text
-
-
-# ── finishing ────────────────────────────────────────────────────────────────
-
-def test_adding_parts_until_nothing_is_left_goes_to_confirm():
+def test_one_tap_amounts_stop_below_what_is_left_and_all_is_always_there():
     draft = _draft()
-    _choose(draft, 0)
-    split_chat.take_amount(draft, "20")
-    _choose(draft, 1)
-    text, markup = split_chat.take_amount(draft, "10")
-    _choose(draft, 2)
-    text, markup = split_chat.take_amount(draft, "20")
-    assert draft.step == "confirm"
-    assert "Save this split?" in text and "Toiletries" in text and "Groceries" in text
-    assert [b["callback_data"] for b in _buttons(markup)] == [f"splitok:{TXN}", f"splitno:{TXN}", f"splitundo:{TXN}"]
+    split_chat.take_context(draft, "shop")
+    split_chat.take_pence(draft, 4500)              # £5 left
+    _, markup = split_chat.take_context(draft, "milk")
+    labels = _labels(markup)
+    assert "All £5.00" in labels
+    assert not any(l.startswith("£") for l in labels)   # no quick amount is at or above £5
 
 
-def test_the_rest_goes_to_one_category():
+def test_the_rest_part_takes_what_is_left_without_asking_an_amount():
     draft = _draft()
-    _choose(draft, 0)
-    split_chat.take_amount(draft, "20")
+    split_chat.take_context(draft, "toiletries")
+    split_chat.take_pence(draft, 2000)
     draft.rest_next = True
-    _choose(draft, 1)
-    assert draft.parts == [Line(1, 10, 2000), Line(1, 11, 3000)]
-    assert draft.step == "confirm"
+    text, markup = split_chat.take_context(draft, "groceries")
+    assert draft.parts[-1] == Line(None, None, 3000, "groceries")
+    assert draft.step == "confirm" and "Save this split?" in text
 
 
-def test_the_rest_button_is_the_only_one_that_fills_the_last_part():
+def test_an_amount_more_than_is_left_is_refused():
     draft = _draft()
-    _choose(draft, 0)
-    split_chat.take_amount(draft, "20")
-    text, markup = split_chat.after_part(draft)
-    assert f"splitrest:{TXN}" in [b["callback_data"] for b in _buttons(markup)]
+    split_chat.take_context(draft, "x")
+    text, _ = split_chat.take_amount(draft, "60")
+    assert draft.parts == [] and "more than" in text
 
 
-def test_a_split_of_one_part_is_not_confirmed():
+def test_an_amount_with_no_words_is_refused():
     draft = _draft()
-    _choose(draft, 0)
-    draft.rest_next = True
-    draft.parts = []
-    text, markup = split_chat.choose(draft, OPTIONS[0])
-    assert "at least 2 parts" in text
-    assert draft.step == "category"
+    text, _ = split_chat.take_amount(draft, "10")
+    assert "Tell me what the part was first" in text and draft.parts == []
 
 
-def test_the_summary_lists_each_part_with_its_amount():
+def test_undo_takes_the_last_part_back_and_asks_its_words_again():
     draft = _draft()
-    _choose(draft, 0)
-    split_chat.take_amount(draft, "20")
-    _choose(draft, 1)
-    split_chat.take_amount(draft, "30")
-    assert split_chat.summary_lines(draft) == "Food & Drink › Groceries  £20.00\nFood & Drink › Coffee Shops  £30.00"
+    split_chat.take_context(draft, "toiletries")
+    split_chat.take_pence(draft, 2000)
+    split_chat.take_context(draft, "coffee")
+    split_chat.take_pence(draft, 1000)
+    text, markup = split_chat.undo(draft)
+    assert [p.context for p in draft.parts] == ["toiletries"]
+    assert "£30.00 left" in text and draft.step == "context"
 
 
-def test_a_label_with_html_characters_is_escaped():
-    draft = split_chat.Draft(TXN, -5000, "Tom & Jerry <shop>")
-    text, _ = split_chat.ask_category(draft, QUICK)
-    assert "Tom &amp; Jerry &lt;shop&gt;" in text
+def test_confirm_only_when_nothing_is_left_and_it_checks_the_total():
+    draft = _draft()
+    split_chat.take_context(draft, "toiletries")
+    split_chat.take_pence(draft, 2000)
+    split_chat.take_context(draft, "coffee")
+    text, markup = split_chat.take_pence(draft, 3000)
+    assert draft.step == "confirm" and "Save this split?" in text
+    assert _data(markup)[0] == f"splitok:{TXN}"
 
 
-# ── saving ───────────────────────────────────────────────────────────────────
-
-def _tesco(db):
-    parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
-    _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
-    insert_transaction(db, TXN, amount=-50.0, description="Tesco", merchant_name="Tesco",
-                       created_at="2026-08-10 12:00:00")
-    return parent, groceries, coffee
+def test_one_part_that_is_the_whole_payment_is_not_offered_for_saving():
+    draft = _draft()
+    split_chat.take_context(draft, "toiletries")
+    text, markup = split_chat.take_pence(draft, 5000)
+    assert draft.step == "context" and "at least 2 parts" in text
+    assert not any(d.startswith("splitok") for d in _data(markup))
 
 
-def test_a_telegram_split_is_saved_and_checked(db):
-    parent, groceries, coffee = _tesco(db)
-    server_db.set_split(db, TXN, [{"parent_id": parent, "subcategory_id": groceries, "pence": 4000},
-                                  {"parent_id": parent, "subcategory_id": coffee, "pence": 1000}], "telegram")
-    rows = db.execute("SELECT source, lines FROM split_events WHERE txn_id = %s", [TXN]).fetchall()
-    assert rows[0][0] == "telegram" and len(rows[0][1]) == 2
+def test_the_summary_lists_each_part_with_its_words():
+    draft = _draft()
+    split_chat.take_context(draft, "toiletries")
+    split_chat.take_pence(draft, 2000)
+    split_chat.take_context(draft, "coffee")
+    split_chat.take_pence(draft, 3000)
+    assert split_chat.summary_lines(draft) == "toiletries  £20.00\ncoffee  £30.00"
 
 
-def test_a_split_that_does_not_add_up_is_refused_and_not_saved(db):
-    parent, groceries, coffee = _tesco(db)
-    with pytest.raises(ValueError):
-        server_db.set_split(db, TXN, [{"parent_id": parent, "subcategory_id": groceries, "pence": 4000},
-                                      {"parent_id": parent, "subcategory_id": coffee, "pence": 500}], "telegram")
-    assert db.execute("SELECT count(*) FROM split_events WHERE txn_id = %s", [TXN]).fetchone()[0] == 0
+def test_words_with_html_characters_are_escaped_on_screen():
+    draft = split_chat.Draft(TXN, -5000, "Tom & Jerry")
+    split_chat.take_context(draft, "<b>x</b>")
+    text, _ = split_chat.take_pence(draft, 1000)
+    assert "&lt;b&gt;x&lt;/b&gt;" in text
 
 
-def test_a_split_of_a_payment_that_is_not_there_is_refused(db):
-    with pytest.raises(ValueError):
-        server_db.set_split(db, "nope", [{"parent_id": 1, "subcategory_id": 1, "pence": 100},
-                                         {"parent_id": 1, "subcategory_id": 2, "pence": 100}], "telegram")
+@pytest.mark.parametrize("pence", [0, -1])
+def test_a_zero_or_negative_part_is_refused(pence):
+    draft = _draft()
+    split_chat.take_context(draft, "x")
+    text, _ = split_chat.take_pence(draft, pence)
+    assert draft.parts == []
