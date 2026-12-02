@@ -16,6 +16,7 @@ that has quietly stopped doesn't go unnoticed for long.
 
 `python worker.py --now` runs once straight away and exits, for trying it by
 hand."""
+import psycopg
 import logging
 import sys
 import time
@@ -65,7 +66,13 @@ def run_once(now: datetime | None = None) -> int:
     now = (now or datetime.now(LONDON)).astimezone(LONDON)
     _reset_alerts_daily(now.date())
     try:
-        code = process.main()
+        try:
+            code = process.main()
+        except psycopg.OperationalError as e:
+            # The database dropped the connection during the run (a restart, say). Its run lock went with the
+            # connection, and get_con reconnects, so one more try is safe. Otherwise the run waits an hour.
+            log.warning(f"The database dropped the connection during the run ({e}); trying once more")
+            code = process.main()
         problem = {process.NO_DATABASE: "it couldn't reach the database",
                    process.ALREADY_RUNNING: "another run was already going (one started by hand?)"}.get(code)
     except Exception as e:  # the steps catch their own; this is the run itself failing

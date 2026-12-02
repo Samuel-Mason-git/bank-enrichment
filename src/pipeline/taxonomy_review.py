@@ -19,6 +19,7 @@ file payments under the subcategory being left. Structural problems that no
 single review can see (an income category holding money out, say) are logged.
 """
 import json
+import llm_json
 import app_config
 import logging
 import re
@@ -537,8 +538,8 @@ def previously_proposed_names() -> set[str]:
 
 def _extract_json(raw: str) -> list:
     try:
-        return json.loads(raw[raw.index("["):raw.rindex("]") + 1])
-    except (ValueError, json.JSONDecodeError) as e:
+        return llm_json.first_json(raw, "[")
+    except ValueError as e:
         raise ValueError(f"Could not extract JSON array: {e}\nRaw: {raw[:200]}")
 
 

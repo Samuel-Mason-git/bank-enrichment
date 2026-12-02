@@ -26,6 +26,7 @@ placements straight through as they always did, and are the release valve if it
 ever needs to stop holding things back.
 """
 import json
+import llm_json
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -143,7 +144,7 @@ If you reject, suggest the better placement: an existing one from the taxonomy i
 
 
 def parse_verdict(raw: str) -> dict:
-    return json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+    return llm_json.first_json(raw, "{")
 
 
 def is_objection(verdict: dict, category: str, subcategory: str) -> bool:

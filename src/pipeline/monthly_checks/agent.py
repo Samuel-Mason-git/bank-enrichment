@@ -5,6 +5,8 @@ get through, and a tool that's asked for something it doesn't do gets an error b
 import json
 import logging
 
+import llm_json
+
 import llm_calls
 from monthly_checks.report import FAIL, WARN, Report
 
@@ -24,8 +26,8 @@ def tool(name: str, description: str, properties: dict | None = None, required=(
 def parse_findings(raw: str) -> list[dict]:
     """The agent's findings: a JSON array of {severity, title, detail}. Anything malformed is dropped, not guessed at."""
     try:
-        items = json.loads(raw[raw.index("["):raw.rindex("]") + 1])
-    except (ValueError, json.JSONDecodeError) as e:
+        items = llm_json.first_json(raw, "[")
+    except ValueError as e:
         raise ValueError(f"the agent's answer had no JSON array: {e}") from e
     findings = []
     for item in items if isinstance(items, list) else []:
