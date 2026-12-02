@@ -41,6 +41,7 @@
 │   │   ├── activity.py        # Warnings and errors into the database, for the Activity page
 │   │   ├── judge_backlog.py   # Manual: a second look at older history
 │   │   └── database_functions.py  # The connection, shared helpers and settings. The rest lives in the modules below.
+│   │   └── db_connection.py       # Notices a dropped connection before it is used
 │   │   └── payment_store.py   # Changing a payment: its category, context, skip and delete, and the queue
 │   │   └── transaction_reads.py  # Reading payments and the taxonomy, and the headline counts
 │   │   └── subcategory_profiles.py  # What each subcategory looks like, and creating categories
