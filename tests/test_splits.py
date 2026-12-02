@@ -6,15 +6,22 @@ from splits import Line, SplitError
 
 
 @pytest.mark.parametrize("text,pence", [("20", 2000), ("20.5", 2050), ("20.50", 2050), ("£20", 2000),
-                                        ("  12.00 ", 1200), ("£ 7.25", 725), ("0.01", 1), ("20.000", 2000)])
+                                        ("  12.00 ", 1200), ("£ 7.25", 725), ("0.01", 1), ("20.000", 2000), ("20.", 2000)])
 def test_amounts_people_type_are_read(text, pence):
     assert splits.parse_amount(text) == pence
 
 
-@pytest.mark.parametrize("text", ["", "   ", "abc", "£", "0", "-5", "1,000", "12.345", "20 quid"])
+@pytest.mark.parametrize("text", ["", "   ", "abc", "£", "0", "-5", "1,000", "12.345", "20 quid",
+                                  "inf", "Infinity", "-inf", "NaN", "1e3", "1_000", "0x10"])
 def test_amounts_that_are_not_amounts_are_refused(text):
     with pytest.raises(SplitError):
         splits.parse_amount(text)
+
+
+def test_a_non_finite_amount_gets_the_same_message_as_any_other_non_amount():
+    # regression: "inf" used to escape as a decimal error the dashboard didn't catch
+    with pytest.raises(SplitError, match="isn't an amount"):
+        splits.parse_amount("inf")
 
 
 def test_lines_that_add_up_are_a_valid_split():

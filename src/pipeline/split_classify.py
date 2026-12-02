@@ -5,6 +5,7 @@ the classifier can't place stays unclassified, rather than being guessed.
 Each part is shaped like a transaction (its words as the user's note, the split's merchant and the part's amount),
 so the classifier's own prompts and checks are used unchanged.
 """
+import json
 import logging
 
 import splits
@@ -80,8 +81,12 @@ def classify_parts(client, lines: list[Line], merchant: str | None, total_pence:
 
 def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, client,
                      saved_event_id: int) -> list[Line] | None:
-    """Sort a saved split's parts into categories and save the result as the split's next version. Used by the
-    Telegram bot and the dashboard alike, so a split is sorted the same way wherever it was entered.
+    """Sort a saved split's parts into categories. Used by the Telegram bot and the dashboard alike, so a split is
+    sorted the same way wherever it was entered.
+
+    The categories are filled in on the row the save created, so one split is one row in split_events. The
+    user's own changes still add rows; only this machine step updates in place. `source` is accepted for the
+    callers' benefit; the row keeps the source it was saved with.
 
     `saved_event_id` is the event id of the split that was saved. If the payment has been split again since (a
     newer save), this writes nothing and returns None: the newer split is the one the user wants, and the
@@ -98,5 +103,7 @@ def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, c
         if splits.latest_event_id(con, transaction_id) != saved_event_id:
             log.info(f"Split of {transaction_id} changed while its parts were sorted; the sort is not saved")
             return None
-        splits.save_context_split(con, transaction_id, placed, source)
+        splits.validate(con, transaction_id, placed)
+        con.execute("UPDATE split_events SET lines = %s WHERE event_id = %s",
+                    [json.dumps([line.as_json() for line in placed]), saved_event_id])
     return placed

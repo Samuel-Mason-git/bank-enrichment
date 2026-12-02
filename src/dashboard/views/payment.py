@@ -4,6 +4,8 @@ reviews), and the raw payload. Answer, skip or delete it from here too.
 
 The open payment is in the address (?id=tx_...), so a page can be bookmarked
 or linked to."""
+import logging
+
 import split_store
 import pandas as pd
 import streamlit as st
@@ -16,6 +18,8 @@ from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
 import refund_store
+
+log = logging.getLogger(__name__)
 
 
 @st.cache_data(ttl=30, show_spinner="Loading payments...")
@@ -75,12 +79,19 @@ def _split_editor(t: dict) -> None:
             st.error(str(e))
         else:
             con = dbf.get_con()
+            context = "Split: " + ", ".join(p.context for p in parts)
             try:
-                event_id = splits.save_context_split(con, t["id"], parts, "dashboard")
+                # The split and its context are one save: if either fails, neither is kept, so a retry can't
+                # leave a duplicate split behind.
+                event_id = splits.save_context_split(
+                    con, t["id"], parts, "dashboard",
+                    record=lambda c: record_context(c, t["id"], context, source="dashboard"))
             except ValueError as e:
                 st.error(f"Couldn't save the split: {e}")
+            except Exception:
+                log.exception("Failed to save a split of %s", t["id"])
+                st.error("Something went wrong saving the split. Nothing was saved, so you can try again.")
             else:
-                record_context(con, t["id"], "Split: " + ", ".join(p.context for p in parts), source="dashboard")
                 with st.spinner("Sorting the parts into categories..."):
                     note = _sort_parts(con, t["id"], parts, event_id)
                 st.session_state["split_saved"] = t["id"]
@@ -104,8 +115,9 @@ def _sort_parts(con, transaction_id: str, parts: list, saved_event_id: int) -> s
         from split_classify import sort_saved_split
         placed = sort_saved_split(con, transaction_id, parts, "dashboard", anthropic.Anthropic(api_key=key),
                                   saved_event_id)
-    except Exception as e:
-        return f"Saved, but sorting the parts failed ({e}). They're unclassified for now."
+    except Exception:
+        log.exception("Failed to sort the parts of %s", transaction_id)
+        return "Saved, but sorting the parts failed. They're unclassified for now; check the log for why."
     if placed is None:
         return "The split was changed again while its parts were being sorted, so this sort wasn't kept."
     return None

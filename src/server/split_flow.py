@@ -90,15 +90,17 @@ def _save(chat_id: int, transaction_id: str, draft) -> None:
     held up by the classifier."""
     from splits import save_context_split
     con = get_con()
+    context = "Split: " + ", ".join(p.context for p in draft.parts)
     try:
-        event_id = save_context_split(con, transaction_id, draft.parts, "telegram")
-        record_context(con, transaction_id, "Split: " + ", ".join(p.context for p in draft.parts), source="telegram")
+        # One save: the split and its context go in together, or not at all, so a retry can't duplicate it.
+        event_id = save_context_split(con, transaction_id, draft.parts, "telegram",
+                                      record=lambda c: record_context(c, transaction_id, context, source="telegram"))
     except ValueError as e:
         _send(chat_id, f"Couldn't save the split: {e}")
         return
     except Exception as e:
         log.error(f"Failed to save a split of {transaction_id}: {e}", exc_info=True)
-        _send(chat_id, "Something went wrong saving the split. Try again.")
+        _send(chat_id, "Something went wrong saving the split. Nothing was saved, so you can try again.")
         return
     _end(chat_id)
     _send(chat_id, "✅ Saved. Sorting each part into a category…")
