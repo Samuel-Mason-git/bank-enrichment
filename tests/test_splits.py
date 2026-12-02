@@ -79,3 +79,13 @@ def test_a_split_that_adds_up_and_belongs_is_accepted(db):
     _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
     insert_transaction(db, "mixed2", amount=-50.0, description="x", created_at="2026-08-10 12:00:00")
     splits.validate(db, "mixed2", [Line(food, groceries, 4000), Line(food, coffee, 1000)])
+
+
+def test_a_skipped_payment_cannot_be_split_so_its_context_cannot_unskip_it(db):
+    from tests.local_helpers import insert_transaction
+    insert_transaction(db, "declined", amount=-8.70, skipped=True)
+    with pytest.raises(ValueError, match="skipped"):
+        splits.save(db, "declined", [{"parent_id": None, "subcategory_id": None, "pence": 500, "context": "a"},
+                                     {"parent_id": None, "subcategory_id": None, "pence": 370, "context": "b"}],
+                    "dashboard")
+    assert db.execute("SELECT count(*) FROM split_events WHERE txn_id = 'declined'").fetchone()[0] == 0

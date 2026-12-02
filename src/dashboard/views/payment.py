@@ -17,7 +17,6 @@ from payment_store import get_payment, get_payment_history, get_queue_transactio
 from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
-import refund_store
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +43,10 @@ def _split_editor(t: dict) -> None:
     """Split this payment into parts. Each part is described in a few words and given an amount, the same as the
     Telegram bot: the words are saved as the payment's context, then sorted into categories by the classifier."""
     st.markdown("**Split this payment**")
+    if t.get("skipped"):
+        # A skipped payment (a declined card, a hold, or set aside) isn't counted, and a split would un-skip it.
+        st.info("This payment is skipped, so it isn't counted and can't be split. Unskip it to split it.")
+        return
     if st.session_state.pop("split_saved", None) == t["id"]:
         st.success("Split saved. Each part has been sorted into a category where the classifier could place it.")
     if note := st.session_state.pop("split_note", None):
@@ -59,6 +62,19 @@ def _split_editor(t: dict) -> None:
             "Category": names.get((l.get("parent_id"), l.get("subcategory_id")), "Unclassified"),
             "Amount": f"£{l['pence'] / 100:,.2f}",
         } for l in current]), hide_index=True, width="stretch")
+        unplaced = sum(1 for l in current if l.get("subcategory_id") is None)
+        if unplaced:
+            st.warning(f"{unplaced} part(s) aren't in a category yet. Reword them below and save to sort them again.")
+        if len(current) > 4:
+            st.caption(f"This split has {len(current)} parts; the form below shows the first four.")
+        # Start the form from the saved split, so changing one part doesn't mean retyping all of them. Done once per
+        # payment: after that the form keeps whatever was typed.
+        if st.session_state.get("split_prefilled") != t["id"]:
+            st.session_state["split_prefilled"] = t["id"]
+            for i in range(4):
+                part = current[i] if i < len(current) else {}
+                st.session_state[f"split_words_{i}"] = part.get("context") or ""
+                st.session_state[f"split_amt_{i}"] = f"{part['pence'] / 100:.2f}" if part else ""
     with st.form(f"split_form_{t['id']}"):
         rows = []
         for i in range(4):
@@ -95,11 +111,13 @@ def _split_editor(t: dict) -> None:
                 with st.spinner("Sorting the parts into categories..."):
                     note = _sort_parts(con, t["id"], parts, event_id)
                 st.session_state["split_saved"] = t["id"]
+                st.session_state["split_prefilled"] = None   # reload the form from what was saved
                 if note:
                     st.session_state["split_note"] = note
                 st.rerun()
     if clear:
         split_store.set_split(t["id"], [], source="dashboard")
+        st.session_state["split_prefilled"] = None
         st.rerun()
 
 
@@ -121,46 +139,6 @@ def _sort_parts(con, transaction_id: str, parts: list, saved_event_id: int) -> s
     if placed is None:
         return "The split was changed again while its parts were being sorted, so this sort wasn't kept."
     return None
-
-
-def _refund_section(t: dict) -> None:
-    """Refunds: a refund links to the payment it returns, and that nets the payment's spend. For money in, the
-    likely payment is suggested to link to; for money out, the refunds already linked are listed."""
-    con = dbf.get_con()
-    tid = t["id"]
-    st.markdown("**Refunds**")
-    if t["amount"] > 0:
-        link = refund_store.link_of(con, tid)
-        if link:
-            st.success(f"This is a refund of {_fmt(link['amount_pence'] / 100)} from "
-                       f"“{link['description'] or 'an earlier payment'}”"
-                       + (f" ({link['created_at']:%d %b %Y})" if link["created_at"] else "") + ".")
-            if st.button("Unlink this refund", key=f"refund_unlink_{tid}"):
-                refund_store.unlink(con, tid)
-                st.rerun()
-            return
-        suggestion = refund_store.suggest(con, tid)
-        if not suggestion:
-            st.caption("Not linked to a payment. Refunds are matched to a payment from the same merchant "
-                       f"within {refund_store.REFUND_WINDOW_DAYS} days.")
-            return
-        st.info(f"This may be a refund of {_fmt(suggestion['amount_pence'] / 100)} from "
-                f"“{suggestion['description'] or 'an earlier payment'}” ({suggestion['created_at']:%d %b %Y}).")
-        if st.button("Link to that payment", key=f"refund_link_{tid}", type="primary"):
-            try:
-                refund_store.link(con, tid, suggestion["original_txn_id"])
-            except ValueError as e:
-                st.error(str(e))
-            else:
-                st.rerun()
-        return
-    refunds = refund_store.refunds_of(con, tid)
-    if not refunds:
-        st.caption("No refunds linked to this payment.")
-        return
-    for r in refunds:
-        st.write(f"Refunded {_fmt(r['amount_pence'] / 100)} on {r['created_at']:%d %b %Y} "
-                 f"({r['description'] or 'refund'}).")
 
 
 payments = load_payments()
@@ -185,7 +163,6 @@ else:
     st.caption(f"{t['created_at']:%A %d %B %Y, %H:%M} · {STATUS_LABELS[t['status']]} · {t['id']}")
 
     _split_editor(t)
-    _refund_section(t)
 
     left, right = st.columns(2)
     with left:
