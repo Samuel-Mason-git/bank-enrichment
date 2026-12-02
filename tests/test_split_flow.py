@@ -77,6 +77,18 @@ def test_start_asks_for_the_words_of_the_first_part_with_no_category_list(flow):
 
 def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch):
     bot = flow["bot"]
+    # The save starts the sort on a background thread. Record it rather than let it race this test; the test runs
+    # the sort itself, below.
+    started = []
+
+    class _Deferred:
+        def __init__(self, target=None, args=(), daemon=None):
+            self.target, self.args = target, args
+
+        def start(self):
+            started.append(self)
+
+    monkeypatch.setattr(split_flow.threading, "Thread", _Deferred)
     split_flow.callback(7, "split:tesco")
     split_flow.text(7, "toiletries")
     split_flow.callback(7, "splitamt:tesco:2000")
@@ -100,12 +112,12 @@ def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch)
     import split_classify
     monkeypatch.setattr(app_config, "anthropic_key", lambda: "fake-key")
     monkeypatch.setattr(split_classify, "classify_parts", lambda client, parts, merchant, total: sorted_parts)
-    split_flow._classify_later(7, "tesco", lines, 7)
+    assert len(started) == 1
+    started[0].target(*started[0].args)
 
     sorted_msg = bot.sent[-1][1]
     assert sorted_msg.startswith("Sorted:")
     assert "Shopping › Toiletries" in sorted_msg and "Eating out › Coffee" in sorted_msg
-    # the sort fills in the categories on the row the save made; it doesn't save the split again
     # the typed split, then the sorted one as a new row; the newest is the one that counts
     assert len(flow["saved"]) == 2 and flow["saved"][-1][1] == sorted_parts
 
