@@ -146,3 +146,39 @@ def test_clearing_the_split_puts_the_payment_back(db, monkeypatch):
     at = _page()
     at.button(key="split_clear").click().run()
     assert split_store.get_split("tesco") == []
+
+
+def test_a_skipped_payment_shows_why_it_cannot_be_split_and_no_form(db, monkeypatch):
+    _tesco(db)
+    _no_key(monkeypatch)
+    from payment_store import set_context
+    set_context("tesco", "Declined (CARD_REQUIRES_ACTIVATION)", skipped=True)
+    at = _page()
+    assert not at.exception
+    assert any("is skipped" in i.value for i in at.info)
+    assert not any(b.key == "split_save" for b in at.button)
+
+
+def test_an_existing_split_fills_the_form_so_one_part_can_be_changed(db, monkeypatch):
+    _tesco(db)
+    _no_key(monkeypatch)
+    split_store.set_split("tesco", [
+        {"parent_id": None, "subcategory_id": None, "pence": 2000, "context": "toiletries"},
+        {"parent_id": None, "subcategory_id": None, "pence": 3000, "context": "groceries"},
+    ], source="dashboard")
+    at = _page()
+    assert at.text_input(key="split_words_0").value == "toiletries"
+    assert at.text_input(key="split_amt_0").value == "20.00"
+    assert at.text_input(key="split_words_1").value == "groceries"
+    assert at.text_input(key="split_amt_1").value == "30.00"
+
+
+def test_unplaced_parts_are_counted_on_the_page(db, monkeypatch):
+    _tesco(db)
+    _no_key(monkeypatch)
+    split_store.set_split("tesco", [
+        {"parent_id": None, "subcategory_id": None, "pence": 2000, "context": "mystery"},
+        {"parent_id": None, "subcategory_id": None, "pence": 3000, "context": "other"},
+    ], source="dashboard")
+    at = _page()
+    assert any("2 part(s) aren't in a category yet" in w.value for w in at.warning)
