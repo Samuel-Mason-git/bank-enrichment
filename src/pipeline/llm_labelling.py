@@ -1,4 +1,5 @@
 import json
+import llm_json
 import app_config
 import logging
 import sys
@@ -382,12 +383,10 @@ Instructions:
 # ── LLM calls ─────────────────────────────────────────────────────────────────
 
 def _extract_json(raw: str) -> list:
-    """Extract a JSON array from a response that may contain surrounding text."""
+    """Extract a JSON array from a response that may contain surrounding text, and text after it (llm_json)."""
     try:
-        start = raw.index("[")
-        end = raw.rindex("]") + 1
-        return json.loads(raw[start:end])
-    except (ValueError, json.JSONDecodeError) as e:
+        return llm_json.first_json(raw, "[")
+    except ValueError as e:
         raise ValueError(f"Could not extract JSON array from response: {e}\nRaw: {raw[:200]}")
 
 
@@ -787,6 +786,11 @@ def run():
             if t["id"] in review.unavailable:
                 continue
             if tag == "P1+2":
+                if not (s_name or "").strip():
+                    # The reply named no subcategory: leave it unclassified for the next run, rather than
+                    # failing the whole pass on a blank name.
+                    log.warning(f"  {t['id']}: the reply gave no subcategory name; left unclassified")
+                    continue
                 upsert_subcategory(s_name, parent_id_map[p_name])
             update_classification(t["id"], p_name, s_name, None,
                                   job("match_existing" if tag == "P0" else "classify_parents")["model"])
