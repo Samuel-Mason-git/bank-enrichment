@@ -44,7 +44,7 @@ class SplitError(ValueError):
 
 # A plain amount: digits, optionally a minus sign and up to any number of decimals (checked below). Nothing else
 # Decimal would take, such as "inf", "NaN" or "1e3", gets through.
-_AMOUNT = re.compile(r"-?[0-9]+(\.[0-9]*)?")
+_AMOUNT = re.compile(r"-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 
 
 def parse_amount(text: str) -> int:

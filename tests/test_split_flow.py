@@ -106,7 +106,8 @@ def test_a_full_split_is_saved_with_its_words_and_then_sorted(flow, monkeypatch)
     assert sorted_msg.startswith("Sorted:")
     assert "Shopping › Toiletries" in sorted_msg and "Eating out › Coffee" in sorted_msg
     # the sort fills in the categories on the row the save made; it doesn't save the split again
-    assert len(flow["saved"]) == 1
+    # the typed split, then the sorted one as a new row; the newest is the one that counts
+    assert len(flow["saved"]) == 2 and flow["saved"][-1][1] == sorted_parts
 
 
 def test_a_part_the_sort_cannot_place_says_so(flow, monkeypatch):

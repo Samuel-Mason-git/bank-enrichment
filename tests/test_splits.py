@@ -89,3 +89,14 @@ def test_a_skipped_payment_cannot_be_split_so_its_context_cannot_unskip_it(db):
                                      {"parent_id": None, "subcategory_id": None, "pence": 370, "context": "b"}],
                     "dashboard")
     assert db.execute("SELECT count(*) FROM split_events WHERE txn_id = 'declined'").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("text, pence", [(".5", 50), ("20.", 2000), ("20", 2000), ("£12.50", 1250), ("0.01", 1)])
+def test_plain_amounts_are_accepted(text, pence):
+    assert splits.parse_amount(text) == pence
+
+
+@pytest.mark.parametrize("text", ["inf", "NaN", "1e3", "Infinity", "-", "twenty", "1,000"])
+def test_anything_that_is_not_a_plain_amount_is_refused(text):
+    with pytest.raises(SplitError):
+        splits.parse_amount(text)

@@ -5,7 +5,6 @@ the classifier can't place stays unclassified, rather than being guessed.
 Each part is shaped like a transaction (its words as the user's note, the split's merchant and the part's amount),
 so the classifier's own prompts and checks are used unchanged.
 """
-import json
 import logging
 
 import splits
@@ -84,9 +83,8 @@ def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, c
     """Sort a saved split's parts into categories. Used by the Telegram bot and the dashboard alike, so a split is
     sorted the same way wherever it was entered.
 
-    The categories are filled in on the row the save created, so one split is one row in split_events. The
-    user's own changes still add rows; only this machine step updates in place. `source` is accepted for the
-    callers' benefit; the row keeps the source it was saved with.
+    The sorted parts are saved as a new split_events row after the one the user saved. The newest row is the split
+    the page and the figures use, and both rows stay in the history.
 
     `saved_event_id` is the event id of the split that was saved. If the payment has been split again since (a
     newer save), this writes nothing and returns None: the newer split is the one the user wants, and the
@@ -103,7 +101,7 @@ def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, c
         if splits.latest_event_id(con, transaction_id) != saved_event_id:
             log.info(f"Split of {transaction_id} changed while its parts were sorted; the sort is not saved")
             return None
-        splits.validate(con, transaction_id, placed)
-        con.execute("UPDATE split_events SET lines = %s WHERE event_id = %s",
-                    [json.dumps([line.as_json() for line in placed]), saved_event_id])
+        # A new row, not an edit: split_events is append-only, and the bronze export takes only new rows, so an
+        # edited row would leave bronze holding the uncategorised version. The newest row is the split.
+        splits.save_context_split(con, transaction_id, placed, source)
     return placed

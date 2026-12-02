@@ -53,8 +53,9 @@ def test_a_sort_is_not_saved_over_a_split_saved_while_it_ran(db, monkeypatch):
     assert all(l["subcategory_id"] is None for l in latest)
 
 
-def test_a_sort_fills_in_the_saved_row_instead_of_adding_one(db, monkeypatch):
-    # regression: every sort used to add a second split_events row, so one split showed up twice
+def test_a_sort_adds_a_row_and_keeps_the_typed_one(db, monkeypatch):
+    # split_events is append-only: the typed split stays, and the sorted one is the newest row. The bronze export
+    # takes only new rows, so an edited row would never reach it.
     _tesco(db)
     parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
     parts = [Line(None, None, 2000, "groceries"), Line(None, None, 3000, "more groceries")]
@@ -67,8 +68,9 @@ def test_a_sort_fills_in_the_saved_row_instead_of_adding_one(db, monkeypatch):
     split_classify.sort_saved_split(db, "tesco", parts, "dashboard", object(), saved)
 
     rows = db.execute("SELECT COUNT(*) FROM split_events WHERE txn_id = 'tesco'").fetchone()[0]
-    assert rows == 1
-    assert splits.latest_event_id(db, "tesco") == saved
+    assert rows == 2
+    typed = db.execute("SELECT lines FROM split_events WHERE event_id = %s", [saved]).fetchone()[0]
+    assert typed[0]["subcategory_id"] is None
     assert _latest(db)[0]["subcategory_id"] == groceries
 
 
