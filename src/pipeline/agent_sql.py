@@ -6,6 +6,8 @@ import json
 import os
 import psycopg
 
+from db_connection import has_dropped
+
 
 LONDON = ZoneInfo("Europe/London")
 SQL_TIMEOUT_MS = 5_000
@@ -31,7 +33,7 @@ def _connect() -> psycopg.Connection:
 def agent_con() -> psycopg.Connection:
     """The agent's connection, made again if it has dropped."""
     global _con
-    if _con is None or _con.closed or _con.broken:
+    if _con is None or has_dropped(_con):
         _con = _connect()
     return _con
 def _q(sql: str, params: list | None = None) -> list[dict]:
