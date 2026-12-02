@@ -8,8 +8,9 @@ lines: one line would just be a relabel, which the normal label already does.
 Telegram and the dashboard both use these checks, so a split is judged the same way whichever
 one it's entered in.
 """
+import re
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 MIN_LINES = 2
 MAX_CONTEXT = 80   # characters: a part's words are a short note, not a sentence
@@ -41,6 +42,11 @@ class SplitError(ValueError):
     """A split that doesn't add up or isn't complete. The message is for the user."""
 
 
+# A plain amount: digits, optionally a minus sign and up to any number of decimals (checked below). Nothing else
+# Decimal would take, such as "inf", "NaN" or "1e3", gets through.
+_AMOUNT = re.compile(r"-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+
+
 def parse_amount(text: str) -> int:
     """A typed amount in pounds, as pence. Accepts "20", "20.5", "20.50", "£20", " 20.00 ".
     Rejects anything else, including zero, negatives, more than two decimal places and commas.
@@ -50,10 +56,9 @@ def parse_amount(text: str) -> int:
         cleaned = cleaned[1:].strip()
     if not cleaned:
         raise SplitError("Type an amount, e.g. 20 or 12.50.")
-    try:
-        value = Decimal(cleaned)
-    except InvalidOperation:
+    if not _AMOUNT.fullmatch(cleaned):
         raise SplitError(f"'{text.strip()}' isn't an amount. Type a number, e.g. 20 or 12.50.")
+    value = Decimal(cleaned)   # finite: the pattern above lets nothing else through
     if value != value.quantize(Decimal("0.01")):
         raise SplitError("Use at most two decimal places, e.g. 12.50.")
     if value <= 0:
@@ -175,7 +180,15 @@ def latest_event_id(con, transaction_id: str) -> int | None:
     return int(row[0]) if row else None
 
 
-def save_context_split(con, transaction_id: str, lines: list[Line], source: str) -> int:
+def save_context_split(con, transaction_id: str, lines: list[Line], source: str, record=None) -> int:
     """Save a split whose parts are described in words (their categories come later, from the classifier).
-    Returns the new split's event id."""
-    return save(con, transaction_id, [line.as_json() for line in lines], source)
+    Returns the new split's event id.
+
+    `record`, if given, is called with the connection inside the same transaction, after the split is written,
+    to record anything that goes with it (the payment's context). If it raises, the split is rolled back too, so
+    a failed save never leaves a split behind for a retry to duplicate."""
+    with con.transaction():
+        event_id = save(con, transaction_id, [line.as_json() for line in lines], source)
+        if record is not None:
+            record(con)
+    return event_id

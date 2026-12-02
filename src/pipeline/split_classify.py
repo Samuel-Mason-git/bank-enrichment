@@ -80,8 +80,11 @@ def classify_parts(client, lines: list[Line], merchant: str | None, total_pence:
 
 def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, client,
                      saved_event_id: int) -> list[Line] | None:
-    """Sort a saved split's parts into categories and save the result as the split's next version. Used by the
-    Telegram bot and the dashboard alike, so a split is sorted the same way wherever it was entered.
+    """Sort a saved split's parts into categories. Used by the Telegram bot and the dashboard alike, so a split is
+    sorted the same way wherever it was entered.
+
+    The sorted parts are saved as a new split_events row after the one the user saved. The newest row is the split
+    the page and the figures use, and both rows stay in the history.
 
     `saved_event_id` is the event id of the split that was saved. If the payment has been split again since (a
     newer save), this writes nothing and returns None: the newer split is the one the user wants, and the
@@ -98,5 +101,7 @@ def sort_saved_split(con, transaction_id: str, parts: list[Line], source: str, c
         if splits.latest_event_id(con, transaction_id) != saved_event_id:
             log.info(f"Split of {transaction_id} changed while its parts were sorted; the sort is not saved")
             return None
+        # A new row, not an edit: split_events is append-only, and the bronze export takes only new rows, so an
+        # edited row would leave bronze holding the uncategorised version. The newest row is the split.
         splits.save_context_split(con, transaction_id, placed, source)
     return placed
