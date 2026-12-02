@@ -6,6 +6,12 @@ import streamlit as st
 from database_functions import get_con
 
 
+def cached_read(fn, ttl: int = 60):
+    """A database read, cached for a minute. The pages rerun on every click, and what they read changes far more
+    slowly than that, so the rerun shouldn't ask the database again. Arguments must be hashable (dates, numbers, strings)."""
+    return st.cache_data(ttl=ttl, show_spinner=False)(fn)
+
+
 def _query(sql: str, params: list = []) -> list[dict]:
     """Run a query and return a list of dicts. get_con() each time, so a
     dropped connection is made again rather than failing every query."""

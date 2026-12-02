@@ -14,7 +14,14 @@ import streamlit as st
 
 from activity_queries import first_recorded_run_day, get_activity_by_day, get_day_events, get_llm_spend, get_log_events, get_runs, get_settings_changes
 from payment_actions import LABEL_SOURCES, describe_event
-from ui import _card_rows
+from ui import _card_rows, cached_read
+first_recorded_run_day = cached_read(first_recorded_run_day)
+get_activity_by_day = cached_read(get_activity_by_day)
+get_day_events = cached_read(get_day_events)
+get_llm_spend = cached_read(get_llm_spend)
+get_log_events = cached_read(get_log_events)
+get_runs = cached_read(get_runs)
+get_settings_changes = cached_read(get_settings_changes)
 
 # The worker's hours (worker.py's FIRST_RUN and LAST_RUN): a run on the hour,
 # London time, both included.
