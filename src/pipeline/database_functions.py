@@ -20,6 +20,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 import app_config  # noqa: F401  (loads config/.env)
+from db_connection import has_dropped
 
 log = logging.getLogger(__name__)
 
@@ -95,7 +96,7 @@ def get_con() -> psycopg.Connection:
         return _provider()
     if _con is None:
         raise RuntimeError("Database not initialised — call init_db() first")
-    if _con.closed or _con.broken:
+    if has_dropped(_con):
         log.warning("Database connection lost -- reconnecting")
         _con = _connect(_read_only)
     return _con
