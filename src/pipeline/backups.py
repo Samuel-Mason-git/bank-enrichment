@@ -32,7 +32,7 @@ BACKUP_TABLES = [
     "judge_reviews", "subscriptions", "summaries",
     "budgets", "budget_alerts", "subscription_alerts", "unusual_payment_alerts",
     "app_settings", "settings_changes", "prompt_versions",
-    "runs", "log_events", "llm_calls", "split_events",
+    "runs", "log_events", "llm_calls", "split_events", "check_reports",
 ]
 
 

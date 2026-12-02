@@ -997,3 +997,30 @@ def test_rules_tab_fills_from_a_payment(db):
     assert at.selectbox(key="rule_f1").value == "merchant_name"
     assert at.text_input(key="rule_v1").value == "Tesco"
     assert at.text_input(key="rule_ctx").value == "weekly shop"
+
+
+def test_last_month_is_the_whole_of_the_previous_calendar_month(db):
+    """"Last month" sets the dates to the whole of the calendar month before today, whatever today is: the
+    payments either side of it stay outside the range."""
+    from datetime import timedelta
+    database_functions._seed_taxonomy()
+    today = date.today()
+    last_end = today.replace(day=1) - timedelta(days=1)
+    last_start = last_end.replace(day=1)
+    days = [last_start - timedelta(days=5), last_start + timedelta(days=10), last_end + timedelta(days=2)]
+    write_to_db([
+        {"id": f"tx_lm_{i}", "payload": {"data": {
+            "amount": -10 - i, "currency": "GBP", "description": "Shop", "category": "groceries",
+            "merchant": {"name": "Shop"}, "counterparty": {"name": ""}, "is_load": False,
+            "created": f"{day}T10:00:00", "settled": f"{day}T10:00:00",
+        }}, "user_context": "shop", "skipped": False,
+         "received_at": f"{day}T10:00:00", "enriched_at": f"{day}T10:00:01"}
+        for i, day in enumerate(day.isoformat() for day in days)
+    ])
+    at = _app("transactions")
+    at.sidebar.radio(key="date_preset").set_value("Last month").run()
+
+    assert not at.exception
+    assert at.sidebar.date_input(key="date_from").value == last_start
+    assert at.sidebar.date_input(key="date_to").value == last_end
+    assert _txn_count(at) == "1 transactions"

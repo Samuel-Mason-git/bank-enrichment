@@ -19,7 +19,15 @@ from llm_calls import (
     prices_for,
 )
 from payment_actions import JOB_LABELS, LABEL_SOURCES
-from ui import _card_rows
+from ui import _card_rows, cached_read
+card_outcomes = cached_read(card_outcomes)
+classifier_corrections = cached_read(classifier_corrections)
+get_call = cached_read(get_call)
+get_calls = cached_read(get_calls)
+judge_catches = cached_read(judge_catches)
+judge_outcomes = cached_read(judge_outcomes)
+label_sources = cached_read(label_sources)
+prices_for = cached_read(prices_for)
 
 AI_COLOR = "rgba(155, 89, 182, 0.14)"
 

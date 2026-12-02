@@ -10,6 +10,7 @@ import streamlit as st
 
 import database_functions as dbf
 import splits
+from server_db import record_context
 from payment_store import get_payment, get_payment_history, get_queue_transactions
 from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
@@ -35,45 +36,97 @@ def _forget() -> None:
 
 
 def _split_editor(t: dict) -> None:
-    """Split this payment across categories: up to four parts, one of which can take the rest."""
-    st.markdown("**Split across categories**")
+    """Split this payment into parts. Each part is described in a few words and given an amount, the same as the
+    Telegram bot: the words are saved as the payment's context, then sorted into categories by the classifier."""
+    st.markdown("**Split this payment**")
+    if t.get("skipped"):
+        # A skipped payment (a declined card, a hold, or set aside) isn't counted, and a split would un-skip it.
+        st.info("This payment is skipped, so it isn't counted and can't be split. Unskip it to split it.")
+        return
     if st.session_state.pop("split_saved", None) == t["id"]:
-        st.success("Split saved. The category pages count it by its parts.")
-    st.caption("For a payment that covers more than one category, e.g. a supermarket trip with toiletries and "
-               "coffee. Leave one amount blank and that part takes whatever is left.")
-    options = get_subcategory_options()
-    lookup = {o["label"]: (o["parent_id"], o["subcategory_id"]) for o in options}
+        st.success("Split saved. Each part has been sorted into a category where the classifier could place it.")
+    if note := st.session_state.pop("split_note", None):
+        st.warning(note)
+    st.caption("For a payment that covers more than one thing, e.g. a supermarket trip with toiletries and coffee. "
+               "Describe each part in a few words and give its amount. Leave one amount blank and that part takes "
+               "whatever is left. Each part is sorted into a category after you save.")
     current = get_split(t["id"])
     if current:
-        names = {(o["parent_id"], o["subcategory_id"]): o["label"] for o in options}
+        names = {(o["parent_id"], o["subcategory_id"]): o["label"] for o in get_subcategory_options()}
         st.dataframe(pd.DataFrame([{
-            "Category": names.get((l.get("parent_id"), l.get("subcategory_id")), "—"),
+            "Part": l.get("context") or "—",
+            "Category": names.get((l.get("parent_id"), l.get("subcategory_id")), "Unclassified"),
             "Amount": f"£{l['pence'] / 100:,.2f}",
         } for l in current]), hide_index=True, width="stretch")
+        unplaced = sum(1 for l in current if l.get("subcategory_id") is None)
+        if unplaced:
+            st.warning(f"{unplaced} part(s) aren't in a category yet. Reword them below and save to sort them again.")
+        if len(current) > 4:
+            st.caption(f"This split has {len(current)} parts; the form below shows the first four.")
+        # Start the form from the saved split, so changing one part doesn't mean retyping all of them. Done once per
+        # payment: after that the form keeps whatever was typed.
+        if st.session_state.get("split_prefilled") != t["id"]:
+            st.session_state["split_prefilled"] = t["id"]
+            for i in range(4):
+                part = current[i] if i < len(current) else {}
+                st.session_state[f"split_words_{i}"] = part.get("context") or ""
+                st.session_state[f"split_amt_{i}"] = f"{part['pence'] / 100:.2f}" if part else ""
     with st.form(f"split_form_{t['id']}"):
         rows = []
         for i in range(4):
-            label_col, amount_col = st.columns([3, 2])
-            with label_col:
-                label = st.selectbox(f"Part {i + 1}", [""] + list(lookup), key=f"split_cat_{i}")
+            words_col, amount_col = st.columns([3, 2])
+            with words_col:
+                words = st.text_input(f"Part {i + 1}", key=f"split_words_{i}", placeholder="e.g. toiletries")
             with amount_col:
                 amount = st.text_input(f"Amount {i + 1}", key=f"split_amt_{i}", placeholder="£")
-            rows.append((label, amount))
+            rows.append((words, amount))
         save_col, clear_col = st.columns(2)
         save = save_col.form_submit_button("Save split", type="primary", key="split_save")
         clear = clear_col.form_submit_button("Clear split", disabled=not current, key="split_clear")
     total = round(abs(float(t["amount"])) * 100)
     if save:
         try:
-            chosen = splits.lines_from_rows(rows, total, lookup)
-            split_store.set_split(t["id"], [line.as_json() for line in chosen], source="dashboard")
-            st.session_state["split_saved"] = t["id"]
-            st.rerun()
+            parts = splits.lines_from_words(rows, total)
         except ValueError as e:
             st.error(str(e))
+        else:
+            con = dbf.get_con()
+            try:
+                event_id = splits.save_context_split(con, t["id"], parts, "dashboard")
+            except ValueError as e:
+                st.error(f"Couldn't save the split: {e}")
+            else:
+                record_context(con, t["id"], "Split: " + ", ".join(p.context for p in parts), source="dashboard")
+                with st.spinner("Sorting the parts into categories..."):
+                    note = _sort_parts(con, t["id"], parts, event_id)
+                st.session_state["split_saved"] = t["id"]
+                st.session_state["split_prefilled"] = None   # reload the form from what was saved
+                if note:
+                    st.session_state["split_note"] = note
+                st.rerun()
     if clear:
         split_store.set_split(t["id"], [], source="dashboard")
+        st.session_state["split_prefilled"] = None
         st.rerun()
+
+
+def _sort_parts(con, transaction_id: str, parts: list, saved_event_id: int) -> str | None:
+    """Run the classifier over a saved split's parts. Returns a note for the page if the parts stay unclassified
+    (no Anthropic key, the sort failed, or the split was changed meanwhile). The split itself is already saved."""
+    import app_config
+    key = app_config.anthropic_key()
+    if not key:
+        return "No Anthropic key is set, so the parts are unclassified. Add one in Settings to sort them."
+    try:
+        import anthropic
+        from split_classify import sort_saved_split
+        placed = sort_saved_split(con, transaction_id, parts, "dashboard", anthropic.Anthropic(api_key=key),
+                                  saved_event_id)
+    except Exception as e:
+        return f"Saved, but sorting the parts failed ({e}). They're unclassified for now."
+    if placed is None:
+        return "The split was changed again while its parts were being sorted, so this sort wasn't kept."
+    return None
 
 
 payments = load_payments()

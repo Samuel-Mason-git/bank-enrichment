@@ -10,10 +10,18 @@ This runs once a month over whole subcategories rather than batches, asks for
 coherent clusters, and enforces hard numeric guardrails on whatever comes back.
 It only ever proposes: nothing is created or moved until the user approves the
 Telegram card.
+
+Beyond the size guardrails, a proposal must also keep the figures honest. Money
+in can't be filed as spend, money out can't be filed as income, and money going
+back is filed under Refunds, not a category of its own. Each card says what
+else approving would change: the role change in the figures, and the rules that
+file payments under the subcategory being left. Structural problems that no
+single review can see (an income category holding money out, say) are logged.
 """
 import json
 import app_config
 import logging
+import re
 import time
 from datetime import date
 
@@ -21,11 +29,13 @@ import anthropic
 
 import llm_calls
 from database_functions import get_con, init_db, insert_with_next_id, now
+from rule_suggestions import _text_matches
 
 
 CLAUDE_SECRET = app_config.anthropic_key()
 MODEL = "claude-sonnet-4-6"
 MAX_TOKENS = 2048
+MAX_TOOL_ROUNDS = 6   # how many times the reviewer may ask for a tool before it must answer
 
 # ── Guardrails ────────────────────────────────────────────────────────────────
 # Deliberately strict. A proposal costs the user a decision and, if approved,
@@ -38,6 +48,13 @@ MIN_CLUSTER_SIZE = 6          # a cluster smaller than this is a one-off
 MIN_CLUSTER_SHARE = 0.25      # must be a real slice of its parent
 MAX_CLUSTER_SHARE = 0.90      # taking nearly all of it is a rename, not a split
 MAX_PROPOSALS_PER_RUN = 2     # at most two decisions to make per month
+
+# Money going back is a refund, and belongs under Refunds (excluded). A category for it (under Income, say) would
+# count money back as income, or hide what a payment really cost.
+REFUND_SHAPED = re.compile(r"refund|reimburs|repay|money back|pay ?back", re.IGNORECASE)
+# The rule conditions this review can check against a payment's own text. Anything else is listed for a person.
+TEXT_FIELDS = {"merchant_name", "counterparty_name", "description"}
+TEXT_MATCHES = {"exact", "contains", "regex"}
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +74,9 @@ def filter_proposals(
     source_parent: str = "",
     source_sub: str = "",
     blocked_names: set[str] | None = None,
+    roles: dict | None = None,
+    money_in: bool = False,
+    blocked_moves: set | None = None,
 ) -> list[dict]:
     """Apply the guardrails to whatever the model proposed.
 
@@ -99,6 +119,21 @@ def filter_proposals(
                 log.info(f"Rejected move to '{name}': that is where they already are")
                 continue
 
+        if REFUND_SHAPED.search(name) or REFUND_SHAPED.search(rationale):
+            log.info(f"Rejected '{name}': money going back is a refund; file it under Refunds")
+            continue
+        if blocked_moves and (source_parent, source_sub, target_parent, name) in blocked_moves:
+            log.info(f"Rejected '{name}': a past decision already settled this move, or reverses it")
+            continue
+        if roles is not None:
+            role = target_role(roles, target_parent, name if action == "move" else None)
+            if money_in and role == "spend":
+                log.info(f"Rejected '{name}': money in would be filed as spend")
+                continue
+            if not money_in and role == "income":
+                log.info(f"Rejected '{name}': money out would be filed as income")
+                continue
+
         if len(ids) < MIN_CLUSTER_SIZE:
             log.info(f"Rejected proposal '{name}': {len(ids)} transactions < {MIN_CLUSTER_SIZE}")
             continue
@@ -116,6 +151,86 @@ def filter_proposals(
     # Biggest, most clear-cut clusters first, so the cap keeps the best ones.
     kept.sort(key=lambda p: p["evidence_count"], reverse=True)
     return kept[:MAX_PROPOSALS_PER_RUN]
+
+
+def blocked_moves_from(decisions: list[dict]) -> set[tuple[str, str, str, str]]:
+    """The moves a new proposal may not make, given past decisions. A denied move is never offered again. An applied
+    move is settled, so neither repeating it nor reversing it is offered. Each decision is a dict with status,
+    source_parent, source_sub, target_parent and target_sub."""
+    blocked = set()
+    for d in decisions:
+        move = (d["source_parent"], d["source_sub"], d["target_parent"], d["target_sub"])
+        if d["status"] == "denied":
+            blocked.add(move)
+        elif d["status"] == "applied":
+            blocked.add(move)
+            blocked.add((move[2], move[3], move[0], move[1]))
+    return blocked
+
+
+def target_role(roles: dict, parent: str, sub: str | None) -> str:
+    """The role a subcategory has in the figures, or (with sub None) what a new one under this parent would have."""
+    return roles.get((parent, sub)) or roles.get((parent, None)) or "spend"
+
+
+def group_is_money_in(rows: list[dict]) -> bool:
+    """Whether most of a group is money coming in. A group is judged by its direction, since money in and money
+    out belong to different roles."""
+    money_in = sum(1 for r in rows if float(r["amount"]) > 0)
+    return money_in * 2 > len(rows)
+
+
+def rule_coverage(rules: list[dict], rows: list[dict], evidence_ids: set[str]) -> dict[str, list[dict]]:
+    """What happens to each rule that files payments under the subcategory being left, if the group moves.
+
+    repoint: it catches only payments in the group, so it moves with them.
+    split: it catches payments both inside and outside the group, so it's left alone for a person to decide.
+    unverifiable: a condition this review can't evaluate (an amount, a second condition, another field).
+    A rule that catches nothing in the group doesn't change, and isn't listed."""
+    out: dict[str, list[dict]] = {"repoint": [], "split": [], "unverifiable": []}
+    for rule in rules:
+        if rule.get("match_field_2") or rule["match_field"] not in TEXT_FIELDS or rule["match_type"] not in TEXT_MATCHES:
+            out["unverifiable"].append(rule)
+            continue
+        caught = {r["id"] for r in rows
+                  if _text_matches(r.get(rule["match_field"]) or "", rule["match_type"], rule["match_value"])}
+        if not caught & evidence_ids:
+            continue
+        out["repoint" if caught <= evidence_ids else "split"].append(rule)
+    return out
+
+
+def role_change_note(source_role: str, dest_role: str, pounds: float) -> str:
+    if source_role == dest_role:
+        return ""
+    return f"In your figures this moves £{pounds:,.2f} from {source_role} to {dest_role}."
+
+
+def annotate(proposal: dict, rows: list[dict], roles: dict, rules: list[dict]) -> dict:
+    """The proposal, with its rationale saying what approving changes beyond the transactions listed: the role
+    change in the figures, and the rules that would be moved with them or need a person to look."""
+    evidence = set(proposal["evidence_ids"])
+    coverage = rule_coverage(rules, rows, evidence)
+    dest_sub = proposal["target_sub"] if proposal["action"] == "move" else None
+    pounds = sum(abs(float(r["amount"])) for r in rows if r["id"] in evidence)
+    notes = []
+    note = role_change_note(target_role(roles, proposal["parent_name"], proposal["source_sub"]),
+                            target_role(roles, proposal["target_parent"], dest_sub), pounds)
+    if note:
+        notes.append(note)
+    if coverage["repoint"]:
+        notes.append(f"Also moves the rule(s) {_names(coverage['repoint'])} to it.")
+    if coverage["split"]:
+        notes.append(f"Rule(s) {_names(coverage['split'])} catch payments both inside and outside this group, "
+                     "so they stay where they are: check them on the Rules page.")
+    if coverage["unverifiable"]:
+        notes.append(f"Rule(s) {_names(coverage['unverifiable'])} can't be checked here: "
+                     "check them on the Rules page.")
+    return {**proposal, "rationale": " ".join([proposal["rationale"], *notes])}
+
+
+def _names(rules: list[dict]) -> str:
+    return ", ".join(f"'{r['name']}'" for r in rules)
 
 
 def _identity(row: dict) -> tuple[str, str] | None:
@@ -232,13 +347,14 @@ def reviewable_subcategories() -> list[dict]:
 
 def transactions_in(parent: str, subcategory: str) -> list[dict]:
     rows = get_con().execute(
-        """SELECT id, amount, merchant_name, counterparty_name, user_context
+        """SELECT id, amount, merchant_name, counterparty_name, user_context, description
            FROM transactions
            WHERE llm_category = %s AND llm_subcategory = %s
            ORDER BY created_at""",
         [parent, subcategory],
     ).fetchall()
-    return [{"id": r[0], "amount": r[1], "merchant": r[2] or r[3], "context": r[4]} for r in rows]
+    return [{"id": r[0], "amount": r[1], "merchant": r[2] or r[3], "context": r[4],
+             "merchant_name": r[2], "counterparty_name": r[3], "description": r[5]} for r in rows]
 
 
 def full_taxonomy() -> dict[str, list[str]]:
@@ -254,6 +370,152 @@ def full_taxonomy() -> dict[str, list[str]]:
     for parent, sub in rows:
         taxonomy.setdefault(parent, []).append(sub)
     return taxonomy
+
+
+def full_roles(con=None) -> dict[tuple[str, str | None], str]:
+    """Each live category's role in the figures: {(parent, subcategory): role}, and {(parent, None): role} for the
+    parent itself. Same precedence as transaction_roles: the subcategory's own, else its parent's, else the
+    built-in default, else spend. `con` lets a read-only connection be used (the monthly checks do)."""
+    con = con or get_con()
+    roles: dict[tuple[str, str | None], str] = {}
+    for parent, role in con.execute(
+        """SELECT p.name, COALESCE(pr.role, default_role_for_parent(p.name), 'spend')
+           FROM parent_categories p
+           LEFT JOIN category_roles pr ON pr.parent_id = p.id AND pr.subcategory_id IS NULL
+           WHERE p.archived_at IS NULL"""
+    ).fetchall():
+        roles[(parent, None)] = role
+    for parent, sub, role in con.execute(
+        """SELECT p.name, s.name, COALESCE(sr.role, pr.role, default_role_for_parent(p.name), 'spend')
+           FROM subcategories s
+           JOIN parent_categories p ON p.id = s.parent_id
+           LEFT JOIN category_roles sr ON sr.subcategory_id = s.id
+           LEFT JOIN category_roles pr ON pr.parent_id = p.id AND pr.subcategory_id IS NULL
+           WHERE s.archived_at IS NULL AND p.archived_at IS NULL"""
+    ).fetchall():
+        roles[(parent, sub)] = role
+    return roles
+
+
+def rules_on(parent: str, subcategory: str, con=None) -> list[dict]:
+    """The enabled rules that file payments under this subcategory. They keep doing so after a change unless
+    they're moved with it."""
+    rows = (con or get_con()).execute(
+        """SELECT r.id, r.name, r.match_field, r.match_type, r.match_value, r.match_field_2
+           FROM rules r
+           JOIN subcategories s ON s.id = r.subcategory_id
+           JOIN parent_categories p ON p.id = s.parent_id
+           WHERE p.name = %s AND s.name = %s AND r.enabled
+           ORDER BY r.id""",
+        [parent, subcategory],
+    ).fetchall()
+    keys = ("id", "name", "match_field", "match_type", "match_value", "match_field_2")
+    return [dict(zip(keys, r)) for r in rows]
+
+
+def structural_findings(roles: dict | None = None, con=None) -> list[str]:
+    """Problems in the taxonomy's shape that a single review can't see: a category's role against what actually
+    passes through it, and rules pointing at archived categories. Reports only; nothing is changed."""
+    con = con or get_con()
+    roles = roles if roles is not None else full_roles(con)
+    findings = []
+    counts = con.execute(
+        """SELECT llm_category, llm_subcategory, COUNT(*), COUNT(*) FILTER (WHERE amount > 0)
+           FROM transactions
+           WHERE llm_category IS NOT NULL AND llm_subcategory IS NOT NULL
+           GROUP BY 1, 2 ORDER BY 1, 2"""
+    ).fetchall()
+    for parent, sub, n, n_in in counts:
+        role = target_role(roles, parent, sub)
+        if role == "income" and n - n_in > 0:
+            findings.append(f"{parent} › {sub} is income, but {n - n_in} payment(s) out are filed there.")
+        if role == "income" and REFUND_SHAPED.search(sub):
+            findings.append(f"{parent} › {sub} is income, but its name says money back, so it counts refunds as "
+                            "income. Move them to Refunds, or make it excluded.")
+        if role == "spend" and n >= MIN_SUBCATEGORY_SIZE and n_in * 2 > n:
+            findings.append(f"{parent} › {sub} is spend, but most of its {n} payments are money in: they may be "
+                            "refunds or transfers.")
+    for (name,) in con.execute(
+        """SELECT r.name FROM rules r
+           LEFT JOIN subcategories s ON s.id = r.subcategory_id
+           LEFT JOIN parent_categories p ON p.id = s.parent_id
+           WHERE r.subcategory_id IS NOT NULL AND r.enabled
+             AND (s.archived_at IS NOT NULL OR p.archived_at IS NOT NULL)
+           ORDER BY r.id"""
+    ).fetchall():
+        findings.append(f"Rule '{name}' points at an archived category, so it's ignored.")
+    return findings
+
+
+def decision_rows(subcategory: str | None = None, con=None) -> list[dict]:
+    """Past decisions on the taxonomy review's proposals (applied or denied), optionally only those touching one
+    subcategory. Newest first."""
+    sql = """SELECT status, parent_name, source_sub, COALESCE(target_parent, parent_name), proposed_sub,
+                    proposed_at, rationale
+             FROM taxonomy_proposals WHERE status IN ('applied', 'denied')"""
+    params: list = []
+    if subcategory is not None:
+        sql += " AND (source_sub = %s OR proposed_sub = %s)"
+        params = [subcategory, subcategory]
+    rows = (con or get_con()).execute(sql + " ORDER BY proposed_at DESC", params).fetchall()
+    keys = ("status", "source_parent", "source_sub", "target_parent", "target_sub", "proposed_at", "rationale")
+    return [dict(zip(keys, r)) for r in rows]
+
+
+TOOLS = [
+    {"name": "rule_impact",
+     "description": "The rules that file payments under the subcategory under review, and what would happen to each "
+                    "if the given transactions moved out: repoint (it catches only them, so it would move with them), "
+                    "split (it also catches payments that would stay), or unverifiable (a condition not checkable here).",
+     "input_schema": {"type": "object", "properties": {
+         "evidence_ids": {"type": "array", "items": {"type": "string"},
+                          "description": "The transaction ids you would move."}},
+         "required": ["evidence_ids"]}},
+    {"name": "decision_history",
+     "description": "Past decisions on this subcategory: proposals approved (and applied) or denied. Read these "
+                    "before proposing anything, so you don't reverse or repeat one.",
+     "input_schema": {"type": "object", "properties": {}}},
+    {"name": "role_impact",
+     "description": "What moving the given transactions to a target category does to the figures: the role each "
+                    "side has, and the pounds that would change category.",
+     "input_schema": {"type": "object", "properties": {
+         "evidence_ids": {"type": "array", "items": {"type": "string"}},
+         "target_parent": {"type": "string"},
+         "target_sub": {"type": "string", "description": "Omit for a new category."}},
+         "required": ["evidence_ids", "target_parent"]}},
+]
+
+TOOL_NOTE = """
+
+You have three tools that read the rules, past decisions and the figures. Use them before you answer: call
+rule_impact with the transactions you'd propose to move, decision_history for this subcategory, and role_impact for
+any move or new category. Don't propose anything that repeats or reverses a past decision. Then answer with the JSON array."""
+
+
+def run_tool(name: str, args: dict, ctx: dict) -> dict:
+    """Answer one tool call from the reviewer. Read-only; a bad call returns an error for the reviewer to read,
+    rather than failing the review."""
+    rows = ctx["rows"]
+    evidence = set(args.get("evidence_ids") or [])
+    try:
+        if name == "rule_impact":
+            coverage = rule_coverage(rules_on(ctx["parent"], ctx["subcategory"], ctx.get("con")), rows, evidence)
+            return {k: [{"name": r["name"], "match": f"{r['match_field']} {r['match_type']} {r['match_value']}"}
+                        for r in v] for k, v in coverage.items()}
+        if name == "decision_history":
+            return {"decisions": [{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in d.items()}
+                                  for d in decision_rows(ctx["subcategory"], ctx.get("con"))]}
+        if name == "role_impact":
+            target = args["target_parent"]
+            dest_sub = args.get("target_sub") or None
+            roles = ctx["roles"]
+            pounds = sum(abs(float(r["amount"])) for r in rows if r["id"] in evidence)
+            return {"from_role": target_role(roles, ctx["parent"], ctx["subcategory"]),
+                    "to_role": target_role(roles, target, dest_sub),
+                    "pounds_moved": round(pounds, 2)}
+        return {"error": f"no tool called {name!r}"}
+    except (KeyError, TypeError, ValueError) as e:
+        return {"error": f"could not answer: {e}"}
 
 
 def already_reviewed(key: str) -> bool:
@@ -282,15 +544,29 @@ def _extract_json(raw: str) -> list:
 
 def review_subcategory(client, parent: str, subcategory: str, rows: list[dict],
                        taxonomy: dict[str, list[str]],
-                       blocked_names: set[str] | None = None) -> list[dict]:
+                       blocked_names: set[str] | None = None,
+                       roles: dict | None = None,
+                       blocked_moves: set | None = None) -> list[dict]:
     prompt = build_prompt(parent, subcategory, rows, taxonomy)
     log.debug(f"Taxonomy review prompt for {parent}/{subcategory}:\n{prompt}")
+    ctx = {"parent": parent, "subcategory": subcategory, "rows": rows, "roles": roles or {}}
     try:
-        response = llm_calls.create(
-            client, job="taxonomy_review", prompt_fn=build_prompt, txn_ids=[r["id"] for r in rows],
-            model=MODEL, max_tokens=MAX_TOKENS,
-            messages=[{"role": "user", "content": prompt}],
-        )
+        messages = [{"role": "user", "content": prompt + TOOL_NOTE}]
+        for _ in range(MAX_TOOL_ROUNDS):
+            response = llm_calls.create(
+                client, job="taxonomy_review", prompt_fn=build_prompt, txn_ids=[r["id"] for r in rows],
+                model=MODEL, max_tokens=MAX_TOKENS, tools=TOOLS, messages=messages,
+            )
+            if getattr(response, "stop_reason", None) != "tool_use":
+                break
+            messages.append({"role": "assistant", "content": response.content})
+            messages.append({"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": block.id,
+                 "content": json.dumps(run_tool(block.name, block.input, ctx), default=str)}
+                for block in response.content if getattr(block, "type", None) == "tool_use"
+            ]})
+        else:
+            raise ValueError(f"the reviewer asked for tools {MAX_TOOL_ROUNDS} times and never answered")
         raw = llm_calls.response_text(response)
         log.debug(f"Taxonomy review response for {subcategory}:\n{raw}")
         try:
@@ -310,7 +586,8 @@ def review_subcategory(client, parent: str, subcategory: str, rows: list[dict],
     filtered = filter_proposals(
         proposals, source_size=len(rows), valid_ids={r["id"] for r in rows},
         taxonomy=taxonomy, source_parent=parent, source_sub=subcategory,
-        blocked_names=blocked_names,
+        blocked_names=blocked_names, roles=roles, money_in=group_is_money_in(rows),
+        blocked_moves=blocked_moves,
     )
     for p in filtered:
         p["parent_name"] = parent
@@ -389,8 +666,20 @@ def apply_approved(proposal: dict) -> int:
             WHERE id IN ({placeholders}) AND llm_category = %s AND llm_subcategory = %s""",
         [*ids, proposal["parent_name"], proposal["source_sub"]],
     ).fetchall()]
+    # Rules that catch only this group move with it. Worked out before the moves, while the source still holds them.
+    repoint = rule_coverage(rules_on(proposal["parent_name"], proposal["source_sub"]),
+                            transactions_in(proposal["parent_name"], proposal["source_sub"]),
+                            set(still_there))["repoint"]
     for txn_id in still_there:
         update_classification(txn_id, target_parent, target_sub, None, "taxonomy-proposal")
+    if repoint:
+        target_id = con.execute(
+            """SELECT s.id FROM subcategories s JOIN parent_categories p ON p.id = s.parent_id
+               WHERE p.name = %s AND s.name = %s AND s.archived_at IS NULL""",
+            [target_parent, target_sub],
+        ).fetchone()[0]
+        con.execute("UPDATE rules SET subcategory_id = %s WHERE id = ANY(%s)",
+                    [target_id, [r["id"] for r in repoint]])
     count = con.execute(
         "SELECT COUNT(*) FROM transactions WHERE llm_category = %s AND llm_subcategory = %s",
         [target_parent, target_sub],
@@ -436,6 +725,8 @@ def run(today: date | None = None) -> list[dict]:
     log.info(f"--- Taxonomy review started ({key}) ---")
     client = anthropic.Anthropic(api_key=CLAUDE_SECRET)
     taxonomy = full_taxonomy()
+    roles = full_roles()
+    blocked_moves = blocked_moves_from(decision_rows())
     # Names already proposed (approved OR denied) are off the table, so a
     # rejected idea never comes back a month later. Folded into the taxonomy so
     # a "create" collides with them exactly as it would an existing category.
@@ -456,7 +747,10 @@ def run(today: date | None = None) -> list[dict]:
             continue
         t0 = time.time()
         proposals = review_subcategory(client, sub["parent"], sub["subcategory"],
-                                       rows, taxonomy, blocked_names=denied)
+                                       rows, taxonomy, blocked_names=denied, roles=roles,
+                                       blocked_moves=blocked_moves)
+        rules = rules_on(sub["parent"], sub["subcategory"])
+        proposals = [annotate(p, rows, roles, rules) for p in proposals]
         log.info(
             f"  [{i}/{len(candidates)}] {sub['subcategory']} ({len(rows)} transactions, "
             f"{time.time() - t0:.1f}s) — "
@@ -470,6 +764,9 @@ def run(today: date | None = None) -> list[dict]:
             ][:4]
             found.append(p)
             denied.add(p["target_sub"].lower())
+
+    for finding in structural_findings(roles):
+        log.warning(f"Taxonomy: {finding}")
 
     if not found:
         log.info(

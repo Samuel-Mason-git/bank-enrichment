@@ -55,43 +55,6 @@ def test_left_over_is_the_difference_either_way():
     assert splits.left_over(-5000, [Line(1, None, 6000)]) == -1000
 
 
-LOOKUP = {"Food & Drink › Groceries": (1, 10), "Food & Drink › Coffee Shops": (1, 11),
-          "Personal Care & Consumables › Toiletries": (2, 20)}
-
-
-def test_a_form_with_one_blank_amount_gives_that_part_the_rest():
-    lines = splits.lines_from_rows([("Personal Care & Consumables › Toiletries", "20"),
-                                    ("Food & Drink › Coffee Shops", "10"),
-                                    ("Food & Drink › Groceries", "")], -5000, LOOKUP)
-    assert [(l.parent_id, l.subcategory_id, l.pence) for l in lines] == [(2, 20, 2000), (1, 11, 1000), (1, 10, 2000)]
-
-
-def test_blank_rows_are_ignored():
-    lines = splits.lines_from_rows([("Food & Drink › Groceries", "30"), ("", ""),
-                                    ("Food & Drink › Coffee Shops", "20")], -5000, LOOKUP)
-    assert len(lines) == 2
-
-
-def test_two_blank_amounts_are_refused():
-    with pytest.raises(SplitError, match="Only one part can take the rest"):
-        splits.lines_from_rows([("Food & Drink › Groceries", ""), ("Food & Drink › Coffee Shops", "")], -5000, LOOKUP)
-
-
-def test_a_rest_that_is_nothing_is_refused():
-    with pytest.raises(SplitError, match="Nothing is left"):
-        splits.lines_from_rows([("Food & Drink › Groceries", "50"), ("Food & Drink › Coffee Shops", "")], -5000, LOOKUP)
-
-
-def test_a_category_that_isnt_known_is_refused():
-    with pytest.raises(SplitError, match="isn't a category"):
-        splits.lines_from_rows([("Made up › Thing", "10"), ("Food & Drink › Groceries", "")], -5000, LOOKUP)
-
-
-def test_no_categories_is_refused():
-    with pytest.raises(SplitError, match="Pick a category"):
-        splits.lines_from_rows([("", "10")], -5000, LOOKUP)
-
-
 def test_a_line_whose_subcategory_is_in_another_category_is_refused(db):
     from tests.local_helpers import ensure_category, insert_transaction
     from splits import Line
@@ -109,3 +72,13 @@ def test_a_split_that_adds_up_and_belongs_is_accepted(db):
     _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
     insert_transaction(db, "mixed2", amount=-50.0, description="x", created_at="2026-08-10 12:00:00")
     splits.validate(db, "mixed2", [Line(food, groceries, 4000), Line(food, coffee, 1000)])
+
+
+def test_a_skipped_payment_cannot_be_split_so_its_context_cannot_unskip_it(db):
+    from tests.local_helpers import insert_transaction
+    insert_transaction(db, "declined", amount=-8.70, skipped=True)
+    with pytest.raises(ValueError, match="skipped"):
+        splits.save(db, "declined", [{"parent_id": None, "subcategory_id": None, "pence": 500, "context": "a"},
+                                     {"parent_id": None, "subcategory_id": None, "pence": 370, "context": "b"}],
+                    "dashboard")
+    assert db.execute("SELECT count(*) FROM split_events WHERE txn_id = 'declined'").fetchone()[0] == 0

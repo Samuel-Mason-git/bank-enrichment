@@ -13,6 +13,7 @@ from decimal import Decimal
 
 TABLES = {
     "transactions_raw", "transaction_updates", "context_events", "label_events", "split_events",
+    "check_reports",
     "parent_categories", "subcategories", "category_roles",
     "rules", "rule_suggestions", "taxonomy_proposals", "category_proposals",
     "judge_reviews", "subscriptions", "summaries", "runs", "log_events", "llm_calls", "settings_changes",

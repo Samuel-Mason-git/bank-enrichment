@@ -13,6 +13,8 @@ import os
 
 import psycopg
 
+from db_connection import has_dropped
+
 log = logging.getLogger(__name__)
 
 _con: psycopg.Connection | None = None
@@ -38,7 +40,7 @@ def get_con() -> psycopg.Connection:
     global _con
     if _con is None:
         raise RuntimeError("Database not initialised — call init_db() first")
-    if _con.closed or _con.broken:
+    if has_dropped(_con):
         log.warning("Database connection lost -- reconnecting")
         _con = _connect()
     return _con
