@@ -39,6 +39,10 @@ def _split_editor(t: dict) -> None:
     """Split this payment into parts. Each part is described in a few words and given an amount, the same as the
     Telegram bot: the words are saved as the payment's context, then sorted into categories by the classifier."""
     st.markdown("**Split this payment**")
+    if t.get("skipped"):
+        # A skipped payment (a declined card, a hold, or set aside) isn't counted, and a split would un-skip it.
+        st.info("This payment is skipped, so it isn't counted and can't be split. Unskip it to split it.")
+        return
     if st.session_state.pop("split_saved", None) == t["id"]:
         st.success("Split saved. Each part has been sorted into a category where the classifier could place it.")
     if note := st.session_state.pop("split_note", None):
@@ -54,6 +58,19 @@ def _split_editor(t: dict) -> None:
             "Category": names.get((l.get("parent_id"), l.get("subcategory_id")), "Unclassified"),
             "Amount": f"£{l['pence'] / 100:,.2f}",
         } for l in current]), hide_index=True, width="stretch")
+        unplaced = sum(1 for l in current if l.get("subcategory_id") is None)
+        if unplaced:
+            st.warning(f"{unplaced} part(s) aren't in a category yet. Reword them below and save to sort them again.")
+        if len(current) > 4:
+            st.caption(f"This split has {len(current)} parts; the form below shows the first four.")
+        # Start the form from the saved split, so changing one part doesn't mean retyping all of them. Done once per
+        # payment: after that the form keeps whatever was typed.
+        if st.session_state.get("split_prefilled") != t["id"]:
+            st.session_state["split_prefilled"] = t["id"]
+            for i in range(4):
+                part = current[i] if i < len(current) else {}
+                st.session_state[f"split_words_{i}"] = part.get("context") or ""
+                st.session_state[f"split_amt_{i}"] = f"{part['pence'] / 100:.2f}" if part else ""
     with st.form(f"split_form_{t['id']}"):
         rows = []
         for i in range(4):
@@ -83,11 +100,13 @@ def _split_editor(t: dict) -> None:
                 with st.spinner("Sorting the parts into categories..."):
                     note = _sort_parts(con, t["id"], parts, event_id)
                 st.session_state["split_saved"] = t["id"]
+                st.session_state["split_prefilled"] = None   # reload the form from what was saved
                 if note:
                     st.session_state["split_note"] = note
                 st.rerun()
     if clear:
         split_store.set_split(t["id"], [], source="dashboard")
+        st.session_state["split_prefilled"] = None
         st.rerun()
 
 
