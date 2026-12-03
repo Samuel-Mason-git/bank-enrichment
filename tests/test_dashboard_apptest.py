@@ -1113,14 +1113,22 @@ def test_last_month_is_the_whole_of_the_previous_calendar_month(db):
     assert _txn_count(at) == "1 transactions"
 
 
-def test_overview_card_figures_scale_down_on_narrow_screens(db):
-    """The card figure is sized with clamp() so a long figure such as
-    "-£28,906.31" can shrink at mid-width screens instead of being cut off
-    with an ellipsis. The rendered markup must carry that size, and the
-    desktop cap stays at the old 1.6rem."""
+def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
+    """Overview card figures size to their own card (container units), so a
+    long figure such as "-£28,906.31" shrinks instead of being cut off. Other
+    pages keep the 1.6rem figure. Whether the width fits on screen is checked
+    by eye, not here (see docs/ui/suggestions/2026-12-03-card-width.md)."""
     _seed(db)
-    at = _app("overview")
-    assert not at.exception
-    figures = [md.value for md in at.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    overview = _app("overview")
+    assert not overview.exception
+    figures = [md.value for md in overview.markdown if "font-variant-numeric:tabular-nums" in md.value]
     assert figures, "expected Overview card figures in the page's markdown"
-    assert all("font-size:clamp(1.1rem,2.2vw,1.6rem)" in value for value in figures)
+    assert all("font-size:clamp(1rem,16cqw,1.6rem)" in value for value in figures)
+    assert all("container-type:inline-size" in value for value in figures)
+
+    transactions = _app("transactions")
+    assert not transactions.exception
+    other = [md.value for md in transactions.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    assert other, "expected card figures on the Transactions page"
+    assert all("font-size:1.6rem" in value for value in other)
+    assert not any("cqw" in value or "container-type" in value for value in other)
