@@ -76,13 +76,14 @@ def _accent(color: str) -> str:
 
 
 # The figure's size: 1.6rem everywhere, except where fit_width is set (the
-# Overview). There the size follows the card's own width (container units),
-# so it also respects the sidebar, which viewport units ignore. At a card of
-# about 150px (about 800px wide with the sidebar open) the figure is about
-# 18px, and a figure like "-£28,906.31" (about 5.6em) fits in the card's
-# roughly 114px of inner width. Estimate only; the owner checks it on screen.
+# Overview). There the size follows the card's own inner width (container
+# units, so the sidebar is respected). Inner width = card width minus 36px
+# (padding, borders). A figure like "-£28,906.31" is about 5.6em wide, so the
+# 0.8rem floor fits from a card about 108px wide, and 16cqw fits up to a card
+# about 196px wide, where the 1.6rem cap takes over. Narrower cards still
+# ellipsis. Estimate only; the owner checks it on screen.
 FIGURE_SIZE = "font-size:1.6rem;"
-FIT_WIDTH_FIGURE_SIZE = "font-size:clamp(1rem,16cqw,1.6rem);"
+FIT_WIDTH_FIGURE_SIZE = "font-size:clamp(0.8rem,16cqw,1.6rem);"
 
 
 def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False, fit_width=False):

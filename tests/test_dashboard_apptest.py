@@ -1123,7 +1123,7 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert not overview.exception
     figures = [md.value for md in overview.markdown if "font-variant-numeric:tabular-nums" in md.value]
     assert figures, "expected Overview card figures in the page's markdown"
-    assert all("font-size:clamp(1rem,16cqw,1.6rem)" in value for value in figures)
+    assert all("font-size:clamp(0.8rem,16cqw,1.6rem)" in value for value in figures)
     assert all("container-type:inline-size" in value for value in figures)
 
     transactions = _app("transactions")
