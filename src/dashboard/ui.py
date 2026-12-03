@@ -75,27 +75,41 @@ def _accent(color: str) -> str:
     return color.rsplit(",", 1)[0] + ", 0.85)"
 
 
-def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False):
+# The figure's size: 1.6rem everywhere, except where fit_width is set (the
+# Overview). There the size follows the card's own inner width (container
+# units, so the sidebar is respected). Inner width = card width minus 36px
+# (padding, borders). A figure like "-£28,906.31" is about 5.6em wide, so the
+# 0.8rem floor fits from a card about 108px wide, and 16cqw fits up to a card
+# about 196px wide, where the 1.6rem cap takes over. Narrower cards still
+# ellipsis. Estimate only; the owner checks it on screen.
+FIGURE_SIZE = "font-size:1.6rem;"
+FIT_WIDTH_FIGURE_SIZE = "font-size:clamp(0.8rem,16cqw,1.6rem);"
+
+
+def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False, fit_width=False):
     """A colored div standing in for a metric card -- st.metric can't take
     a background color, and st.dataframe can't do a real per-cell hover,
     so this is plain HTML: a visible ⓘ icon with its own native `title`
     tooltip (hover, no JS) rather than a silent hover-anywhere-on-the-card,
     plus a faint tint and a solid edge in the row's color. reserve_delta
     keeps room for a vs-prev pill even when there isn't one, so a row's
-    cards all come out the same height."""
+    cards all come out the same height. fit_width scales the figure down
+    with the card's width (Overview only); other pages keep 1.6rem."""
     icon = _info_icon(tooltip) if tooltip else ""
     delta_row = (
         f'<div style="margin-top:8px;height:20px;">{delta_html}</div>'
         if delta_html or reserve_delta else ""
     )
+    container = "container-type:inline-size;" if fit_width else ""
+    figure_size = FIT_WIDTH_FIGURE_SIZE if fit_width else FIGURE_SIZE
     return (
         f'<div style="background:{color};border:1px solid rgba(255,255,255,0.06);'
         f'border-left:3px solid {_accent(color)};border-radius:10px;'
-        f'padding:12px 16px;margin-bottom:12px;">'
+        f'padding:12px 16px;margin-bottom:12px;{container}">'
         f'<div style="font-size:0.7rem;letter-spacing:0.05em;text-transform:uppercase;'
         f'color:rgba(255,255,255,0.6);font-weight:600;white-space:nowrap;overflow:hidden;'
         f'text-overflow:ellipsis;">{html.escape(label)}{icon}</div>'
-        f'<div style="font-size:1.6rem;font-weight:700;margin-top:6px;line-height:1.2;'
+        f'<div style="{figure_size}font-weight:700;margin-top:6px;line-height:1.2;'
         f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
         f'font-variant-numeric:tabular-nums;">{html.escape(value)}</div>'
         f'{delta_row}</div>'
@@ -112,7 +126,7 @@ def _section(title: str, tooltip: str, subtitle: str) -> None:
     )
 
 
-def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False) -> None:
+def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False, fit_width=False) -> None:
     """Cards in rows of per_row, so a long row never squeezes its numbers
     onto two lines, and the same position lines up from row to row."""
     for start in range(0, len(cards), per_row):
@@ -120,7 +134,8 @@ def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False) -> Non
         for col, (label, value, color, tooltip, delta_html) in zip(cols, cards[start:start + per_row]):
             with col:
                 st.markdown(_card(label, value, color, tooltip=tooltip, delta_html=delta_html,
-                                  reserve_delta=reserve_delta), unsafe_allow_html=True)
+                                  reserve_delta=reserve_delta, fit_width=fit_width),
+                            unsafe_allow_html=True)
 
 
 row_colors = {
