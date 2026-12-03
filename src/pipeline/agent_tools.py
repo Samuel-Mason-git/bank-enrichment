@@ -84,7 +84,7 @@ def find_transactions(args: dict) -> dict:
             where.append(f"ABS(amount) {op} %s")
             params.append(float(args[key]))
     sort = {"newest": "created_at DESC", "oldest": "created_at ASC",
-            "largest": "ABS(amount) DESC"}.get(args.get("sort") or "newest")
+            "largest": "ABS(amount) DESC, created_at ASC, id"}.get(args.get("sort") or "newest")
     if sort is None:
         raise ToolError("sort must be newest, oldest or largest")
     limit = max(1, min(int(args.get("limit") or 25), MAX_TRANSACTIONS))
