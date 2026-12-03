@@ -6,6 +6,8 @@ import streamlit as st
 from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
 from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read
 from page_context import shared
+import app_settings
+import checks_settings as CS
 
 filtered, prev_filtered = shared('filtered_lines', 'prev_filtered_lines')
 
@@ -194,9 +196,15 @@ _prev_has_data = not prev_filtered.empty
 st.caption(f"{filtered['id'].nunique()} transactions · "
            f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
 
-_problems = _problem_line()
+_problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
 if _problems:
-    st.warning(_problems)
+    msg_col, x_col = st.columns([24, 1])
+    with msg_col:
+        st.warning(_problems)
+    with x_col:
+        if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
+            app_settings.save(CS.OVERVIEW_LINE_ON, False)
+            st.rerun()
 
 _section(
     "Standard",
