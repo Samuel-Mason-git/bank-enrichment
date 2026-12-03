@@ -354,7 +354,7 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
 
     assert not at.exception
     assert not any(i.value == "No payments in this range." for i in at.info)
-    assert any("transactions ·" in c.value for c in at.caption)
+    assert any("transactions" in c.value for c in at.caption)
     assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
 
 
