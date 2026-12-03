@@ -1,12 +1,18 @@
 # UI plan
 
-The ui-planner writes the Backlog from evidence: the pages, the app's own checks and runs, open issues, and the smoke test. The ui-designer builds the top item and moves it to Review with its PR number. The ui-reviewer checks the PR. The owner merges, and can reorder or drop anything in Backlog by editing this file.
+How the loop runs: the look and speed reviewers add Candidates. The planner reads the purpose, judges every candidate against it, and writes the ranked Backlog. The ui-designer builds the top item and moves it to Review with its PR number. The ui-reviewer checks the PR. The owner merges, and can reorder, drop or add to any section by editing this file.
 
-Each item has: where, what a person sees now, why it matters, the evidence, the change, the DONE test, and whether it needs the owner.
+## Purpose
+
+(the planner writes this on its first run, from the README)
+
+## Candidates
+
+(look and speed reviewers add here; the planner ranks them into Backlog)
 
 ## Backlog
 
-(empty: the planner fills this on its first run)
+(ranked by the planner, best first)
 
 ## In progress
 
