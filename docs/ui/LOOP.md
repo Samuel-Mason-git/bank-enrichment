@@ -7,6 +7,7 @@ Start it in Claude Code, in this repo, with:
 Without an interval, `/loop` paces itself. Cancel it any time.
 
 The owner's part, every time:
+- Read the suggestion file in each PR (docs/ui/suggestions/): the suggestion, its evidence, the tests run, and what could not be checked.
 - Look at each page the PR changes, on the dashboard, before merging.
 - Merge the PRs you're happy with. The loop never merges.
 - Read the Purpose in docs/ui/plan.md, and correct it if the planner has misread the app. Reorder, drop or add to any section; your edits win.
