@@ -211,35 +211,35 @@ if _problems:
             app_settings.save(CS.OVERVIEW_LINE_ON, False)
             st.rerun()
 
-if _range_empty:
-    st.stop()
+# An empty range keeps the charts, tables and Monthly breakdown below (they
+# show their own "none in range" messages); only the £0.00 cards are skipped.
+if not _range_empty:
+    _section(
+        "Standard",
+        "Every £ is counted by amount sign alone — money in is Income, "
+        "money out is Spend, regardless of category or role.",
+        "counted by amount sign",
+    )
+    _card_rows([
+        (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
+         _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
+        for label, std_val, std_d, is_pct in standard_metrics
+    ], reserve_delta=_prev_has_data)
 
-_section(
-    "Standard",
-    "Every £ is counted by amount sign alone — money in is Income, "
-    "money out is Spend, regardless of category or role.",
-    "counted by amount sign",
-)
-_card_rows([
-    (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
-     _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
-    for label, std_val, std_d, is_pct in standard_metrics
-], reserve_delta=_prev_has_data)
-
-_section(
-    "Actual",
-    "Each category has a role (set in the Settings page) that decides what "
-    "it counts as — e.g. refunds and transfers don't count as Income here.",
-    "counted by category role",
-)
-# Income/Spend/Net/Savings Rate first, so they sit under the same cards in
-# Standard; where the money went besides spending on the row below.
-_card_rows([
-    (label, _fmt(act_val, is_pct), row_colors[color_key],
-     _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
-     _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
-    for label, color_key, act_val, act_d, mask, is_pct in actual_rows
-], reserve_delta=_prev_has_data)
+    _section(
+        "Actual",
+        "Each category has a role (set in the Settings page) that decides what "
+        "it counts as — e.g. refunds and transfers don't count as Income here.",
+        "counted by category role",
+    )
+    # Income/Spend/Net/Savings Rate first, so they sit under the same cards in
+    # Standard; where the money went besides spending on the row below.
+    _card_rows([
+        (label, _fmt(act_val, is_pct), row_colors[color_key],
+         _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
+         _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
+        for label, color_key, act_val, act_d, mask, is_pct in actual_rows
+    ], reserve_delta=_prev_has_data)
 
 st.divider()
 

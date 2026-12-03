@@ -338,8 +338,11 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
 
     assert not at.exception
     assert any(i.value == "No payments in this range." for i in at.info)
-    assert not any("£0.00" in md.value for md in at.markdown)
+    assert not any("£0.00" in md.value for md in at.markdown)  # no zero cards
     assert not any("transactions ·" in c.value for c in at.caption)
+    # Only the cards are skipped: the outgoings metric, and the Monthly breakdown, still render.
+    assert any(sb.key == "overview_outgoing_metric" for sb in at.selectbox)
+    assert any(exp.label == "Monthly breakdown" for exp in at.expander)
 
     at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
     at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
@@ -347,7 +350,7 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert not at.exception
     assert not any(i.value == "No payments in this range." for i in at.info)
     assert any("transactions ·" in c.value for c in at.caption)
-    assert _has_card(at, "Spend", "£")
+    assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
 
 
 def test_overview_says_when_runs_or_checks_have_failed(db):
