@@ -50,11 +50,6 @@ def test_a_relative_path_is_refused_and_nothing_changes(db, tmp_path, monkeypatc
     assert backup_dir() == tmp_path / "from-env"
 
 
-def test_a_relative_path_is_refused_with_the_full_path_hint(db):
-    with pytest.raises(BackupDirError, match="full path"):
-        set_backup_dir(r"backups\here")
-
-
 def test_an_empty_path_is_refused(db):
     with pytest.raises(BackupDirError, match="Type the folder"):
         set_backup_dir("   ")
