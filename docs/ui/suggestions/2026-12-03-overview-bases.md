@@ -64,7 +64,9 @@ Before this change the subtitle was `font-size:0.8rem;color:rgba(255,255,255,0.5
 - `src/dashboard/views/overview.py`: the subtitles read "counted by amount sign" and "counted by category role"; a `st.caption` above the monthly table says the table is on the Actual basis.
 - `tests/test_dashboard_apptest.py`: new test `test_overview_shows_each_figures_basis_as_visible_text`, which checks the section headings and the monthly caption in the page's text.
 - `docs/ui/suggestions/2026-12-03-overview-bases.md`: this file.
-- `docs/ui/plan.md`: item 1 moved from Backlog to Done. The branch's copy was an older plan, so this commit brings it up to the current plan with only that move and one Done line changed.
+- `tests/test_backup_location.py`: restored to main's version, so this PR's diff no longer touches it. Its Windows-path test fails on this Windows machine only (see Tests).
+
+This PR does not change `docs/ui/plan.md`.
 
 No payments, splits, figures, schema, worker or dependencies were changed.
 
@@ -72,10 +74,8 @@ No payments, splits, figures, schema, worker or dependencies were changed.
 
 Run from `C:/Users/mason/Projects/worktrees/ui-overview-bases` with Postgres 18 in container `ui-pg18` on port 55432. Environment for each run: `TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55432/postgres REQUIRE_POSTGRES_TESTS=1`.
 
-- `poetry run pytest -q tests/test_dashboard_apptest.py`: 52 passed, 1 warning (79.48 s). Includes the new test.
-- `poetry run pytest -q` (full suite): 1 failed, 1536 passed, 2 skipped (233.54 s).
-  - Failed: `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, "DID NOT RAISE BackupDirError". The test passes a Windows path (`C:\Users\mason\Backups`) and expects the WSL `/mnt/c` hint. On this native Windows machine that path is absolute and writable, so `set_backup_dir` in `src/pipeline/backups.py` accepts it. This is not in this change's diff. It looks like the test assumes a WSL/Linux host. It was not edited; the owner should decide.
-- `poetry run pytest -q --cov=src --cov-fail-under=80`: 1 failed, 1536 passed, 2 skipped (384.52 s). Total coverage 86.18%, so the 80% gate is met. The one failure is the same backup test as above.
+- `poetry run pytest -q -p no:warnings --cov=src --cov-fail-under=80` (final full run): 1 failed, 1538 passed, 2 skipped (271.45 s). Total coverage 86.19%, so the 80% gate is met.
+  - Failed: `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, "DID NOT RAISE BackupDirError". The test passes a Windows path (`C:\Users\mason\Backups`) and expects the WSL `/mnt/c` hint. On this native Windows machine that path is absolute and writable, so `set_backup_dir` in `src/pipeline/backups.py` accepts it. This change does not touch that file: it is main's version, restored, and CI runs on Linux. The failure is pre-existing on Windows and is expected on this machine; I did not verify the Linux result here. It was not edited.
 
 ## Could not check
 

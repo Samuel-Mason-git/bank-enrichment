@@ -358,10 +358,17 @@ def test_overview_shows_each_figures_basis_as_visible_text(db):
 
     at = _app()
 
-    headings = [md.value for md in at.markdown]
-    assert any("Standard" in h and "counted by amount sign" in h for h in headings), headings
-    assert any("Actual" in h and "counted by category role" in h for h in headings), headings
-    assert any("Actual basis" in c.value and "category role" in c.value for c in at.caption), [c.value for c in at.caption]
+    # Each section heading is one markdown block: the title span, then the subtitle span.
+    standard = [md.value for md in at.markdown if ">Standard</span>" in md.value]
+    actual = [md.value for md in at.markdown if ">Actual</span>" in md.value]
+    assert len(standard) == 1, [md.value for md in at.markdown]
+    assert len(actual) == 1, [md.value for md in at.markdown]
+    assert ">counted by amount sign</span>" in standard[0], standard[0]
+    assert ">counted by category role</span>" in actual[0], actual[0]
+
+    captions = [c.value for c in at.caption]
+    assert ("Actual basis: Income and Spend count by category role, as the Actual cards do. "
+            "Net and Savings Rate follow from them.") in captions, captions
 
 
 def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
