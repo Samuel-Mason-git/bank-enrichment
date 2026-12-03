@@ -210,7 +210,7 @@ _section(
     "Standard",
     "Every £ is counted by amount sign alone — money in is Income, "
     "money out is Spend, regardless of category or role.",
-    "by amount sign",
+    "counted by amount sign",
 )
 _card_rows([
     (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
@@ -222,7 +222,7 @@ _section(
     "Actual",
     "Each category has a role (set in the Settings page) that decides what "
     "it counts as — e.g. refunds and transfers don't count as Income here.",
-    "by category role",
+    "counted by category role",
 )
 # Income/Spend/Net/Savings Rate first, so they sit under the same cards in
 # Standard; where the money went besides spending on the row below.
@@ -334,6 +334,8 @@ with st.expander("Monthly breakdown", expanded=False):
             "_spend": "Spend", "_invested": "Invested", "_saved": "Saved",
         })
         _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
+        st.caption("Actual basis: Income and Spend count by category role, as the Actual cards do. "
+                   "Net and Savings Rate follow from them.")
         st.dataframe(
             _monthly[["Month", "Income", "Spend", "Invested", "Saved",
                       "Net", "Savings Rate", "Saved Rate"]],
