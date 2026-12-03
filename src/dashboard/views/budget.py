@@ -10,6 +10,7 @@ from datetime import date
 
 import plotly.graph_objects as go
 import streamlit as st
+from database_functions import with_retry_on_drop
 
 import budgets as bg
 from ui import _card_rows, _fmt, settings_link
@@ -18,11 +19,13 @@ from ui import _card_rows, _fmt, settings_link
 # minute (and they're cleared when a budget is saved), rather than redoing them
 # on every click.
 @st.cache_data(ttl=60, show_spinner=False)
+@with_retry_on_drop
 def _standing(month: date) -> bg.MonthBudgets:
     return bg.month_budgets(month=month)
 
 
 @st.cache_data(ttl=60, show_spinner=False)
+@with_retry_on_drop
 def _history() -> list[dict]:
     return bg.history(6)
 

@@ -9,6 +9,7 @@ import logging
 import split_store
 import pandas as pd
 import streamlit as st
+from database_functions import with_retry_on_drop
 
 import database_functions as dbf
 import splits
@@ -22,6 +23,7 @@ log = logging.getLogger(__name__)
 
 
 @st.cache_data(ttl=30, show_spinner="Loading payments...")
+@with_retry_on_drop
 def load_payments() -> list[dict]:
     return get_queue_transactions()
 

@@ -4,6 +4,7 @@ project's Postgres database, schema `bank_enrichment`).
 Transactions are read through the `transactions` view, under the column names
 the old table had. Writes to a transaction are history, not updates: a label is
 a new label_events row, a corrected date or context a new context_events row."""
+import functools
 import io
 import json
 import logging
@@ -100,6 +101,22 @@ def get_con() -> psycopg.Connection:
         log.warning("Database connection lost -- reconnecting")
         _con = _connect(_read_only)
     return _con
+
+
+def with_retry_on_drop(fn):
+    """Run a read once more if the database connection dropped under it (a network blip, say). get_con() makes a new
+    connection when the old one is broken, so the second run uses a fresh one. Only when the connection really is
+    broken: a slow query isn't run twice. Only for reads, since the whole call runs again."""
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except psycopg.OperationalError as e:
+            if _con is None or not (_con.closed or _con.broken):
+                raise
+            log.warning(f"The database connection dropped during {fn.__name__} ({e}); trying once more")
+            return fn(*args, **kwargs)
+    return run
 
 
 def init_db(read_only: bool = False) -> None:

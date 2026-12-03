@@ -23,7 +23,7 @@ import app_config  # noqa: F401  (loads config/.env)
 # Changes made here are recorded as the dashboard's (settings_changes).
 os.environ.setdefault("DB_APP_NAME", "dashboard")
 
-from database_functions import init_db, get_con
+from database_functions import init_db, get_con, with_retry_on_drop
 from dashboard_helpers import expand_split_rows, merchant_display_name
 from page_context import share
 
@@ -41,6 +41,7 @@ init_db()
 # ── Load data ──────────────────────────────────────────────────────────────────
 
 @st.cache_data(ttl=60, show_spinner="Loading transactions...")
+@with_retry_on_drop
 def load_transactions():
     result = get_con().execute("""
         SELECT
@@ -63,6 +64,7 @@ def load_transactions():
 
 
 @st.cache_data(ttl=60, show_spinner="Loading split payments...")
+@with_retry_on_drop
 def load_split_parts():
     """The lines of every split payment: the parts that the category pages count."""
     # The split payments come from split_events (their latest split, if it has lines), not from a second pass over
@@ -84,6 +86,7 @@ def load_split_parts():
 
 
 @st.cache_data(ttl=60, show_spinner="Loading taxonomy...")
+@with_retry_on_drop
 def load_taxonomy():
     parents = get_con().execute("SELECT name FROM parent_categories WHERE archived_at IS NULL ORDER BY name").fetchall()
     subs = get_con().execute("""
