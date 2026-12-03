@@ -22,31 +22,90 @@ import pytest
 _PG_SCHEMA_PATH = _repo / "sql" / "postgres" / "schema.sql"
 
 
-@pytest.fixture
-def pg():
-    """A throwaway Postgres schema with the new tables and views in it
-    (sql/postgres/schema.sql), dropped again afterwards. Each test gets its own
-    schema, so tests can't see each other's rows.
+# Fingerprints the structure of a test schema: its tables, columns, constraints, indexes and views. Compared
+# before each test, so a test that changes the structure (drops a table, alters a constraint) is noticed.
+_FINGERPRINT_SQL = """
+SELECT md5(coalesce(string_agg(x, E'\\n' ORDER BY x), ''))
+FROM (
+    SELECT 'table ' || tablename AS x FROM pg_tables WHERE schemaname = %(s)s
+    UNION ALL SELECT 'column ' || table_name || '.' || column_name || ' ' || data_type || ' ' || is_nullable
+                  || ' ' || coalesce(column_default, '')
+        FROM information_schema.columns WHERE table_schema = %(s)s
+    UNION ALL SELECT 'constraint ' || c.conrelid::regclass::text || ' ' || c.conname || ' '
+                  || pg_get_constraintdef(c.oid)
+        FROM pg_constraint c WHERE c.connamespace = %(s)s::regnamespace
+    UNION ALL SELECT 'index ' || indexdef FROM pg_indexes WHERE schemaname = %(s)s
+    UNION ALL SELECT 'view ' || viewname || ' ' || definition FROM pg_views WHERE schemaname = %(s)s
+) t
+"""
 
-    Needs TEST_POSTGRES_URL, which CI sets (a Postgres service GitHub starts
-    empty for each run). Without it the test is skipped, so the suite still runs
-    on a machine with no Postgres -- unless REQUIRE_POSTGRES_TESTS is set, as it
-    is in CI, where a missing Postgres has to fail rather than quietly skip."""
+
+class _SharedSchema:
+    """One Postgres schema, built from sql/postgres/schema.sql, shared by the Postgres tests in a run. Before each
+    test its tables are emptied (TRUNCATE ... RESTART IDENTITY), so every test starts from the tables as the schema
+    made them. Building the schema is the slow part, so it's done once rather than for every test.
+
+    A test that changes the schema's structure itself is caught by the fingerprint, and the schema is rebuilt
+    before the next test, so no test sees another test's changes to the structure."""
+
+    def __init__(self, url):
+        import uuid
+        import psycopg
+        self.url = url
+        self.name = f"test_{uuid.uuid4().hex[:12]}"
+        # UTC, as the app's own connections are -- whatever the test server's setting.
+        self.con = psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC")
+        self.build()
+
+    def build(self):
+        self.con.execute(f"DROP SCHEMA IF EXISTS {self.name} CASCADE")
+        self.con.execute(f"CREATE SCHEMA {self.name}")
+        self.con.execute(f"SET search_path TO {self.name}")
+        self.con.execute(_PG_SCHEMA_PATH.read_text(encoding="utf-8"))
+        self.fingerprint = self._fingerprint()
+
+    def _fingerprint(self):
+        return self.con.execute(_FINGERPRINT_SQL, {"s": self.name}).fetchone()[0]
+
+    def reset(self):
+        tables = [r[0] for r in self.con.execute(
+            "SELECT tablename FROM pg_tables WHERE schemaname = %s", [self.name]).fetchall()]
+        if tables:
+            names = ", ".join(f'"{self.name}"."{t}"' for t in tables)
+            self.con.execute(f"TRUNCATE {names} RESTART IDENTITY CASCADE")
+        if self._fingerprint() != self.fingerprint:
+            self.build()
+
+    def close(self):
+        self.con.execute(f"DROP SCHEMA IF EXISTS {self.name} CASCADE")
+        self.con.close()
+
+
+@pytest.fixture(scope="session")
+def _shared_schema():
+    """The session's shared schema (see _SharedSchema). Needs TEST_POSTGRES_URL, which CI sets (a Postgres service
+    GitHub starts empty for each run). Without it the test is skipped, so the suite still runs on a machine with no
+    Postgres -- unless REQUIRE_POSTGRES_TESTS is set, as it is in CI, where a missing Postgres has to fail rather than
+    quietly skip."""
     url = os.environ.get("TEST_POSTGRES_URL")
     if not url:
         if os.environ.get("REQUIRE_POSTGRES_TESTS"):
             pytest.fail("REQUIRE_POSTGRES_TESTS is set but TEST_POSTGRES_URL isn't")
         pytest.skip("No TEST_POSTGRES_URL -- the Postgres tests run in CI")
-    import uuid
+    shared = _SharedSchema(url)
+    yield shared
+    shared.close()
+
+
+@pytest.fixture
+def pg(_shared_schema):
+    """A connection to the session's Postgres schema with the tables and views from sql/postgres/schema.sql, emptied
+    before the test so tests can't see each other's rows."""
     import psycopg
-    schema = f"test_{uuid.uuid4().hex[:12]}"
-    # UTC, as the app's own connections are -- whatever the test server's setting.
-    con = psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC")
-    con.execute(f"CREATE SCHEMA {schema}")
-    con.execute(f"SET search_path TO {schema}")
-    con.execute(_PG_SCHEMA_PATH.read_text(encoding="utf-8"))
+    _shared_schema.reset()
+    con = psycopg.connect(_shared_schema.url, autocommit=True, options="-c TimeZone=UTC")
+    con.execute(f"SET search_path TO {_shared_schema.name}")
     yield con
-    con.execute(f"DROP SCHEMA {schema} CASCADE")
     con.close()
 
 
