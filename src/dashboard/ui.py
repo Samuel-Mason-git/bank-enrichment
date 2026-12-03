@@ -144,3 +144,14 @@ def settings_link(tab: str) -> None:
         st.caption(label)
     else:
         st.page_link(page, label=label, icon="⚙️")
+
+
+def queue_link(n: int) -> None:
+    """A link to the Queue page, where the n unclassified payments are sorted. The page
+    is registered by dashboard.py, which stores it in session state."""
+    label = f"{n} unclassified. Sort them on Queue."
+    page = st.session_state.get("queue_page")
+    if page is None:
+        st.caption(label)
+    else:
+        st.page_link(page, label=label, icon="🗂️")

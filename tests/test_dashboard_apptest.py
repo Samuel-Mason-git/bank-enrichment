@@ -14,7 +14,7 @@ import transaction_reads
 import database_functions
 from streamlit.testing.v1 import AppTest
 
-from tests.local_helpers import ensure_category, write_to_db as _write_to_db
+from tests.local_helpers import ensure_category, insert_transaction, write_to_db as _write_to_db
 
 _DASHBOARD_PATH = str(
     Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py"
@@ -412,6 +412,27 @@ def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
     at = _app()
 
     assert not [w.value for w in at.warning if "See Activity" in w.value or "check:" in w.value]
+
+
+def test_overview_links_to_queue_while_payments_are_unclassified(db):
+    """The unclassified count on the Overview links to Queue, where it is sorted; once every payment has a category, the caption is the count alone."""
+    database_functions._seed_taxonomy()
+    insert_transaction(database_functions.get_con(), "tx_unclass", amount=-12.5,
+                       created_at="2026-01-15T10:00:00", merchant_name="Corner Shop")
+
+    at = _app()
+
+    links = [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
+    assert links, "the Overview should link to Queue while a payment is unclassified"
+    assert any("1 unclassified" in str(el.proto) for el in links)
+    assert not any("0 unclassified" in c.value for c in at.caption)
+
+    update_classification("tx_unclass", "Groceries", "Supermarket", 0.9, "test")
+    st.cache_data.clear()
+    at = _app()
+
+    assert not [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
+    assert any("0 unclassified" in c.value for c in at.caption)
 
 
 def test_category_drilldown_shows_invested_not_spend_for_investments(db):
