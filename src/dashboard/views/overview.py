@@ -1,12 +1,45 @@
 """Overview: this period's income, spending, saving and investing, against the period before."""
 import pandas as pd
 import plotly.express as px
+import psycopg
 import streamlit as st
 from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors
+from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read
 from page_context import shared
 
 filtered, prev_filtered = shared('filtered_lines', 'prev_filtered_lines')
+
+
+def _read_problems():
+    """Read only. Runs with a failed step in the last 7 days, and the latest report of each monthly check."""
+    try:
+        runs = _query("SELECT COUNT(*) AS n FROM runs WHERE status = 'problems' "
+                      "AND started_at >= now() - INTERVAL '7 days'")
+        checks = _query("SELECT DISTINCT ON (check_name) check_name, findings FROM check_reports "
+                        "ORDER BY check_name, run_at DESC")
+    except psycopg.errors.UndefinedTable:  # an older database that doesn't have these tables yet
+        return 0, []
+    return runs[0]["n"], checks
+
+
+_read_problems = cached_read(_read_problems)
+
+
+def _problem_line() -> str | None:
+    """One line naming what has failed, or None when nothing has. The health check's own 'failed step' finding is
+    left out: the run count above it is live, and that finding is a week old."""
+    n_runs, checks = _read_problems()
+    sentences = []
+    if n_runs:
+        sentences.append(f"{n_runs} run{'s' if n_runs != 1 else ''} in the last 7 days had a failed step. See Activity.")
+    for check in checks:
+        for finding in check["findings"]:
+            if finding["severity"] == "ok":
+                continue
+            if check["check_name"] == "health" and "had a failed step" in finding["title"]:
+                continue
+            sentences.append(f"{check['check_name'].title()} check: {finding['title']}.")
+    return " ".join(sentences) or None
 
 
 spend_df = filtered[filtered["amount"] < 0]
@@ -160,6 +193,10 @@ _prev_has_data = not prev_filtered.empty
 # `filtered` has one row per part of a split payment, so count payments, not rows.
 st.caption(f"{filtered['id'].nunique()} transactions · "
            f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
+
+_problems = _problem_line()
+if _problems:
+    st.warning(_problems)
 
 _section(
     "Standard",
