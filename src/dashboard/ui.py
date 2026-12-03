@@ -95,7 +95,7 @@ def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False)
         f'<div style="font-size:0.7rem;letter-spacing:0.05em;text-transform:uppercase;'
         f'color:rgba(255,255,255,0.6);font-weight:600;white-space:nowrap;overflow:hidden;'
         f'text-overflow:ellipsis;">{html.escape(label)}{icon}</div>'
-        f'<div style="font-size:1.6rem;font-weight:700;margin-top:6px;line-height:1.2;'
+        f'<div style="font-size:clamp(1.1rem,2.2vw,1.6rem);font-weight:700;margin-top:6px;line-height:1.2;'
         f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
         f'font-variant-numeric:tabular-nums;">{html.escape(value)}</div>'
         f'{delta_row}</div>'

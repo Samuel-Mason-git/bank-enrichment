@@ -1111,3 +1111,16 @@ def test_last_month_is_the_whole_of_the_previous_calendar_month(db):
     assert at.sidebar.date_input(key="date_from").value == last_start
     assert at.sidebar.date_input(key="date_to").value == last_end
     assert _txn_count(at) == "1 transactions"
+
+
+def test_overview_card_figures_scale_down_on_narrow_screens(db):
+    """The card figure is sized with clamp() so a long figure such as
+    "-£28,906.31" can shrink at mid-width screens instead of being cut off
+    with an ellipsis. The rendered markup must carry that size, and the
+    desktop cap stays at the old 1.6rem."""
+    _seed(db)
+    at = _app("overview")
+    assert not at.exception
+    figures = [md.value for md in at.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    assert figures, "expected Overview card figures in the page's markdown"
+    assert all("font-size:clamp(1.1rem,2.2vw,1.6rem)" in value for value in figures)
