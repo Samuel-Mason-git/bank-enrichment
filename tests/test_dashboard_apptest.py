@@ -328,6 +328,28 @@ def test_overview_chart_metric_selector_switches_without_crash(db):
     assert not at.exception
 
 
+def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
+    """A range with no payments shows one line, not £0.00 cards that read as a real result.
+    A range with payments still shows the cards."""
+    _seed_date_spread(db)  # payments on 2026-01-05, 03-10, 06-20 and 09-25
+    at = _app()
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 4, 1)).run()
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 5, 31)).run()
+
+    assert not at.exception
+    assert any(i.value == "No payments in this range." for i in at.info)
+    assert not any("£0.00" in md.value for md in at.markdown)
+    assert not any("transactions ·" in c.value for c in at.caption)
+
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
+
+    assert not at.exception
+    assert not any(i.value == "No payments in this range." for i in at.info)
+    assert any("transactions ·" in c.value for c in at.caption)
+    assert _has_card(at, "Spend", "£")
+
+
 def test_overview_says_when_runs_or_checks_have_failed(db):
     """Failed runs in the last 7 days and the latest warnings of the monthly checks show on the Overview, as one line.
     Older failed runs, and an older warning that a later check has cleared, do not."""

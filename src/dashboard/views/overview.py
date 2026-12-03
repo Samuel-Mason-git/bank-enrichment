@@ -193,8 +193,13 @@ if excluded_in > 0:
 _prev_has_data = not prev_filtered.empty
 
 # `filtered` has one row per part of a split payment, so count payments, not rows.
-st.caption(f"{filtered['id'].nunique()} transactions · "
-           f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
+_range_empty = filtered.empty
+if _range_empty:
+    # Without this, an empty range shows £0.00 cards that read as a real result.
+    st.info("No payments in this range.")
+else:
+    st.caption(f"{filtered['id'].nunique()} transactions · "
+               f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
 
 _problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
 if _problems:
@@ -205,6 +210,9 @@ if _problems:
         if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
             app_settings.save(CS.OVERVIEW_LINE_ON, False)
             st.rerun()
+
+if _range_empty:
+    st.stop()
 
 _section(
     "Standard",
