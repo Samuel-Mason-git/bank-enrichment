@@ -352,6 +352,18 @@ def test_overview_says_when_runs_or_checks_have_failed(db):
     assert sum("failed step" in line for line in lines) == 1, lines  # health's own copy of the run count is left out
 
 
+def test_overview_shows_each_figures_basis_as_visible_text(db):
+    """Each section names how it counts, in the page's text, and the monthly table says it is on the Actual basis."""
+    _seed(db)
+
+    at = _app()
+
+    headings = [md.value for md in at.markdown]
+    assert any("Standard" in h and "counted by amount sign" in h for h in headings), headings
+    assert any("Actual" in h and "counted by category role" in h for h in headings), headings
+    assert any("Actual basis" in c.value and "category role" in c.value for c in at.caption), [c.value for c in at.caption]
+
+
 def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
     _seed(db)
     db.execute("INSERT INTO runs (started_at, status) VALUES (now() - INTERVAL '30 days', 'problems'), "

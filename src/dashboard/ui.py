@@ -106,7 +106,7 @@ def _section(title: str, tooltip: str, subtitle: str) -> None:
     st.markdown(
         f'<div style="margin:6px 0 10px;"><span style="font-size:1rem;font-weight:700;">'
         f'{html.escape(title)}</span>{_info_icon(tooltip)}'
-        f'<span style="margin-left:10px;font-size:0.8rem;color:rgba(255,255,255,0.5);">'
+        f'<span style="margin-left:10px;font-size:0.7rem;color:rgba(255,255,255,0.75);">'
         f'{html.escape(subtitle)}</span></div>',
         unsafe_allow_html=True,
     )
