@@ -12,6 +12,8 @@ def get_subcategory_options() -> list[dict]:
         ORDER BY p.name, s.name
     """).fetchall()
     return [{"label": f"{p} › {s}", "parent_id": p_id, "subcategory_id": s_id} for p, s, p_id, s_id in rows]
+
+
 def get_split(txn_id: str) -> list[dict]:
     """The current split of a payment: its lines, or [] if it isn't split."""
     row = get_con().execute(
@@ -19,6 +21,8 @@ def get_split(txn_id: str) -> list[dict]:
         [txn_id],
     ).fetchone()
     return list(row[0]) if row and row[0] else []
+
+
 def read_split_parts() -> tuple[list[str], list[tuple]]:
     """The lines of every split payment (its latest split, if that has lines), as (columns, rows): one row per
     line, with the same values transaction_lines gives for them: id, line_no, amount (signed like the payment),

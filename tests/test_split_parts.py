@@ -2,7 +2,9 @@
 gives for the same split payments (id, line_no, amount, llm_category, llm_subcategory, role), read from split_events
 without reading the transaction_lines view. An unsplit payment has no rows here, and a split that was cleared
 has none either."""
+import ast
 import json
+from pathlib import Path
 
 import split_store
 from tests.local_helpers import ensure_category, insert_transaction, label
@@ -87,3 +89,31 @@ def test_split_payments_return_the_rows_transaction_lines_gives(db):
         ["tesco", 2, -10.0, "Food & Drink", "Coffee Shops", "spend"],
         ["tesco", 3, -20.0, "Food & Drink", "Groceries", "spend"],
     ]
+
+
+def test_cleared_split_matches_the_view_and_is_left_out(db):
+    _seed(db)
+    _, rows = split_store.read_split_parts()
+    # The view still has the cleared payment, as one unsplit line (line_no 0); the read leaves it out.
+    cleared_view = db.execute("""
+        SELECT txn_id, line_no, amount, llm_category, llm_subcategory, role FROM transaction_lines
+        WHERE txn_id = 'cleared' ORDER BY line_no
+    """).fetchall()
+    assert [list(r[:2]) for r in cleared_view] == [["cleared", 0]]
+    assert float(cleared_view[0][2]) == -12.0
+    assert [r for r in rows if r[0] == "cleared"] == []
+    assert db.execute("""
+        SELECT COUNT(*) FROM transaction_lines WHERE txn_id = 'cleared' AND line_no > 0
+    """).fetchone()[0] == 0
+
+
+def test_read_split_parts_sql_never_names_transaction_lines():
+    # The docstring names the view on purpose, so only the SQL strings inside the function are checked.
+    path = Path(split_store.__file__)
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    func = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "read_split_parts")
+    docstring = func.body[0].value
+    sql = [n.value for n in ast.walk(func)
+           if isinstance(n, ast.Constant) and isinstance(n.value, str) and n is not docstring]
+    assert any("split_events" in s for s in sql), "expected the SQL to read split_events"
+    assert not any("transaction_lines" in s for s in sql)
