@@ -51,7 +51,7 @@
 Postgres 18 on port 55434 (container `ui-pg-card`).
 
 - Focused, after the change: `poetry run pytest -q -p no:warnings tests/test_dashboard_apptest.py -k "card_figures or overview"`: 9 passed, 43 deselected.
-- Full suite, as the PR requires: `TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55434/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings --cov=src --cov-fail-under=80`: RESULTS_PLACEHOLDER
+- Full suite, as the PR requires: `TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55434/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings --cov=src --cov-fail-under=80`: 1 failed, 1538 passed, 2 skipped in 291.18s; coverage 86.19% (gate 80%). The failure is `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, which is expected on Windows only.
 
 The only expected failure is `test_a_windows_path_is_refused_with_the_wsl_form` (it runs only on Windows and was not in the CI run). It is not part of this change.
 
