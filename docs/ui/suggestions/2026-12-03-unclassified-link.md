@@ -1,6 +1,6 @@
 # Overview: link the unclassified count to Queue
 
-## 1. Suggestion (Backlog item 5, copied from docs/ui/plan.md)
+## 1. Backlog entry (copied from docs/ui/plan.md)
 
 ### 5. The unclassified count is a grey caption on the Overview, with no link to fix it
 - lens: look
@@ -13,7 +13,7 @@
 - needs owner: no. Needs the owner's eyes: yes, to judge how prominent the link should be.
 - Order note: Backlog 2 (the empty range) also changes the caption at lines 161-162. Build Backlog 2 first, then this.
 
-## 2. Evidence
+## 2. Evidence (copied from the entry above)
 
 - The plan's read-only count (3 Dec 2026): 4 payments with no category, not skipped, in the last 30 days; 25 with no category in all; 1,014 payments in total.
 - `grep -rn "queue" src/dashboard/views/overview.py` on the branch base: no reference to Queue before this change.
@@ -39,10 +39,12 @@ Postgres 18 on port 55436 (container `ui-pg-unclass`), Windows, from the worktre
   - The one failure is `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, the expected Windows-only failure of main's test (CI runs on Linux).
   - Coverage: TOTAL 86.19%, gate of 80% reached.
 
-## 5. Could not check
+## 5. What could not be checked
 
 - How prominent the link looks on the Overview: the owner should open it with the live database and judge the link against the figures above it.
 - The live database was not used; the test seeds its own data.
 - Layout at mid-width screens: not seen rendered.
 
 ## 6. Reviewer notes
+
+Pending review.
