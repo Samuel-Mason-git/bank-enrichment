@@ -425,6 +425,7 @@ def test_overview_links_to_queue_while_payments_are_unclassified(db):
     links = [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
     assert links, "the Overview should link to Queue while a payment is unclassified"
     assert any("1 unclassified" in str(el.proto) for el in links)
+    assert [el.proto.page for el in links] == ["queue"], "the link should point at the Queue page"
     assert not any("0 unclassified" in c.value for c in at.caption)
 
     update_classification("tx_unclass", "Groceries", "Supermarket", 0.9, "test")
