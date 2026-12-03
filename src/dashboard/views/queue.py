@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
+from database_functions import with_retry_on_drop
 
 import manual_run
 from payment_store import get_lifetime_stats, get_queue_transactions
@@ -16,6 +17,7 @@ QUEUE_COLOR = "rgba(127, 140, 141, 0.16)"
 
 
 @st.cache_data(ttl=30, show_spinner="Loading the queue...")
+@with_retry_on_drop
 def load_queue() -> list[dict]:
     return get_queue_transactions()
 

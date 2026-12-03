@@ -5,6 +5,7 @@ Matching is check_rules' own (see dashboard_helpers), so it's never a guess."""
 import html
 import pandas as pd
 import streamlit as st
+from database_functions import with_retry_on_drop
 from dashboard_helpers import (
     DIRECTION_TYPES, DIRECTION_VALUE, RULE_FIELDS, describe_action, describe_conditions, first_rule_for,
     match_types_for, rule_matches, rule_problems,
@@ -16,6 +17,7 @@ from ui import _fmt, _card_rows
 
 
 @st.cache_data(ttl=60, show_spinner="Loading payments for rules...")
+@with_retry_on_drop
 def load_rule_transactions() -> list[dict]:
     return get_rule_test_transactions()
 
