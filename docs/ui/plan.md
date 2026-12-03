@@ -1,13 +1,12 @@
 # UI plan
 
-The loop works from this file. The planner picks one item from Backlog into In progress. The designer builds it and moves it to Review with its PR number. The reviewer checks the PR. The owner merges.
+The ui-planner writes the Backlog from evidence: the pages, the app's own checks and runs, open issues, and the smoke test. The ui-designer builds the top item and moves it to Review with its PR number. The ui-reviewer checks the PR. The owner merges, and can reorder or drop anything in Backlog by editing this file.
 
-Each item: the page or file, the problem, the change, and the DONE test (what a person would see, or a test that must pass).
+Each item has: where, what a person sees now, why it matters, the evidence, the change, the DONE test, and whether it needs the owner.
 
 ## Backlog
 
-- **Overview: say what the caption counts.** `src/dashboard/views/overview.py`. The caption "N transactions · M unclassified" doesn't say that a split payment counts once in the first number and once per unplaced part in the second. DONE: the caption text says so, in plain words, and a test checks the text.
-- **Queue: the split and skip actions.** `src/dashboard/views/queue.py`. A payment in the queue has no split or skip shortcut; you have to open its page. DONE: the planner first checks whether this is wanted, and writes the item only if the owner agrees. (Needs the owner's yes before it's built.)
+(empty: the planner fills this on its first run)
 
 ## In progress
 
