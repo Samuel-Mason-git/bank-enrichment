@@ -1,4 +1,5 @@
 """Where backups are saved: the folder chosen on the Settings page, then BACKUP_DIR, then the default."""
+import sys
 from pathlib import Path
 
 import pytest
@@ -50,6 +51,7 @@ def test_a_relative_path_is_refused_and_nothing_changes(db, tmp_path, monkeypatc
     assert backup_dir() == tmp_path / "from-env"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the WSL hint is for Linux hosts; a native Windows path is accepted here")
 def test_a_windows_path_is_refused_with_the_wsl_form(db):
     with pytest.raises(BackupDirError, match="/mnt/c"):
         set_backup_dir(r"C:\Users\mason\Backups")
