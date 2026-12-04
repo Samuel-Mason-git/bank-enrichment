@@ -294,7 +294,7 @@ if not filtered.empty:
                          "genuine investing."),
                 "Put aside": st.column_config.NumberColumn(
                     "Put aside", format="%.1f%%",
-                    help="Saved into savings pots, as a share of Income."),
+                    help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Transferred": st.column_config.NumberColumn(
                     "Transferred", format="£%,.2f",
                     help="Money moved to transfer or excluded categories (outgoing side only)."),

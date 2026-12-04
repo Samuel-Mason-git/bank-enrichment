@@ -360,7 +360,8 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
                 "Savings Rate": st.column_config.NumberColumn(
                     "Savings Rate", format="%.1f%%", help="Net as a share of Income."),
                 "Put aside": st.column_config.NumberColumn(
-                    "Put aside", format="%.1f%%", help="Saved into savings pots, as a share of Income."),
+                    "Put aside", format="%.1f%%",
+                    help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
             },
         )
     else:
