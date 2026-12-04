@@ -120,19 +120,21 @@ def test_savings_rate_shows_dash_when_no_income(db):
     assert _has_card(overview_tab, "Savings Rate", "—")
 
 
-def test_card_definitions_are_written_on_the_card_not_in_a_hover_title(db):
+def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
     """Regression test: a card's definition was only in a hover title, so a phone
-    or touch screen could not read it. It is now small text under the value.
+    or touch screen could not read it. The card now has no title or ⓘ of its own,
+    and its definition sits in a st.popover under it, opened by tapping ⓘ.
     Checked on one card per page that passes a definition: Overview, Over Time
     and Drill-Down."""
     _seed(db)
     update_classification("tx_001", "Food & Drink", "Groceries", 1.0, "test")
 
-    def _definition_card(at, label: str, definition: str) -> str:
-        """The markdown element holding this card, found by its label and definition."""
-        cards = [md.value for md in at.markdown if label in md.value and definition in md.value]
-        assert len(cards) == 1, f"expected one {label!r} card with its definition"
-        return cards[0]
+    def _card_markdowns(at, label: str) -> list[str]:
+        """The markdown elements that draw this label's cards (its label is the uppercase caption in a card's div).
+        Overview has two Income cards (Standard and Actual), so this is a list."""
+        cards = [md.value for md in at.markdown if f">{label}</div>" in md.value and "background:" in md.value]
+        assert cards, f"expected a {label!r} card"
+        return cards
 
     cases = [
         ("overview", "Income", "Every transaction with a positive amount, regardless of category."),
@@ -142,9 +144,13 @@ def test_card_definitions_are_written_on_the_card_not_in_a_hover_title(db):
     for page, label, definition in cases:
         at = _app(page)
         assert not at.exception
-        card = _definition_card(at, label, definition)
-        assert "title=" not in card, page
-        assert "ⓘ" not in card, page
+        for card in _card_markdowns(at, label):
+            assert "title=" not in card, page
+            assert "ⓘ" not in card, page
+            assert definition not in card, page
+        # The definition is in the popover's body, once on the page.
+        bodies = [md.value for md in at.markdown if md.value.strip() == definition]
+        assert len(bodies) == 1, (page, label)
 
 
 def test_subscription_can_be_edited(db):
@@ -644,7 +650,9 @@ def test_biggest_transaction_card_shows_counterparty_not_unknown(db):
     at = _app("transactions")
     txns_tab = at
     assert not at.exception
-    assert _has_card(txns_tab, "Biggest Transaction", "Landlord")
+    # The counterparty is the Biggest Transaction card's definition, which opens in its popover (not the card).
+    assert any(md.value.startswith("Landlord on ") for md in txns_tab.markdown)
+    assert not any("Unknown on " in md.value for md in txns_tab.markdown)
     assert _has_card(txns_tab, "Unique Merchants", "2")
 
 
