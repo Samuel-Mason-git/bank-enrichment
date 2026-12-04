@@ -17,6 +17,13 @@ Rules that apply at every stage:
 - Never change payments, splits, figures, the schema or the worker from a UI item. Stop and ask instead.
 - Stop and report if a fix needs a permission the agent doesn't have, rather than working around it.
 - Small items are bundled, not dropped. A bundle is at most three items, and each item keeps its own DONE test.
+- Approved items are committed to main in docs/ui/plan.md before any builder starts, so every branch and reviewer reads the same plan. A builder never needs to edit plan.md.
+- Every review and every CI claim names the exact head SHA it refers to. A review whose SHA is no longer the PR head is discarded and the PR is reviewed again.
+- A fixer reports `gh pr checks` output verbatim for its new head. "Pending" is not reported as green.
+- Merging is done in one pass per overlap group. After each merge, the loop updates the remaining branches from main (`gh pr update-branch`), waits for their CI on the new head, and only then merges the next one. The owner is not asked to re-run this.
+- One shared Postgres test database is started once per run and stopped at the end of the run. Fixers do not start their own containers.
+- Each round ends with one status table: PR, head SHA, verdict, CI, next step. Agent hand-back messages are not repeated in full.
+- At most three review or fix agents run at once.
 
 The owner's part:
 - Read the suggestion file in each PR (docs/ui/suggestions/): the suggestion, its evidence, the tests run, and what could not be checked.
