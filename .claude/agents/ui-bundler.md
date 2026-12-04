@@ -17,7 +17,7 @@ Make a set of bundles, one per PR, following these rules:
 - **Additions and fixes can share a bundle** when they are about the same page, but a bundle should not mix unrelated pages.
 - **Order the bundles** by the highest impact in each, then by how many items they clear.
 - **Keep the owner's decisions visible.** A bundle that needs owner approval for any item says so on the bundle line, and names the decision (figure, schema, new page, or a wording choice).
-- **Cap:** at most five bundles per run. Items left out of the five stay in Backlog for the next run.
+- **Cap:** at most eight bundles per run. Items left out of the eight stay in Backlog for the next run.
 
 Write the bundles into docs/ui/plan.md under a new "Bundles" section above the Backlog, one entry per bundle: its name, the items it holds (by Backlog number), the highest impact, the owner decisions, and the one-line reason it is one PR. Do not change any Backlog item's text.
 
