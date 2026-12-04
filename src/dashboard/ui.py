@@ -86,16 +86,15 @@ FIGURE_SIZE = "font-size:1.6rem;"
 FIT_WIDTH_FIGURE_SIZE = "font-size:clamp(0.8rem,16cqw,1.6rem);"
 
 
-def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False, fit_width=False):
+def _card(label, value, color, delta_html="", reserve_delta=False, fit_width=False):
     """A colored div standing in for a metric card -- st.metric can't take
     a background color, and st.dataframe can't do a real per-cell hover,
-    so this is plain HTML: a visible ⓘ icon with its own native `title`
-    tooltip (hover, no JS) rather than a silent hover-anywhere-on-the-card,
-    plus a faint tint and a solid edge in the row's color. reserve_delta
-    keeps room for a vs-prev pill even when there isn't one, so a row's
-    cards all come out the same height. fit_width scales the figure down
-    with the card's width (Overview only); other pages keep 1.6rem."""
-    icon = _info_icon(tooltip) if tooltip else ""
+    so this is plain HTML: a faint tint and a solid edge in the row's color.
+    reserve_delta keeps room for a vs-prev pill even when there isn't one, so
+    a row's cards all come out the same height. A card's definition is not
+    drawn here; _card_rows puts it in a tap-to-open popover under the card.
+    fit_width scales the figure down with the card's width (Overview only);
+    other pages keep 1.6rem."""
     delta_row = (
         f'<div style="margin-top:8px;height:20px;">{delta_html}</div>'
         if delta_html or reserve_delta else ""
@@ -108,7 +107,7 @@ def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False,
         f'padding:12px 16px;margin-bottom:12px;{container}">'
         f'<div style="font-size:0.7rem;letter-spacing:0.05em;text-transform:uppercase;'
         f'color:rgba(255,255,255,0.6);font-weight:600;white-space:nowrap;overflow:hidden;'
-        f'text-overflow:ellipsis;">{html.escape(label)}{icon}</div>'
+        f'text-overflow:ellipsis;">{html.escape(label)}</div>'
         f'<div style="{figure_size}font-weight:700;margin-top:6px;line-height:1.2;'
         f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
         f'font-variant-numeric:tabular-nums;">{html.escape(value)}</div>'
@@ -133,9 +132,13 @@ def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False, fit_wi
         cols = st.columns(per_row)
         for col, (label, value, color, tooltip, delta_html) in zip(cols, cards[start:start + per_row]):
             with col:
-                st.markdown(_card(label, value, color, tooltip=tooltip, delta_html=delta_html,
+                st.markdown(_card(label, value, color, delta_html=delta_html,
                                   reserve_delta=reserve_delta, fit_width=fit_width),
                             unsafe_allow_html=True)
+                if tooltip:
+                    # The definition opens on tap (st.popover works on touch, no hover needed).
+                    with st.popover("ⓘ"):
+                        st.markdown(tooltip)
 
 
 row_colors = {
