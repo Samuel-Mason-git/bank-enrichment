@@ -213,6 +213,20 @@ def should_deactivate_subscription(sub: dict, df: pd.DataFrame, cutoff: pd.Times
     return pd.isna(last_txn) or last_txn < cutoff
 
 
+def latest_payment(df: pd.DataFrame, sub: dict) -> tuple[float, pd.Timestamp] | None:
+    """The newest payment to a subscription's merchant, matched as the price alert matches it: the payee
+    (merchant name, else counterparty name) equal to the subscription's merchant name, or its name when it
+    has none. Skipped payments and money in are left out. Returns (amount paid, when), or None when no
+    payment has been seen."""
+    target = sub["merchant_name"] if sub["merchant_name"] is not None else sub["name"]
+    payee = df["merchant_name"].fillna(df["counterparty_name"])
+    paid = df[(df["amount"] < 0) & (df["skipped"] != True) & (payee == target)]
+    if paid.empty:
+        return None
+    latest = paid.loc[paid["created_at"].idxmax()]
+    return -float(latest["amount"]), latest["created_at"]
+
+
 # ── Rules ─────────────────────────────────────────────────────────────────────
 #
 # Matching itself is check_rules.conditions_match -- the very function the

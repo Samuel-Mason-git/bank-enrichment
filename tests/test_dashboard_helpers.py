@@ -6,7 +6,7 @@ import pytest
 from dashboard_helpers import (
     FREQ_MONTHLY, ROLE_METRICS, pct_delta, detect_subscriptions, should_deactivate_subscription,
     sanitize_classification_edit, role_breakdown, merchant_display_name,
-    backup_label, backup_reason, backup_coverage, format_bytes,
+    backup_label, backup_reason, backup_coverage, format_bytes, latest_payment,
 )
 
 
@@ -440,3 +440,22 @@ class TestBackupCoverage:
 
     def test_backup_of_an_empty_database_shows_a_dash(self):
         assert backup_coverage({"earliest": None, "latest": None}) == "—"
+
+
+def test_latest_payment_matches_the_payee_as_the_price_alert_does():
+    """The newest money-out payment to the subscription's payee: the merchant name, else the counterparty.
+    Skipped payments and money in are left out."""
+    df = _txn_df([
+        {"created_at": "2026-10-01", "amount": -22.0, "merchant_name": "Gym", "counterparty_name": None},
+        {"created_at": "2026-11-10", "amount": -18.39, "merchant_name": "Gym", "counterparty_name": None},
+        {"created_at": "2026-11-15", "amount": -9.99, "merchant_name": None, "counterparty_name": "Gym"},
+        {"created_at": "2026-11-20", "amount": -5.0, "merchant_name": "Gym", "counterparty_name": None,
+         "skipped": True},
+        {"created_at": "2026-11-25", "amount": 30.0, "merchant_name": "Gym", "counterparty_name": None},
+    ])
+    paid, when = latest_payment(df, {"name": "Gym", "merchant_name": "Gym"})
+    assert paid == pytest.approx(9.99)
+    assert when == pd.Timestamp("2026-11-15")
+    # With no merchant name stored, the subscription's own name is what the payee must equal.
+    assert latest_payment(df, {"name": "Gym", "merchant_name": None})[0] == pytest.approx(9.99)
+    assert latest_payment(df, {"name": "Netflix", "merchant_name": None}) is None

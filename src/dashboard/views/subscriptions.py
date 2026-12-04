@@ -2,8 +2,11 @@
 import html
 import pandas as pd
 import streamlit as st
-from dashboard_helpers import FREQ_MONTHLY, detect_subscriptions, merchant_display_name, should_deactivate_subscription
+from dashboard_helpers import FREQ_MONTHLY, detect_subscriptions, latest_payment, merchant_display_name, should_deactivate_subscription
 from subscriptions import delete_subscription, get_subscriptions, toggle_subscription, update_subscription, upsert_subscription
+import alert_settings as AS
+import app_settings
+from subscription_alerts import price_changed
 from ui import _fmt, _card_rows, row_colors, settings_link
 from page_context import shared
 
@@ -93,9 +96,24 @@ def _sub_header(*labels):
     for col, label in zip(cols, labels):
         col.caption(label)
 
+
+def _latest_payment_line(sub: dict, latest, pounds: float, percent: float) -> str:
+    """What the last payment to this subscription was, and a 'differs' badge when it is off the stored
+    amount by the price alert's rule. Display only: the stored amount is never changed here."""
+    if latest is None:
+        return '<span style="opacity:0.55;font-size:0.8rem;">no payments found</span>'
+    paid, when = latest
+    text = f'<span style="opacity:0.55;font-size:0.8rem;">last paid {_fmt(paid)} on {when:%d %b %Y}</span>'
+    if price_changed(float(sub["amount"]), paid, pounds, percent):
+        text += ' <span style="color:#d64545;font-size:0.8rem;font-weight:600;">differs</span>'
+    return text
+
 if subs:
     st.subheader("Your Subscriptions")
     _sub_header("Name", "Amount", "Per month", "", "", "")
+    # The price alert's rule, read from the same settings the alert reads.
+    price_pounds = float(app_settings.get(AS.SUB_PRICE_POUNDS))
+    price_percent = float(app_settings.get(AS.SUB_PRICE_PERCENT))
     # Active first, so what you're paying for is at the top.
     for s in sorted(subs, key=lambda s: (not s["active"], s["name"].lower())):
         mc = s["amount"] * FREQ_MONTHLY[s["frequency"]]
@@ -107,6 +125,8 @@ if subs:
             col1, col2, col3, col4, col5, col6 = st.columns(_sub_widths, vertical_alignment="center")
             status = "" if s["active"] else ' <span style="opacity:0.55;font-size:0.8rem;">⏸ inactive</span>'
             col1.markdown(f"**{html.escape(s['name'])}**{status}", unsafe_allow_html=True)
+            col1.markdown(_latest_payment_line(s, latest_payment(df, s), price_pounds, price_percent),
+                          unsafe_allow_html=True)
             col2.markdown(f"{_fmt(float(s['amount']))} / {s['frequency']}")
             col3.markdown(f"~{_fmt(float(mc))}")
             if col4.button("✏️", key=f"edit_{s['id']}", help="Edit"):
