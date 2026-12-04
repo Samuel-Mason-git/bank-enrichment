@@ -6,20 +6,14 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
-from database_functions import with_retry_on_drop
 
 import manual_run
-from payment_store import get_lifetime_stats, get_queue_transactions
+from payment_list import load_payment_list
+from payment_store import get_lifetime_stats
 from payment_actions import STATUS_LABELS, payee, payment_actions, payment_label
 from ui import _card_rows
 
 QUEUE_COLOR = "rgba(127, 140, 141, 0.16)"
-
-
-@st.cache_data(ttl=30, show_spinner="Loading the queue...")
-@with_retry_on_drop
-def load_queue() -> list[dict]:
-    return get_queue_transactions()
 
 
 def _age(since: datetime, now: datetime) -> str:
@@ -38,7 +32,7 @@ def _new_selection() -> None:
     st.session_state.queue_version = st.session_state.get("queue_version", 0) + 1
 
 
-txns = load_queue()
+txns = load_payment_list()
 stats = get_lifetime_stats()
 now = datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None)
 
