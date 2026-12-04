@@ -4,7 +4,7 @@ import plotly.express as px
 import psycopg
 import streamlit as st
 from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read
+from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
 from page_context import shared
 import app_settings
 import checks_settings as CS
@@ -198,8 +198,12 @@ if _range_empty:
     # Without this, an empty range shows £0.00 cards that read as a real result.
     st.info("No payments in this range.")
 else:
-    st.caption(f"{filtered['id'].nunique()} transactions · "
-               f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
+    _n_unclassified = filtered.loc[filtered["llm_category"].isna(), "id"].nunique()
+    if _n_unclassified:
+        st.caption(f"{filtered['id'].nunique()} transactions")
+        queue_link(_n_unclassified)
+    else:
+        st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
 
 _problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
 if _problems:

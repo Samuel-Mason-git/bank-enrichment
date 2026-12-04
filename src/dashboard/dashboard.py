@@ -276,6 +276,8 @@ _views = Path(__file__).parent / "views"
 # sit in the top bar directly).
 settings_page = st.Page(_views / "settings.py", title="Settings")
 st.session_state["settings_page"] = settings_page
+queue_page = st.Page(_views / "queue.py", title="Queue")
+st.session_state["queue_page"] = queue_page
 page = st.navigation({
     "": [
         st.Page(_views / "ask.py", title="Ask", icon="💬"),
@@ -290,7 +292,7 @@ page = st.navigation({
         st.Page(_views / "subscriptions.py", title="Subscriptions"),
     ],
     "Manage": [
-        st.Page(_views / "queue.py", title="Queue"),
+        queue_page,
         st.Page(_views / "payment.py", title="Payment details"),
         st.Page(_views / "rules.py", title="Rules"),
         settings_page,
