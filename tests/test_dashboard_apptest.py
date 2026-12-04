@@ -347,7 +347,7 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert outgoing.value and incoming.value
     assert any(i.value == f"No {outgoing.value.lower()} in range." for i in at.info)
     assert any(i.value == f"No {incoming.value.lower()} in range." for i in at.info)
-    assert any(exp.label == "Monthly breakdown" for exp in at.expander)
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in at.expander)
 
     at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
     at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
@@ -356,6 +356,21 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert not any(i.value == "No payments in this range." for i in at.info)
     assert any("transactions" in c.value for c in at.caption)
     assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
+
+
+def test_monthly_tables_name_their_basis_and_share_one_savings_pots_name(db):
+    """The Overview's monthly breakdown says it is Actual, and the share of income
+    put into savings pots has one name and one help text on the Overview and Over
+    Time, so two near-identical rate columns are not shown."""
+    _seed_date_spread(db)
+    overview = _app()
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in overview.expander)
+    pots = "Saved into savings pots, as a share of Income."
+    for at in (overview, _app("over_time")):
+        frame = next(d for d in at.dataframe if "Put aside" in d.value.columns)
+        config = json.loads(frame.proto.columns)
+        assert "Saved Rate" not in frame.value.columns
+        assert config["Put aside"]["help"] == pots
 
 
 def test_overview_says_when_runs_or_checks_have_failed(db):
