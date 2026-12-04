@@ -82,7 +82,7 @@ _card_rows([
      "The classifier suggested new categories for these; a Telegram card is waiting for your pick.", ""),
     ("Oldest waiting", _age(oldest, now) if oldest else "—", QUEUE_COLOR,
      "How long ago the oldest waiting payment happened.", ""),
-    ("Payments received", f"{stats['received']:,}", QUEUE_COLOR, "Every payment Monzo has sent, ever.", ""),
+    ("Payments received, all time", f"{stats['received']:,}", QUEUE_COLOR, "Every payment Monzo has sent, ever.", ""),
     ("Questions sent", f"{stats['asked']:,}", QUEUE_COLOR, "Telegram cards and follow-up nudges.", ""),
     ("Answered", f"{stats['answered']:,}", QUEUE_COLOR, "Payments given context, by you or a rule.", ""),
     ("Categorised", f"{stats['classified']:,}", QUEUE_COLOR, "Payments with a category now.", ""),
