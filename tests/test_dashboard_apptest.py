@@ -380,7 +380,7 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert outgoing.value and incoming.value
     assert any(i.value == f"No {outgoing.value.lower()} in range." for i in at.info)
     assert any(i.value == f"No {incoming.value.lower()} in range." for i in at.info)
-    assert any(exp.label == "Monthly breakdown" for exp in at.expander)
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in at.expander)
 
     at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
     at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
@@ -389,6 +389,42 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert not any(i.value == "No payments in this range." for i in at.info)
     assert any("transactions" in c.value for c in at.caption)
     assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
+
+
+def test_monthly_tables_name_their_basis_and_share_one_savings_pots_name(db):
+    """The Overview's monthly breakdown says it is Actual, and the share of income
+    put into savings pots has one name and one help text on the Overview and Over
+    Time, so two near-identical rate columns are not shown."""
+    _seed_investment_and_saving(db)  # Invested £250.00 and Saved £500.00, both in Oct 2026 (asserted above)
+    write_to_db([{"id": "tx_salary_oct", "payload": {"data": {
+        "amount": 200000, "currency": "GBP", "description": "Salary",
+        "category": "income", "merchant": None,
+        "counterparty": {"name": ""}, "is_load": False,
+        "created": "2026-10-01T10:00:00Z", "settled": "2026-10-01T10:00:00Z",
+    }}, "user_context": "salary", "skipped": False,
+     "received_at": "2026-10-01T10:00:00", "enriched_at": "2026-10-01T10:00:01"}])
+    update_classification("tx_salary_oct", "Income", "Salary", 1.0, "test")  # £2,000.00 Actual Income (as in the refund test)
+    pots = "Saved into savings pots, as a share of Income. Blank when there was no income that month."
+    overview = _app()
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in overview.expander)
+    # The Actual cards, as the existing tests assert them, match the monthly table's October row.
+    assert _has_card(overview, "Income", "£2,000.00")
+    assert _has_card(overview, "Invested", "£250.00")
+    assert _has_card(overview, "Saved", "£500.00")
+    frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
+    oct_row = frame.value.set_index("Month").loc["2026-10"]
+    assert oct_row["Income"] == 2000.0
+    assert oct_row["Invested"] == 250.0
+    assert oct_row["Saved"] == 500.0
+    assert oct_row["Net"] == 2000.0
+    assert oct_row["Savings Rate"] == 100.0
+    assert oct_row["Put aside"] == 25.0  # the same figure the old "Saved Rate" column showed
+    assert "Saved Rate" not in frame.value.columns
+    assert json.loads(frame.proto.columns)["Put aside"]["help"] == pots
+    over_time = _app("over_time")
+    frame = next(d for d in over_time.dataframe if "Put aside" in d.value.columns)
+    assert "Saved Rate" not in frame.value.columns
+    assert json.loads(frame.proto.columns)["Put aside"]["help"] == pots
 
 
 def test_overview_says_when_runs_or_checks_have_failed(db):
