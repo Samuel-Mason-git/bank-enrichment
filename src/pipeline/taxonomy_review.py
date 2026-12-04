@@ -181,20 +181,56 @@ def group_is_money_in(rows: list[dict]) -> bool:
     return money_in * 2 > len(rows)
 
 
+AMOUNT_MATCHES = {"amount_range", "amount_exact", "amount_positive", "amount_negative"}
+
+
+def _amount_matches(amount: float, match_type: str, match_value: str | None) -> bool:
+    """The same amount tests the server's rules apply (check_rules._matches), on a row's amount in pounds."""
+    pence = round(float(amount) * 100)
+    try:
+        if match_type == "amount_range":
+            low, high = (match_value or "").split("-")
+            return round(float(low) * 100) <= abs(pence) <= round(float(high) * 100)
+        if match_type == "amount_exact":
+            return abs(pence) == round(float(match_value) * 100)
+    except ValueError:
+        return False
+    if match_type == "amount_negative":
+        return pence < 0
+    if match_type == "amount_positive":
+        return pence > 0
+    return False
+
+
+def _checkable(field: str, match_type: str) -> bool:
+    return (field == "amount" and match_type in AMOUNT_MATCHES) or (field in TEXT_FIELDS and match_type in TEXT_MATCHES)
+
+
+def _condition_holds(row: dict, field: str, match_type: str, match_value: str | None) -> bool:
+    """Whether one checkable rule condition holds for a row."""
+    if field == "amount":
+        return _amount_matches(row.get("amount") or 0, match_type, match_value)
+    return _text_matches(row.get(field) or "", match_type, match_value or "")
+
+
 def rule_coverage(rules: list[dict], rows: list[dict], evidence_ids: set[str]) -> dict[str, list[dict]]:
     """What happens to each rule that files payments under the subcategory being left, if the group moves.
 
     repoint: it catches only payments in the group, so it moves with them.
     split: it catches payments both inside and outside the group, so it's left alone for a person to decide.
-    unverifiable: a condition this review can't evaluate (an amount, a second condition, another field).
+    unverifiable: a condition this review can't evaluate (a field it has no value for, or a match type it doesn't
+    know). Text and amount conditions are both checked, and a rule with two of them must satisfy both.
     A rule that catches nothing in the group doesn't change, and isn't listed."""
     out: dict[str, list[dict]] = {"repoint": [], "split": [], "unverifiable": []}
     for rule in rules:
-        if rule.get("match_field_2") or rule["match_field"] not in TEXT_FIELDS or rule["match_type"] not in TEXT_MATCHES:
+        conditions = [(rule["match_field"], rule["match_type"], rule["match_value"])]
+        if rule.get("match_field_2") and rule.get("match_type_2"):
+            conditions.append((rule["match_field_2"], rule["match_type_2"], rule.get("match_value_2")))
+        if not all(_checkable(f, t) for f, t, _ in conditions):
             out["unverifiable"].append(rule)
             continue
         caught = {r["id"] for r in rows
-                  if _text_matches(r.get(rule["match_field"]) or "", rule["match_type"], rule["match_value"])}
+                  if all(_condition_holds(r, f, t, v) for f, t, v in conditions)}
         if not caught & evidence_ids:
             continue
         out["repoint" if caught <= evidence_ids else "split"].append(rule)
