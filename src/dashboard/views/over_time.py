@@ -181,11 +181,18 @@ if not filtered.empty:
         "Transferred / Excluded": (monthly_totals_raw["Transferred"].mean(), False),
     }
     # The Savings Rate mean skips months with no income (their rate is blank),
-    # so its tooltip says how many months it averages.
-    savings_rate_months = int(monthly_totals_raw["Savings Rate"].notna().sum())
+    # so its tooltip names the months it does average.
+    sr_month_names = [
+        pd.to_datetime(m, format="%Y-%m").strftime("%b %Y")
+        for m in monthly_totals_raw.loc[monthly_totals_raw["Savings Rate"].notna(), "Month"]
+    ]
+    if len(sr_month_names) > 1:
+        sr_months_text = ", ".join(sr_month_names[:-1]) + " and " + sr_month_names[-1]
+    else:
+        sr_months_text = "".join(sr_month_names) or "no months"
     avg_tooltips = {
-        "Savings Rate": (f"Mean of the monthly savings rates for the {savings_rate_months} month(s) "
-                         "in range that had income. Months with no income are left out."),
+        "Savings Rate": (f"Mean of the monthly savings rates for {sr_months_text}, the months in range "
+                         "that had income. Months with no income are left out."),
     }
     _card_rows([
         (f"Avg {label}", _fmt(val, is_pct), row_colors[label],

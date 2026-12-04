@@ -1333,8 +1333,8 @@ def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
     assert not over_time.exception
 
     # February has no income, so the mean covers January and March only.
-    tooltip = ("Mean of the monthly savings rates for the 2 month(s) in range that had income. "
-               "Months with no income are left out.")
+    tooltip = ("Mean of the monthly savings rates for Jan 2026 and Mar 2026, the months in range "
+               "that had income. Months with no income are left out.")
     bodies = [md.value for md in over_time.markdown if md.value.strip() == tooltip]
     assert len(bodies) == 1, [md.value for md in over_time.markdown if "savings rates" in md.value]
 
