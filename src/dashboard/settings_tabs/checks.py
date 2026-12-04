@@ -49,8 +49,6 @@ def render(ctx: dict) -> dict:
         for f in problems:
             detail = f" — {f['detail']}" if f.get("detail") else ""
             st.write(f"{_ICON.get(f['severity'], '')} {f['title']}{detail}")
-    overview_on = st.toggle("Show the run and checks warning on the Overview",
-                            value=bool(read_setting(CS.OVERVIEW_LINE_ON)), key="checks_overview_line_on")
     if st.button("Save Checks settings", key="checks_settings_save"):
         try:
             app_settings.save(CS.AGENTS_ON, bool(on))

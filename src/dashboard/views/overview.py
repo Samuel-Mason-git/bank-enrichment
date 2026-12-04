@@ -1,9 +1,8 @@
 """Overview: this period's income, spending, saving and investing, against the period before."""
 import pandas as pd
 import plotly.express as px
+import psycopg
 import streamlit as st
-from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, queue_link
 from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
                                role_breakdown, summary_check)
 from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
@@ -12,56 +11,6 @@ from page_context import shared
 filtered, prev_filtered, all_lines = shared('filtered_lines', 'prev_filtered_lines', 'all_lines')
 
 
-spend_df = filtered[filtered["amount"] < 0]
-income_df = filtered[filtered["amount"] > 0]
-total_spend = abs(spend_df["amount"].sum())
-total_income = income_df["amount"].sum()
-net = total_income - total_spend
-savings_rate = (net / total_income * 100) if total_income > 0 else None
-
-prev_spend_df = prev_filtered[prev_filtered["amount"] < 0]
-prev_income_df = prev_filtered[prev_filtered["amount"] > 0]
-prev_spend = abs(prev_spend_df["amount"].sum())
-prev_income = prev_income_df["amount"].sum()
-prev_net = prev_income - prev_spend
-prev_savings_rate = (prev_net / prev_income * 100) if prev_income > 0 else None
-
-spend_d = pct_delta(total_spend, prev_spend)
-income_d = pct_delta(total_income, prev_income)
-net_d = pct_delta(net, prev_net)
-sr_d = (
-    round(savings_rate - prev_savings_rate, 1)
-    if savings_rate is not None and prev_savings_rate is not None else None
-def _read_problems():
-    """Read only. Runs with a failed step in the last 7 days, and the latest report of each monthly check."""
-    try:
-        runs = _query("SELECT COUNT(*) AS n FROM runs WHERE status = 'problems' "
-                      "AND started_at >= now() - INTERVAL '7 days'")
-        checks = _query("SELECT DISTINCT ON (check_name) check_name, findings FROM check_reports "
-                        "ORDER BY check_name, run_at DESC")
-    except psycopg.errors.UndefinedTable:  # an older database that doesn't have these tables yet
-        return 0, []
-    return runs[0]["n"], checks
-
-
-_read_problems = cached_read(_read_problems)
-
-
-def _problem_line() -> str | None:
-    """One line naming what has failed, or None when nothing has. The health check's own 'failed step' finding is
-    left out: the run count above it is live, and that finding is a week old."""
-    n_runs, checks = _read_problems()
-    sentences = []
-    if n_runs:
-        sentences.append(f"{n_runs} run{'s' if n_runs != 1 else ''} in the last 7 days had a failed step. See Activity.")
-    for check in checks:
-        for finding in check["findings"]:
-            if finding["severity"] == "ok":
-                continue
-            if check["check_name"] == "health" and "had a failed step" in finding["title"]:
-                continue
-            sentences.append(f"{check['check_name'].title()} check: {finding['title']}.")
-    return " ".join(sentences) or None
 
 
 allio = money_in_and_out(filtered)
@@ -178,17 +127,6 @@ else:
         queue_link(_n_unclassified)
     else:
         st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
-
-_problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
-if _problems:
-    msg_col, x_col = st.columns([24, 1])
-    with msg_col:
-        st.warning(_problems)
-    with x_col:
-        if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
-            app_settings.save(CS.OVERVIEW_LINE_ON, False)
-            st.cache_data.clear()  # Settings > Checks reads this setting from a cache
-            st.rerun()
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they
 # show their own "none in range" messages); only the £0.00 cards are skipped.
