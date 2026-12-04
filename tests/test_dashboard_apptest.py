@@ -122,12 +122,29 @@ def test_savings_rate_shows_dash_when_no_income(db):
 
 def test_card_definitions_are_written_on_the_card_not_in_a_hover_title(db):
     """Regression test: a card's definition was only in a hover title, so a phone
-    or touch screen could not read it. It is now small text under the value."""
+    or touch screen could not read it. It is now small text under the value.
+    Checked on one card per page that passes a definition: Overview, Over Time
+    and Drill-Down."""
     _seed(db)
-    at = _app()
-    income = next(md.value for md in at.markdown if "Every transaction with a positive amount" in md.value)
-    assert "title=" not in income
-    assert "ⓘ" not in income
+    update_classification("tx_001", "Food & Drink", "Groceries", 1.0, "test")
+
+    def _definition_card(at, label: str, definition: str) -> str:
+        """The markdown element holding this card, found by its label and definition."""
+        cards = [md.value for md in at.markdown if label in md.value and definition in md.value]
+        assert len(cards) == 1, f"expected one {label!r} card with its definition"
+        return cards[0]
+
+    cases = [
+        ("overview", "Income", "Every transaction with a positive amount, regardless of category."),
+        ("over_time", "Avg Income", "Average monthly income across the selected range."),
+        ("drill_down", "Transactions", "Transactions in this category, in the selected range."),
+    ]
+    for page, label, definition in cases:
+        at = _app(page)
+        assert not at.exception
+        card = _definition_card(at, label, definition)
+        assert "title=" not in card, page
+        assert "ⓘ" not in card, page
 
 
 def test_subscription_can_be_edited(db):

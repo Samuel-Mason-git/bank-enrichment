@@ -16,15 +16,25 @@ Owner approval: given on 4 Dec 2026. The plan's Change offers two layouts (small
 
 ## Evidence
 
-- Before: `_info_icon` in `src/dashboard/ui.py` (line 35) wrote each card's definition into a `title` attribute on an ⓘ. A `title` only shows on hover, so a phone or touch screen cannot read it.
-- The card helper `_card` is the one place every card's definition is drawn, used by the Overview (Standard and Actual), Over Time, Drill-Down and Transactions.
-- The plan's estimate (from the code, not a device) is the only evidence; no touch device was used.
+Before, on origin/main, `src/dashboard/ui.py` lines 33-37 wrote each card's definition into a `title` attribute on an ⓘ:
+
+```python
+def _info_icon(tooltip: str) -> str:
+    return (
+        f'<span title="{html.escape(tooltip)}" '
+        f'style="cursor:help;opacity:0.6;margin-left:5px;font-size:0.72rem;">ⓘ</span>'
+    )
+```
+
+A `title` only shows on hover, so a phone or touch screen cannot read it. The card helper `_card` (`ui.py` line 89 onward) was the one place every card's definition was drawn, and it called `_info_icon(tooltip)` for each card. Cards passing a definition include Overview (`src/dashboard/views/overview.py`, `standard_tooltips`, e.g. `"Income": "Every transaction with a positive amount, regardless of category."`), Over Time (`over_time.py`, `f"Average monthly {label.lower()} across the selected range."`) and Drill-Down (`drill_down.py`, `"Transactions in this category, in the selected range."`).
+
+The plan's estimate (from the code, not a device) is the only evidence; no touch device was used.
 
 ## What changed
 
 - `src/dashboard/ui.py`: `_card` no longer draws the ⓘ for a card's tooltip. It writes the tooltip as a small line (0.72rem, 75% white) under the figure, above the vs-prev pill. Section headings (`_section`) keep their ⓘ, since they are not cards; that is outside this item's DONE test.
 - Card values, colours and the vs-prev pills are unchanged.
-- `tests/test_dashboard_apptest.py`: new test `test_card_definitions_are_written_on_the_card_not_in_a_hover_title`. It seeds one spend transaction, opens the Overview, finds the Income card's markdown by its definition text, and asserts it has no `title=` and no ⓘ.
+- `tests/test_dashboard_apptest.py`: new test `test_card_definitions_are_written_on_the_card_not_in_a_hover_title`. It seeds one spend transaction and classifies it as Food & Drink / Groceries, then opens Overview, Over Time and Drill-Down. On each it finds the card's markdown by its label and definition text (exactly one match) and asserts it has no `title=` and no ⓘ.
 
 ## Tests
 
@@ -39,5 +49,3 @@ Owner approval: given on 4 Dec 2026. The plan's Change offers two layouts (small
 - Section headings (Standard, Actual and similar) still use the hover-only ⓘ. Not in this item's DONE test.
 
 ## Reviewer notes
-
-Pending review.
