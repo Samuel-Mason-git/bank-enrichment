@@ -15,13 +15,10 @@ def render(ctx: dict) -> dict:
                          format_func=CS.MODELS.get, key="checks_model")
     st.caption("Haiku is enough for this: the agents read a few rows and answer briefly. A stronger model costs several "
                "times as much, once a month.")
-    overview_on = st.toggle("Show the run and checks warning on the Overview",
-                            value=bool(app_settings.get(CS.OVERVIEW_LINE_ON)), key="checks_overview_line_on")
     if st.button("Save Checks settings", key="checks_settings_save"):
         try:
             app_settings.save(CS.AGENTS_ON, bool(on))
             app_settings.save(CS.MODEL, model)
-            app_settings.save(CS.OVERVIEW_LINE_ON, bool(overview_on))
         except ValueError as e:
             st.error(str(e))
         else:

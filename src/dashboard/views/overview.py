@@ -6,8 +6,6 @@ import streamlit as st
 from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
 from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
 from page_context import shared
-import app_settings
-import checks_settings as CS
 
 filtered, prev_filtered = shared('filtered_lines', 'prev_filtered_lines')
 
@@ -205,14 +203,15 @@ else:
     else:
         st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
 
-_problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
+# The ✕ hides the line for this session only (until the dashboard is reloaded). Nothing is stored.
+_problems = None if st.session_state.get("problem_line_hidden") else _problem_line()
 if _problems:
     msg_col, x_col = st.columns([24, 1])
     with msg_col:
         st.warning(_problems)
     with x_col:
-        if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
-            app_settings.save(CS.OVERVIEW_LINE_ON, False)
+        if st.button("✕", key="hide_problem_line", help="Hide this line until the dashboard is reloaded."):
+            st.session_state["problem_line_hidden"] = True
             st.rerun()
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they

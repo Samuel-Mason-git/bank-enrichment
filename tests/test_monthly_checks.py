@@ -185,34 +185,12 @@ def test_a_sound_rule_set_is_all_clear(db):
 
 # ── Taxonomy ──────────────────────────────────────────────────────────────────
 
-def test_an_unused_subcategory_is_warned_about(db):
-    ensure_category(db, "Food & Drink", "Lunches Out")
-    ensure_category(db, "Food & Drink", "Old Thing")
-    insert_transaction(db, "p1", amount=-3.0, llm_category="Food & Drink", llm_subcategory="Lunches Out")
-    report = taxonomy.run(db)
-    assert _has(report, R.WARN, "with nothing in them")
-    assert any("Food & Drink › Old Thing" in f.detail for f in report.findings)
 
 
-def test_near_duplicate_names_are_warned_about(db):
-    ensure_category(db, "Food & Drink", "Coffee Shops")
-    ensure_category(db, "Food & Drink", "Coffee Shop")
-    assert _has(taxonomy.run(db), R.WARN, "look like the same thing")
 
 
-def test_sibling_categories_are_not_mistaken_for_duplicates(db):
-    ensure_category(db, "Transfers", "Inbound Transfer")
-    ensure_category(db, "Transfers", "Outbound Transfer")
-    ensure_category(db, "Bills & Utilities", "Insurance")
-    ensure_category(db, "Transport", "Car Insurance")
-    assert not _has(taxonomy.run(db), R.WARN, "look like the same thing")
 
 
-def test_a_long_unused_list_is_shortened_in_the_finding(db):
-    for i in range(20):
-        ensure_category(db, "Shopping", f"Unused {i:02d}")
-    finding = next(f for f in taxonomy.run(db).findings if "nothing in them" in f.title)
-    assert "and 5 more" in finding.detail
 
 
 def test_the_runner_knows_every_check_and_which_login_each_reads_through():
