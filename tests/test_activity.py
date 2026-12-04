@@ -133,6 +133,18 @@ def test_activity_by_day_covers_every_day(db):
 
 # ── The page ──────────────────────────────────────────────────────────────────
 
+def test_activity_names_its_payment_count_as_one_day(db):
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/activity.py")
+    at.run()
+
+    assert not at.exception
+    cards = " ".join(md.value for md in at.markdown)
+    assert "Arrived that day" in cards and "Payments received" not in cards
+    assert "Arrived that day" in at.get("plotly_chart")[0].proto.spec
+
+
 def test_activity_page_shows_a_day(db):
     dbf._seed_taxonomy()
     insert_transaction(db, "tx_1", merchant_name="Tesco", user_context="Food")

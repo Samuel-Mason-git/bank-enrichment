@@ -130,6 +130,14 @@ def test_queue_page_shows_what_is_waiting(db):
     assert table.loc[table["Payee"] == "Tesco", "Times asked"].item() == 2
 
 
+def test_queue_names_its_payment_count_as_all_time(db):
+    _seed(db)
+    at = _app("queue")
+    assert not at.exception
+    cards = " ".join(md.value for md in at.markdown)
+    assert "Payments received, all time" in cards
+
+
 def test_payment_page_shows_history_and_answers(db):
     _seed(db)
     at = _app("payment")
