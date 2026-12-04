@@ -1227,6 +1227,24 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert not any("cqw" in value or "container-type" in value for value in other)
 
 
+def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_the_card(db):
+    """The chart heading names what its lines show (savings rate, investment
+    rate, net), and the Monthly Totals column for transfers uses the same
+    name as the Averages card and the Overview."""
+    _seed_investment_and_saving(db)
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    headings = [s.value for s in over_time.subheader]
+    assert "Savings rate, investment rate and net over time" in headings, headings
+    assert "Savings & Investing Over Time" not in headings, headings
+
+    totals = next(d for d in over_time.dataframe if "Savings Rate" in d.value.columns)
+    labels = {key: cfg.get("label", key) for key, cfg in json.loads(totals.proto.columns).items()}
+    assert labels["Transferred"] == "Transferred / Excluded", labels
+    assert _has_card(over_time, "Transferred / Excluded", "£0.00")
+
+
 _NOTE = ("This page ignores the date, category, search and exclude filters below. "
          "Export CSV still uses them.")
 
@@ -1247,6 +1265,8 @@ def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
     at = _app(page)
     assert not at.exception
     assert _NOTE not in [c.value for c in at.sidebar.caption]
+
+
 class TestInvestmentRateMatchesOverTime:
     """Item 10: the Overview's monthly table carries the same Investment Rate
     (Invested as a share of Income) that Over Time already shows for the
