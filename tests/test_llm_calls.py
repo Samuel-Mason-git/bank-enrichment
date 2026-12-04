@@ -2,10 +2,11 @@
 cost at that day's prices, retries, and what the AI page reads back -- plus
 the rest of what's now collected: which rule fired, settings changes, and
 each run's step timings and memory."""
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 import streamlit as st
@@ -286,3 +287,22 @@ def test_ai_page_shows_spend_and_a_call(db):
     cards = " ".join(md.value for md in at.markdown)
     assert "Spend" in cards and "$0.0060" in cards
     assert any("Classifier: pick the category" in md.value for md in at.markdown)
+
+
+def test_ai_page_does_not_call_a_period_before_recording_complete(db):
+    """Calls recorded only from the 1st of this month: last month's total is not known, so the page says recording
+    started later rather than 'All calls recorded'. All time still says it."""
+    first = datetime.now(ZoneInfo("Europe/London")).date().replace(day=1)
+    _call(db)
+    db.execute("UPDATE llm_calls SET started_at = %s", [datetime(first.year, first.month, first.day, 12)])
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    at.radio(key="ai_period").set_value("This month").run()
+    assert not at.exception
+    captions = " ".join(md.value for md in at.markdown)
+    assert f"Before recording started ({first:%d %B %Y})" in captions
+    assert "All calls recorded" not in captions and "Previous this month" not in captions
+    at.radio(key="ai_period").set_value("All time").run()
+    assert "All calls recorded." in " ".join(md.value for md in at.markdown)
