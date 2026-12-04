@@ -1377,6 +1377,7 @@ def test_subscription_shows_its_last_payment_and_flags_a_price_that_differs(db):
     subscriptions.upsert_subscription("Gym", 22.0, "monthly", "Gym")
     subscriptions.upsert_subscription("Apple", 0.99, "monthly", "Apple")
     subscriptions.upsert_subscription("Monzo Perks", 7.0, "monthly")
+    subscriptions.upsert_subscription("OpenAI", 7.0, "monthly", "OpenAI")
 
     at = _app("subscriptions")
     assert not at.exception
@@ -1385,8 +1386,17 @@ def test_subscription_shows_its_last_payment_and_flags_a_price_that_differs(db):
     apple = next(v for v in lines if "last paid" in v and "0.99" in v)
     assert "differs" in gym
     assert "differs" not in apple
-    assert any("no payments found" in v for v in lines)
+    # Monzo Perks and OpenAI have no payment seen: each shows "no payments found", and no badge.
+    assert sum("no payments found" in v for v in lines) == 2
 
     stored = {s["name"]: s for s in subscriptions.get_subscriptions()}
     assert float(stored["Gym"]["amount"]) == pytest.approx(22.0)
     assert stored["Gym"]["active"] is True
+
+    # Setting the stored amount to the price paid clears the badge on the next page load.
+    subscriptions.update_subscription(stored["Gym"]["id"], "Gym", 18.39, "monthly", "Gym")
+    st.cache_data.clear()
+    at = _app("subscriptions")
+    assert not at.exception
+    gym = next(md.value for md in at.markdown if "last paid" in md.value and "18.39" in md.value)
+    assert "differs" not in gym

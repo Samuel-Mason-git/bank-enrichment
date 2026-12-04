@@ -109,3 +109,8 @@ def test_the_alert_history_lists_every_alert_by_month_with_none_cut_off(shop, mo
     assert [f["Alert"].tolist() for f in frames] == [["Nearly used"], ["Over budget"]]
     assert [f["Category"].tolist() for f in frames] == [["Food & Drink"], ["Food & Drink"]]
     assert frames[0]["Sent"].tolist()[0].startswith("12 Oct 2026")
+    # Every row in budget_alerts is listed, and no more: the page matches a SELECT over the table.
+    stored = shop.execute("SELECT COUNT(*) FROM budget_alerts").fetchone()[0]
+    assert stored == 2 and sum(len(f) for f in frames) == stored
+    # Shopping has no alerts, so it appears in no alert table.
+    assert not any("Shopping" in f["Category"].tolist() for f in frames)
