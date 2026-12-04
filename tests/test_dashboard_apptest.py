@@ -14,7 +14,7 @@ import transaction_reads
 import database_functions
 from streamlit.testing.v1 import AppTest
 
-from tests.local_helpers import ensure_category, write_to_db as _write_to_db
+from tests.local_helpers import ensure_category, insert_transaction, write_to_db as _write_to_db
 
 _DASHBOARD_PATH = str(
     Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py"
@@ -328,6 +328,36 @@ def test_overview_chart_metric_selector_switches_without_crash(db):
     assert not at.exception
 
 
+def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
+    """A range with no payments shows one line, not £0.00 cards that read as a real result.
+    A range with payments still shows the cards."""
+    _seed_date_spread(db)  # payments on 2026-01-05, 03-10, 06-20 and 09-25
+    at = _app()
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 4, 1)).run()
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 5, 31)).run()
+
+    assert not at.exception
+    assert any(i.value == "No payments in this range." for i in at.info)
+    assert not any("£0.00" in md.value for md in at.markdown)  # no zero cards
+    assert not any("transactions ·" in c.value for c in at.caption)
+    # Only the cards are skipped: both metric selectboxes, both breakdown charts
+    # (each says it has nothing in range) and the Monthly breakdown still render.
+    outgoing = at.selectbox(key="overview_outgoing_metric")
+    incoming = at.selectbox(key="overview_incoming_metric")
+    assert outgoing.value and incoming.value
+    assert any(i.value == f"No {outgoing.value.lower()} in range." for i in at.info)
+    assert any(i.value == f"No {incoming.value.lower()} in range." for i in at.info)
+    assert any(exp.label == "Monthly breakdown" for exp in at.expander)
+
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
+
+    assert not at.exception
+    assert not any(i.value == "No payments in this range." for i in at.info)
+    assert any("transactions" in c.value for c in at.caption)
+    assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
+
+
 def test_overview_says_when_runs_or_checks_have_failed(db):
     """Failed runs in the last 7 days and the latest warnings of the monthly checks show on the Overview, as one line.
     Older failed runs, and an older warning that a later check has cleared, do not."""
@@ -352,6 +382,25 @@ def test_overview_says_when_runs_or_checks_have_failed(db):
     assert sum("failed step" in line for line in lines) == 1, lines  # health's own copy of the run count is left out
 
 
+def test_overview_shows_each_figures_basis_as_visible_text(db):
+    """Each section names how it counts, in the page's text, and the monthly table says it is on the Actual basis."""
+    _seed(db)
+
+    at = _app()
+
+    # Each section heading is one markdown block: the title span, then the subtitle span.
+    standard = [md.value for md in at.markdown if ">Standard</span>" in md.value]
+    actual = [md.value for md in at.markdown if ">Actual</span>" in md.value]
+    assert len(standard) == 1, [md.value for md in at.markdown]
+    assert len(actual) == 1, [md.value for md in at.markdown]
+    assert ">counted by amount sign</span>" in standard[0], standard[0]
+    assert ">counted by category role</span>" in actual[0], actual[0]
+
+    captions = [c.value for c in at.caption]
+    assert ("Actual basis: Income and Spend count by category role, as the Actual cards do. "
+            "Net and Savings Rate follow from them.") in captions, captions
+
+
 def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
     _seed(db)
     db.execute("INSERT INTO runs (started_at, status) VALUES (now() - INTERVAL '30 days', 'problems'), "
@@ -363,6 +412,28 @@ def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
     at = _app()
 
     assert not [w.value for w in at.warning if "See Activity" in w.value or "check:" in w.value]
+
+
+def test_overview_links_to_queue_while_payments_are_unclassified(db):
+    """The unclassified count on the Overview links to Queue, where it is sorted; once every payment has a category, the caption is the count alone."""
+    database_functions._seed_taxonomy()
+    insert_transaction(database_functions.get_con(), "tx_unclass", amount=-12.5,
+                       created_at="2026-01-15T10:00:00", merchant_name="Corner Shop")
+
+    at = _app()
+
+    links = [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
+    assert links, "the Overview should link to Queue while a payment is unclassified"
+    assert any("1 unclassified" in str(el.proto) for el in links)
+    assert [el.proto.page for el in links] == ["queue"], "the link should point at the Queue page"
+    assert not any("0 unclassified" in c.value for c in at.caption)
+
+    update_classification("tx_unclass", "Groceries", "Supermarket", 0.9, "test")
+    st.cache_data.clear()
+    at = _app()
+
+    assert not [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
+    assert any("0 unclassified" in c.value for c in at.caption)
 
 
 def test_category_drilldown_shows_invested_not_spend_for_investments(db):
@@ -1062,3 +1133,24 @@ def test_last_month_is_the_whole_of_the_previous_calendar_month(db):
     assert at.sidebar.date_input(key="date_from").value == last_start
     assert at.sidebar.date_input(key="date_to").value == last_end
     assert _txn_count(at) == "1 transactions"
+
+
+def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
+    """Overview card figures size to their own card (container units), so a
+    long figure such as "-£28,906.31" shrinks instead of being cut off. Other
+    pages keep the 1.6rem figure. Whether the width fits on screen is checked
+    by eye, not here (see docs/ui/suggestions/2026-12-03-card-width.md)."""
+    _seed(db)
+    overview = _app("overview")
+    assert not overview.exception
+    figures = [md.value for md in overview.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    assert figures, "expected Overview card figures in the page's markdown"
+    assert all("font-size:clamp(0.8rem,16cqw,1.6rem)" in value for value in figures)
+    assert all("container-type:inline-size" in value for value in figures)
+
+    transactions = _app("transactions")
+    assert not transactions.exception
+    other = [md.value for md in transactions.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    assert other, "expected card figures on the Transactions page"
+    assert all("font-size:1.6rem" in value for value in other)
+    assert not any("cqw" in value or "container-type" in value for value in other)

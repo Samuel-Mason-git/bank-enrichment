@@ -4,8 +4,10 @@ import plotly.express as px
 import psycopg
 import streamlit as st
 from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read
+from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
 from page_context import shared
+import app_settings
+import checks_settings as CS
 
 filtered, prev_filtered = shared('filtered_lines', 'prev_filtered_lines')
 
@@ -191,39 +193,57 @@ if excluded_in > 0:
 _prev_has_data = not prev_filtered.empty
 
 # `filtered` has one row per part of a split payment, so count payments, not rows.
-st.caption(f"{filtered['id'].nunique()} transactions · "
-           f"{filtered.loc[filtered['llm_category'].isna(), 'id'].nunique()} unclassified.")
+_range_empty = filtered.empty
+if _range_empty:
+    # Without this, an empty range shows £0.00 cards that read as a real result.
+    st.info("No payments in this range.")
+else:
+    _n_unclassified = filtered.loc[filtered["llm_category"].isna(), "id"].nunique()
+    if _n_unclassified:
+        st.caption(f"{filtered['id'].nunique()} transactions")
+        queue_link(_n_unclassified)
+    else:
+        st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
 
-_problems = _problem_line()
+_problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
 if _problems:
-    st.warning(_problems)
+    msg_col, x_col = st.columns([24, 1])
+    with msg_col:
+        st.warning(_problems)
+    with x_col:
+        if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
+            app_settings.save(CS.OVERVIEW_LINE_ON, False)
+            st.rerun()
 
-_section(
-    "Standard",
-    "Every £ is counted by amount sign alone — money in is Income, "
-    "money out is Spend, regardless of category or role.",
-    "by amount sign",
-)
-_card_rows([
-    (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
-     _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
-    for label, std_val, std_d, is_pct in standard_metrics
-], reserve_delta=_prev_has_data)
+# An empty range keeps the charts, tables and Monthly breakdown below (they
+# show their own "none in range" messages); only the £0.00 cards are skipped.
+if not _range_empty:
+    _section(
+        "Standard",
+        "Every £ is counted by amount sign alone — money in is Income, "
+        "money out is Spend, regardless of category or role.",
+        "counted by amount sign",
+    )
+    _card_rows([
+        (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
+         _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
+        for label, std_val, std_d, is_pct in standard_metrics
+    ], reserve_delta=_prev_has_data, fit_width=True)
 
-_section(
-    "Actual",
-    "Each category has a role (set in the Settings page) that decides what "
-    "it counts as — e.g. refunds and transfers don't count as Income here.",
-    "by category role",
-)
-# Income/Spend/Net/Savings Rate first, so they sit under the same cards in
-# Standard; where the money went besides spending on the row below.
-_card_rows([
-    (label, _fmt(act_val, is_pct), row_colors[color_key],
-     _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
-     _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
-    for label, color_key, act_val, act_d, mask, is_pct in actual_rows
-], reserve_delta=_prev_has_data)
+    _section(
+        "Actual",
+        "Each category has a role (set in the Settings page) that decides what "
+        "it counts as — e.g. refunds and transfers don't count as Income here.",
+        "counted by category role",
+    )
+    # Income/Spend/Net/Savings Rate first, so they sit under the same cards in
+    # Standard; where the money went besides spending on the row below.
+    _card_rows([
+        (label, _fmt(act_val, is_pct), row_colors[color_key],
+         _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
+         _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
+        for label, color_key, act_val, act_d, mask, is_pct in actual_rows
+    ], reserve_delta=_prev_has_data, fit_width=True)
 
 st.divider()
 
@@ -326,6 +346,8 @@ with st.expander("Monthly breakdown", expanded=False):
             "_spend": "Spend", "_invested": "Invested", "_saved": "Saved",
         })
         _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
+        st.caption("Actual basis: Income and Spend count by category role, as the Actual cards do. "
+                   "Net and Savings Rate follow from them.")
         st.dataframe(
             _monthly[["Month", "Income", "Spend", "Invested", "Saved",
                       "Net", "Savings Rate", "Saved Rate"]],

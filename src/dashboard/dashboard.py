@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "pipeline"))
 # The server's rule matching (check_rules), so the Rules page judges a match
 # exactly as the webhook does. Last on the path: nothing there shadows ours.
 sys.path.append(str(Path(__file__).parent.parent / "server"))
+import split_store  # noqa: E402  (in src/pipeline, so it's imported after the path above is set)
 import subscriptions  # noqa: E402  (in src/pipeline, so it's imported after the path above is set)
 import app_config  # noqa: F401  (loads config/.env)
 # Changes made here are recorded as the dashboard's (settings_changes).
@@ -66,21 +67,10 @@ def load_transactions():
 @st.cache_data(ttl=60, show_spinner="Loading split payments...")
 @with_retry_on_drop
 def load_split_parts():
-    """The lines of every split payment: the parts that the category pages count."""
-    # The split payments come from split_events (their latest split, if it has lines), not from a second pass over
-    # transaction_lines: that view is worked out in full for every payment, so asking it twice doubled the wait.
-    result = get_con().execute("""
-        WITH latest AS (
-            SELECT DISTINCT ON (txn_id) txn_id, lines FROM split_events ORDER BY txn_id, event_id DESC
-        )
-        SELECT l.txn_id AS id, l.line_no, l.amount, l.llm_category, l.llm_subcategory, l.role
-        FROM transaction_lines l
-        WHERE l.line_no > 0
-          AND l.txn_id IN (SELECT txn_id FROM latest WHERE jsonb_array_length(lines) > 0)
-        ORDER BY l.txn_id, l.line_no
-    """)
-    cols = [c.name for c in result.description]
-    parts = pd.DataFrame(result.fetchall(), columns=cols)
+    """The lines of every split payment: the parts that the category pages count. Read from split_events by
+    split_store.read_split_parts, which never reads the transaction_lines view."""
+    cols, rows = split_store.read_split_parts()
+    parts = pd.DataFrame(rows, columns=cols)
     parts["amount"] = parts["amount"].astype(float)
     return parts
 
@@ -286,6 +276,8 @@ _views = Path(__file__).parent / "views"
 # sit in the top bar directly).
 settings_page = st.Page(_views / "settings.py", title="Settings")
 st.session_state["settings_page"] = settings_page
+queue_page = st.Page(_views / "queue.py", title="Queue")
+st.session_state["queue_page"] = queue_page
 page = st.navigation({
     "": [
         st.Page(_views / "ask.py", title="Ask", icon="💬"),
@@ -300,7 +292,7 @@ page = st.navigation({
         st.Page(_views / "subscriptions.py", title="Subscriptions"),
     ],
     "Manage": [
-        st.Page(_views / "queue.py", title="Queue"),
+        queue_page,
         st.Page(_views / "payment.py", title="Payment details"),
         st.Page(_views / "rules.py", title="Rules"),
         settings_page,
