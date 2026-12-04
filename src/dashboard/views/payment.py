@@ -9,23 +9,17 @@ import logging
 import split_store
 import pandas as pd
 import streamlit as st
-from database_functions import with_retry_on_drop
 
 import database_functions as dbf
 import splits
 from server_db import record_context
-from payment_store import get_payment, get_payment_history, get_queue_transactions
+from payment_list import load_payment_list
+from payment_store import get_payment, get_payment_history
 from split_store import get_split, get_subcategory_options
 from payment_actions import STATUS_LABELS, describe_event, payee, payment_actions, payment_label
 from ui import _fmt
 
 log = logging.getLogger(__name__)
-
-
-@st.cache_data(ttl=30, show_spinner="Loading payments...")
-@with_retry_on_drop
-def load_payments() -> list[dict]:
-    return get_queue_transactions()
 
 
 def _sync_address() -> None:
@@ -143,7 +137,7 @@ def _sort_parts(con, transaction_id: str, parts: list, saved_event_id: int) -> s
     return None
 
 
-payments = load_payments()
+payments = load_payment_list()
 by_id = {t["id"]: t for t in payments}
 if st.session_state.get("payment_id") not in by_id:
     # Nothing picked yet (or it was deleted): open the one in the address, if any.
