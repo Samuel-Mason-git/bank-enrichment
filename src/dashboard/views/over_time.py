@@ -182,7 +182,7 @@ if not filtered.empty:
     ])
 
     st.divider()
-    st.subheader("Savings & Investing Over Time")
+    st.subheader("Savings rate, investment rate and net over time")
 
     sr_chart = monthly_totals_raw[monthly_totals_raw["Income"] > 0].copy()
     if len(sr_chart) > 1:
@@ -296,7 +296,7 @@ if not filtered.empty:
                     "Put aside", format="%.1f%%",
                     help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Transferred": st.column_config.NumberColumn(
-                    "Transferred", format="£%,.2f",
+                    "Transferred / Excluded", format="£%,.2f",
                     help="Money moved to transfer or excluded categories (outgoing side only)."),
                 "Income MoM": st.column_config.NumberColumn(
                     "Income MoM", format="%+.1f%%", help="Change in Income vs the previous month."),
