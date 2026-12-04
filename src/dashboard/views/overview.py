@@ -7,42 +7,10 @@ from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_
                                role_breakdown, summary_check)
 from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
 from page_context import shared
-import app_settings
-import checks_settings as CS
 
 filtered, prev_filtered, all_lines = shared('filtered_lines', 'prev_filtered_lines', 'all_lines')
 
 
-def _read_problems():
-    """Read only. Runs with a failed step in the last 7 days, and the latest report of each monthly check."""
-    try:
-        runs = _query("SELECT COUNT(*) AS n FROM runs WHERE status = 'problems' "
-                      "AND started_at >= now() - INTERVAL '7 days'")
-        checks = _query("SELECT DISTINCT ON (check_name) check_name, findings FROM check_reports "
-                        "ORDER BY check_name, run_at DESC")
-    except psycopg.errors.UndefinedTable:  # an older database that doesn't have these tables yet
-        return 0, []
-    return runs[0]["n"], checks
-
-
-_read_problems = cached_read(_read_problems)
-
-
-def _problem_line() -> str | None:
-    """One line naming what has failed, or None when nothing has. The health check's own 'failed step' finding is
-    left out: the run count above it is live, and that finding is a week old."""
-    n_runs, checks = _read_problems()
-    sentences = []
-    if n_runs:
-        sentences.append(f"{n_runs} run{'s' if n_runs != 1 else ''} in the last 7 days had a failed step. See Activity.")
-    for check in checks:
-        for finding in check["findings"]:
-            if finding["severity"] == "ok":
-                continue
-            if check["check_name"] == "health" and "had a failed step" in finding["title"]:
-                continue
-            sentences.append(f"{check['check_name'].title()} check: {finding['title']}.")
-    return " ".join(sentences) or None
 
 
 allio = money_in_and_out(filtered)
@@ -159,17 +127,6 @@ else:
         queue_link(_n_unclassified)
     else:
         st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
-
-_problems = _problem_line() if app_settings.get(CS.OVERVIEW_LINE_ON) else None
-if _problems:
-    msg_col, x_col = st.columns([24, 1])
-    with msg_col:
-        st.warning(_problems)
-    with x_col:
-        if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
-            app_settings.save(CS.OVERVIEW_LINE_ON, False)
-            st.cache_data.clear()  # Settings > Checks reads this setting from a cache
-            st.rerun()
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they
 # show their own "none in range" messages); only the £0.00 cards are skipped.
