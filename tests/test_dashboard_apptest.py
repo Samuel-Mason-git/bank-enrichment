@@ -1154,3 +1154,24 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert other, "expected card figures on the Transactions page"
     assert all("font-size:1.6rem" in value for value in other)
     assert not any("cqw" in value or "container-type" in value for value in other)
+
+
+_NOTE = "This page ignores the date, category, search and exclude filters below."
+
+
+@pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",
+                                  "rules", "activity", "ai"])
+def test_sidebar_says_when_a_page_ignores_its_filters(db, page):
+    """Pages that take no sidebar filters say so under the sidebar's heading."""
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert [c.value for c in at.sidebar.caption].count(_NOTE) == 1, [c.value for c in at.sidebar.caption]
+
+
+@pytest.mark.parametrize("page", ["overview", "over_time", "transactions", "drill_down", "merchants"])
+def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert _NOTE not in [c.value for c in at.sidebar.caption]
