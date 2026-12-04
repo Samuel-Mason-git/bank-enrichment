@@ -103,6 +103,8 @@ all_parents, all_subs, subs_by_parent = load_taxonomy()
 # ── Sidebar filters ────────────────────────────────────────────────────────────
 
 st.sidebar.title("💳 Filters")
+# Filled in below, once the open page is known (st.navigation runs after the sidebar).
+_filter_note = st.sidebar.container()
 
 if not df.empty:
     min_date = df["created_at"].min().date()
@@ -302,6 +304,15 @@ page = st.navigation({
         st.Page(_views / "ai.py", title="AI usage"),
     ],
 }, position="top")
+
+
+# Pages that take no sidebar filters say so under the sidebar's heading. Ask says it in its own text.
+_PAGES_IGNORING_FILTERS = {"Budget", "Subscriptions", "Settings", "Queue", "Payment details",
+                           "Rules", "Activity", "AI usage"}
+if page.title in _PAGES_IGNORING_FILTERS:
+    with _filter_note:
+        st.caption("This page ignores the date, category, search and exclude filters below. "
+                   "Export CSV still uses them.")
 
 st.title("💳 Bank Enrichment")
 page.run()
