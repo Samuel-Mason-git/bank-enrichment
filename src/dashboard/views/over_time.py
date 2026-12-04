@@ -7,7 +7,7 @@ from dashboard_helpers import ROLE_METRICS, role_breakdown
 from ui import _fmt, _card_rows, row_colors
 from page_context import shared
 
-filtered, = shared('filtered_lines')
+filtered, date_from, date_to = shared('filtered_lines', 'date_from', 'date_to')
 
 
 st.caption(
@@ -127,9 +127,14 @@ if not filtered.empty:
     monthly_invested = filtered[filtered["role"] == "investment"].groupby("month")["amount"].sum().mul(-1).rename("Invested")
     monthly_saved = filtered[filtered["role"] == "saving"].groupby("month")["amount"].sum().mul(-1).rename("Saved")
     monthly_transferred = filtered[filtered["role"].isin(["transfer", "excluded"]) & (filtered["amount"] < 0)].groupby("month")["amount"].sum().abs().rename("Transferred")
+    # Every calendar month in the date range, not only the months that have a
+    # transaction: a quiet month is £0 here, and counts in the averages.
+    all_months = pd.Index(
+        [str(m) for m in pd.period_range(pd.Timestamp(date_from), pd.Timestamp(date_to), freq="M")],
+        name="month")
     monthly_totals_raw = (
         pd.concat([monthly_spend, monthly_income, monthly_invested, monthly_saved, monthly_transferred], axis=1)
-        .fillna(0).reset_index()
+        .reindex(all_months).fillna(0).reset_index()
         .rename(columns={"month": "Month"})
         .sort_values("Month")
     )

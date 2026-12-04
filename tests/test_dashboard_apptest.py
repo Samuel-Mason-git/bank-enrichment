@@ -1245,7 +1245,37 @@ def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_th
     assert _has_card(over_time, "Transferred / Excluded", "£0.00")
 
 
-_NOTE = ("This page ignores the date, category, search and exclude filters below. "
+def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
+    """A month inside the date range with no transactions is a row at £0 in
+    Monthly Totals, and the averages and their caption count it."""
+    database_functions._seed_taxonomy()
+    for tx_id, created, amount in [("tx_jan", "2026-01-15T10:00:00Z", -6000),
+                                   ("tx_mar", "2026-03-10T10:00:00Z", -3000)]:
+        write_to_db([{
+            "id": tx_id,
+            "payload": {"data": {
+                "amount": amount, "currency": "GBP", "description": "Weekly shop",
+                "category": "groceries", "merchant": {"name": "Tesco"},
+                "counterparty": {"name": ""}, "is_load": False,
+                "created": created, "settled": created,
+            }},
+            "user_context": "weekly shop", "skipped": False,
+            "received_at": created[:19], "enriched_at": created[:19],
+        }])
+        update_classification(tx_id, "Food & Drink", "Groceries", 1.0, "test")
+
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    assert "Mean across the 3 month(s) in range." in [c.value for c in over_time.caption]
+    totals = next(d.value for d in over_time.dataframe if "Savings Rate" in d.value.columns)
+    feb = totals[totals["Month"] == "2026-02"].iloc[0]
+    assert feb["Spend"] == 0
+    assert feb["Income"] == 0
+    assert totals.loc[totals["Month"] == "2026-01", "Spend"].iloc[0] == 60
+
+
+_NOTE =("This page ignores the date, category, search and exclude filters below. "
          "Export CSV still uses them.")
 
 
