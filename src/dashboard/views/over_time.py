@@ -151,7 +151,7 @@ if not filtered.empty:
     # still computed and shown in the Monthly Totals table, same as
     # Investment Rate itself only ever appears as a chart line and nowhere
     # else as a number.
-    monthly_totals_raw["Saved Rate"] = (
+    monthly_totals_raw["Put aside"] = (
         monthly_totals_raw["Saved"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
     ).round(1)
     # A previous month of exactly £0 makes pct_change() produce +inf rather
@@ -263,7 +263,7 @@ if not filtered.empty:
         st.dataframe(
             monthly_totals[[
                 "Month", "Income", "Spend", "Net", "Savings Rate",
-                "Invested", "Investment Rate", "Saved", "Saved Rate",
+                "Invested", "Investment Rate", "Saved", "Put aside",
                 "Transferred", "Income MoM", "Spend MoM",
             ]],
             width="stretch", hide_index=True,
@@ -292,9 +292,9 @@ if not filtered.empty:
                     help="Net money moved into savings categories (deposits minus withdrawals) -- "
                          "mechanically identical to Invested, kept separate so it isn't mixed with "
                          "genuine investing."),
-                "Saved Rate": st.column_config.NumberColumn(
-                    "Saved Rate", format="%.1f%%",
-                    help="Saved as a percentage of Income. Blank when there was no income that month."),
+                "Put aside": st.column_config.NumberColumn(
+                    "Put aside", format="%.1f%%",
+                    help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Transferred": st.column_config.NumberColumn(
                     "Transferred", format="£%,.2f",
                     help="Money moved to transfer or excluded categories (outgoing side only)."),
