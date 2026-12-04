@@ -1302,6 +1302,47 @@ def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
     assert totals.loc[totals["Month"] == "2026-01", "Spend"].iloc[0] == 60
 
 
+def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
+    """Avg Savings Rate skips months with no income, and its tooltip says so
+    and how many months it averages. The chart's zero line is labelled for
+    the savings rate it sits on, not as a break-even for Net."""
+    database_functions._seed_taxonomy()
+    for tx_id, created, amount, category in [
+        ("tx_jan_pay", "2026-01-25T10:00:00Z", 200000, "Salary"),
+        ("tx_jan_shop", "2026-01-15T10:00:00Z", -6000, "Groceries"),
+        ("tx_mar_shop", "2026-03-10T10:00:00Z", -3000, "Groceries"),
+        ("tx_mar_pay", "2026-03-25T10:00:00Z", 200000, "Salary"),
+    ]:
+        write_to_db([{
+            "id": tx_id,
+            "payload": {"data": {
+                "amount": amount, "currency": "GBP", "description": category,
+                "category": "salary" if category == "Salary" else "groceries",
+                "merchant": {"name": "Tesco"}, "counterparty": {"name": ""},
+                "is_load": False, "created": created, "settled": created,
+            }},
+            "user_context": category.lower(), "skipped": False,
+            "received_at": created[:19], "enriched_at": created[:19],
+        }])
+        if category == "Salary":
+            update_classification(tx_id, "Income", "Salary", 1.0, "test")
+        else:
+            update_classification(tx_id, "Food & Drink", "Groceries", 1.0, "test")
+
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    # February has no income, so the mean covers January and March only.
+    tooltip = ("Mean of the monthly savings rates for the 2 month(s) in range that had income. "
+               "Months with no income are left out.")
+    bodies = [md.value for md in over_time.markdown if md.value.strip() == tooltip]
+    assert len(bodies) == 1, [md.value for md in over_time.markdown if "savings rates" in md.value]
+
+    chart_specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    assert any("savings rate 0%" in spec for spec in chart_specs)
+    assert not any("break even" in spec for spec in chart_specs)
+
+
 _NOTE =("This page ignores the date, category, search and exclude filters below. "
          "Export CSV still uses them.")
 

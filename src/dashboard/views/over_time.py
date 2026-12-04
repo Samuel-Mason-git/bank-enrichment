@@ -180,9 +180,16 @@ if not filtered.empty:
         "Saved": (monthly_totals_raw["Saved"].mean(), False),
         "Transferred / Excluded": (monthly_totals_raw["Transferred"].mean(), False),
     }
+    # The Savings Rate mean skips months with no income (their rate is blank),
+    # so its tooltip says how many months it averages.
+    savings_rate_months = int(monthly_totals_raw["Savings Rate"].notna().sum())
+    avg_tooltips = {
+        "Savings Rate": (f"Mean of the monthly savings rates for the {savings_rate_months} month(s) "
+                         "in range that had income. Months with no income are left out."),
+    }
     _card_rows([
         (f"Avg {label}", _fmt(val, is_pct), row_colors[label],
-         f"Average monthly {label.lower()} across the selected range.", "")
+         avg_tooltips.get(label, f"Average monthly {label.lower()} across the selected range."), "")
         for label, (val, is_pct) in avg_values.items()
     ])
 
@@ -196,7 +203,7 @@ if not filtered.empty:
                          labels={"Savings Rate": "Rate (%)"},
                          markers=True)
         fig_sr.add_hline(y=0, line_dash="dash", line_color="red", opacity=0.4,
-                         annotation_text="break even", annotation_position="bottom right")
+                         annotation_text="savings rate 0%", annotation_position="bottom right")
         # showlegend: px.line leaves a lone line out of the legend, so
         # without it this one was an unlabelled green line.
         fig_sr.update_traces(name="Savings Rate (%)", line_color="#2ecc71", marker_color="#2ecc71",
