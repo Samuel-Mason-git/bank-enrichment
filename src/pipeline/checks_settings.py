@@ -15,7 +15,4 @@ MODELS = {
 AGENTS_ON = Setting("checks_agents_on", True)
 MODEL = Setting("checks_agent_model", "claude-haiku-5-5", choices=tuple(MODELS))
 
-# Whether the Overview shows the line about failed runs and check warnings. Hidden with its x; shown again here.
-OVERVIEW_LINE_ON = Setting("overview_problem_line_on", True)
-
-ALL = [AGENTS_ON, MODEL, OVERVIEW_LINE_ON]
+ALL = [AGENTS_ON, MODEL]

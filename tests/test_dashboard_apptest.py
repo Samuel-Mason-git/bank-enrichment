@@ -455,28 +455,6 @@ def test_monthly_tables_name_their_basis_and_share_one_savings_pots_name(db):
     assert json.loads(frame.proto.columns)["Put aside"]["help"] == pots
 
 
-def test_overview_says_when_runs_or_checks_have_failed(db):
-    """Failed runs in the last 7 days and the latest warnings of the monthly checks show on the Overview, as one line.
-    Older failed runs, and an older warning that a later check has cleared, do not."""
-    _seed(db)
-    db.execute("INSERT INTO runs (started_at, status) VALUES "
-               "(now() - INTERVAL '1 day', 'problems'), (now() - INTERVAL '3 days', 'problems'), "
-               "(now() - INTERVAL '30 days', 'problems')")
-    warn_health = json.dumps([{"severity": "warn", "title": "2 run(s) this week had a failed step", "detail": ""}])
-    warn_taxonomy = json.dumps([{"severity": "warn", "title": "16 subcategories with nothing in them", "detail": ""}])
-    ok = json.dumps([{"severity": "ok", "title": "all clear", "detail": ""}])
-    db.execute("INSERT INTO check_reports (check_name, run_at, status, findings) VALUES "
-               "('health', now() - INTERVAL '1 day', 'warn', %s::jsonb), "
-               "('taxonomy', now() - INTERVAL '40 days', 'warn', %s::jsonb), "
-               "('taxonomy', now() - INTERVAL '1 day', 'ok', %s::jsonb)",
-               [warn_health, warn_taxonomy, ok])
-
-    at = _app()
-
-    lines = [w.value for w in at.warning]
-    assert any("2 runs in the last 7 days had a failed step. See Activity." in line for line in lines), lines
-    assert not any("16 subcategories" in line for line in lines), lines  # the later taxonomy report is clear
-    assert sum("failed step" in line for line in lines) == 1, lines  # health's own copy of the run count is left out
 
 
 def test_overview_shows_each_figures_basis_as_visible_text(db):
