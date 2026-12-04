@@ -197,5 +197,7 @@ st.subheader("Set budgets")
 _edit_budgets(mb)
 
 st.subheader("The last six months")
+st.caption("The dashed line is today's budget, applied to every month. Past budgets are not kept, so it does not "
+           "show what the budget was in those months.")
 _history_chart()
 
