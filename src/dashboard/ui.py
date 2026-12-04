@@ -93,9 +93,16 @@ def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False,
     tooltip (hover, no JS) rather than a silent hover-anywhere-on-the-card,
     plus a faint tint and a solid edge in the row's color. reserve_delta
     keeps room for a vs-prev pill even when there isn't one, so a row's
-    cards all come out the same height. fit_width scales the figure down
+    cards all come out the same height. tooltip is shown as small text under
+    the value (no hover needed). fit_width scales the figure down
     with the card's width (Overview only); other pages keep 1.6rem."""
-    icon = _info_icon(tooltip) if tooltip else ""
+    # The definition is written under the value, not in a hover-only title, so a
+    # phone or touch screen can read it.
+    definition = (
+        f'<div style="font-size:0.72rem;line-height:1.3;margin-top:6px;'
+        f'color:rgba(255,255,255,0.75);">{html.escape(tooltip)}</div>'
+        if tooltip else ""
+    )
     delta_row = (
         f'<div style="margin-top:8px;height:20px;">{delta_html}</div>'
         if delta_html or reserve_delta else ""
@@ -108,11 +115,11 @@ def _card(label, value, color, tooltip=None, delta_html="", reserve_delta=False,
         f'padding:12px 16px;margin-bottom:12px;{container}">'
         f'<div style="font-size:0.7rem;letter-spacing:0.05em;text-transform:uppercase;'
         f'color:rgba(255,255,255,0.6);font-weight:600;white-space:nowrap;overflow:hidden;'
-        f'text-overflow:ellipsis;">{html.escape(label)}{icon}</div>'
+        f'text-overflow:ellipsis;">{html.escape(label)}</div>'
         f'<div style="{figure_size}font-weight:700;margin-top:6px;line-height:1.2;'
         f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
         f'font-variant-numeric:tabular-nums;">{html.escape(value)}</div>'
-        f'{delta_row}</div>'
+        f'{definition}{delta_row}</div>'
     )
 
 

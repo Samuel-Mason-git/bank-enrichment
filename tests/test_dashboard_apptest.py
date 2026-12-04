@@ -120,6 +120,16 @@ def test_savings_rate_shows_dash_when_no_income(db):
     assert _has_card(overview_tab, "Savings Rate", "—")
 
 
+def test_card_definitions_are_written_on_the_card_not_in_a_hover_title(db):
+    """Regression test: a card's definition was only in a hover title, so a phone
+    or touch screen could not read it. It is now small text under the value."""
+    _seed(db)
+    at = _app()
+    income = next(md.value for md in at.markdown if "Every transaction with a positive amount" in md.value)
+    assert "title=" not in income
+    assert "ⓘ" not in income
+
+
 def test_subscription_can_be_edited(db):
     """Regression test: subscriptions previously had no update path at all —
     upsert_subscription() is insert-only, so the only way to change a price
