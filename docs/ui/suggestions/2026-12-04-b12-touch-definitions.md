@@ -40,12 +40,10 @@ The plan's estimate (from the code, not a device) is the only evidence; no touch
 
 - New test, run first: `TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55445/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings tests/test_dashboard_apptest.py -k "definitions or savings_rate"`: 2 passed, 54 deselected.
 - Full suite: `TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55445/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings --cov=src --cov-fail-under=80`
-- Result: 1 failed, 1557 passed, 2 skipped. Coverage 86.31% (gate 80%).
+- Result: 1 failed, 1557 passed, 2 skipped. Coverage 86.47% (gate 80%).
 - The one failure is `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, the allowed Windows-only pre-existing failure.
 
 ## Could not check
 
 - Touch behaviour: not tested on a touch device or in touch emulation. The owner should open the Overview and Over Time on a phone (or in browser touch emulation) and confirm each card's definition can be read without hovering, and that the longer category lists on the Actual cards (which come from `_categories_for`) wrap cleanly at narrow widths.
 - Section headings (Standard, Actual and similar) still use the hover-only ⓘ. Not in this item's DONE test.
-
-## Reviewer notes
