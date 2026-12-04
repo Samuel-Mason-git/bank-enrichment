@@ -6,7 +6,7 @@ import pytest
 from dashboard_helpers import (
     FREQ_MONTHLY, ROLE_METRICS, pct_delta, detect_subscriptions, should_deactivate_subscription,
     sanitize_classification_edit, role_breakdown, merchant_display_name,
-    backup_label, backup_reason, backup_coverage, format_bytes,
+    backup_label, backup_reason, backup_coverage, format_bytes, refresh_due,
 )
 
 
@@ -21,6 +21,17 @@ def _txn_df(rows: list[dict]) -> pd.DataFrame:
 def _dates(start: str, count: int, step_days: int) -> list[str]:
     base = pd.Timestamp(start)
     return [(base + pd.Timedelta(days=step_days * i)).strftime("%Y-%m-%d") for i in range(count)]
+
+
+class TestRefreshDue:
+    def test_not_due_while_the_read_is_young(self):
+        assert refresh_due(loaded_at=1000.0, now=1044.9) is False
+
+    def test_due_once_the_read_is_45_seconds_old(self):
+        assert refresh_due(loaded_at=1000.0, now=1045.0) is True
+
+    def test_a_read_past_its_ttl_is_due(self):
+        assert refresh_due(loaded_at=1000.0, now=1090.0) is True
 
 
 class TestPctDelta:

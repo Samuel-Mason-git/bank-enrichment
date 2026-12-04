@@ -572,6 +572,14 @@ WITH pending_proposal_txns AS (
 pending_proposal AS (
     -- The earliest proposal holding each transaction (what the old per-row subquery picked).
     SELECT txn_id, MIN(proposal_id) AS proposal_id FROM pending_proposal_txns GROUP BY txn_id
+),
+latest_context AS (
+    -- Each transaction's latest context that isn't a request, read once rather than searched for each row
+    -- (the same row the old per-row LATERAL picked: the highest event_id).
+    SELECT DISTINCT ON (e.txn_id) e.txn_id, e.user_context, e.skipped, e.created_at_override, e.set_at
+    FROM context_events e
+    WHERE e.source <> 'request'
+    ORDER BY e.txn_id, e.event_id DESC
 )
 SELECT
     r.id,
@@ -602,11 +610,7 @@ SELECT
 FROM transactions_raw r
 JOIN transaction_current cur ON cur.id = r.id
 CROSS JOIN LATERAL (SELECT cur.payload->'data' AS data) d
-LEFT JOIN LATERAL (
-    SELECT * FROM context_events e
-    WHERE e.txn_id = r.id AND e.source <> 'request'
-    ORDER BY e.event_id DESC LIMIT 1
-) c ON TRUE
+LEFT JOIN latest_context c ON c.txn_id = r.id
 LEFT JOIN LATERAL (
     SELECT * FROM label_events e
     WHERE e.txn_id = r.id

@@ -114,6 +114,12 @@ def pct_delta(current: float, previous: float) -> float | None:
     return round((current - previous) / abs(previous) * 100, 1)
 
 
+def refresh_due(loaded_at: float, now: float, refresh_after: float = 45.0) -> bool:
+    """Whether a cached read loaded at `loaded_at` (seconds) should be reloaded by `now`, before its cache TTL
+    (60 s in dashboard.py) runs out, so a click after the expiry does not wait on the database."""
+    return now - loaded_at >= refresh_after
+
+
 def merchant_display_name(df: pd.DataFrame) -> pd.Series:
     """The best available payee identifier for each transaction --
     merchant_name first, falling back to counterparty_name. Many direct
