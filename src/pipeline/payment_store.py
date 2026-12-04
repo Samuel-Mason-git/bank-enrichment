@@ -5,8 +5,17 @@ from database_functions import LONDON, _now, _rows, get_con, log
 from transaction_reads import get_transaction
 
 
-STATUS_SQL = """CASE WHEN t.skipped THEN 'skipped'
+# A split payment has no category of its own: its parts do. So it's classified once every part of its latest split
+# has a category, and is still waiting for the classifier until then.
+_SPLIT_PLACED_SQL = """EXISTS (
+    SELECT 1 FROM (SELECT DISTINCT ON (txn_id) txn_id, lines FROM split_events
+                   WHERE txn_id = t.id ORDER BY txn_id, event_id DESC) s
+    WHERE jsonb_array_length(s.lines) > 0
+      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.lines) part
+                      WHERE part->>'subcategory_id' IS NULL))"""
+STATUS_SQL = f"""CASE WHEN t.skipped THEN 'skipped'
                      WHEN t.enriched_at IS NULL THEN 'pending'
+                     WHEN {_SPLIT_PLACED_SQL} THEN 'classified'
                      WHEN t.llm_subcategory IS NULL AND t.pending_category_proposal_id IS NOT NULL THEN 'held'
                      WHEN t.llm_subcategory IS NULL THEN 'enriched'
                      ELSE 'classified' END"""
