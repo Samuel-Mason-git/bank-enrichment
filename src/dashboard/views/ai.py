@@ -64,10 +64,21 @@ PERIODS = {
     "Last 30 days": (today - timedelta(days=29), today, today - timedelta(days=59), today - timedelta(days=30)),
     "All time": (None, None, None, None),
 }
+# The period each comparison note names: the one whose spend it shows (PERIODS holds its dates).
+PREVIOUS_LABELS = {
+    "This month": "Last month",
+    "Last month": "The month before",
+    "Last 30 days": "The 30 days before",
+}
 
+try:
+    first_day = first_recorded_call_day()
+except psycopg.errors.UndefinedTable:
+    first_day = None  # the table is made when the server starts; the period block below says so
+recorded_from = f"from the first call on {first_day:%d %B %Y}" if first_day else "from when this version was deployed"
 st.caption(
     "What the calls to Claude cost and did, and how good their answers turned out to be. Spend is recorded "
-    "from when this page arrived; the quality figures below use all of your history. Prices are Anthropic's "
+    f"{recorded_from}; the quality figures below use all of your history. Prices are Anthropic's "
     "(USD) on the day of each call."
 )
 
@@ -76,7 +87,6 @@ try:
     since, until, prev_since, prev_until = PERIODS[choice]
     calls = pd.DataFrame(get_calls(since, until))
     previous = pd.DataFrame(get_calls(prev_since, prev_until)) if prev_since else pd.DataFrame()
-    first_day = first_recorded_call_day()
 except psycopg.errors.UndefinedTable:
     st.info("Calls to Claude are recorded once the server is running this version (it makes the table when it "
             "starts). Nothing to show yet.")
@@ -104,7 +114,7 @@ else:
         prev_note = f"Before recording started ({first_day:%d %B %Y})." if first_day else "Before recording started."
     else:
         prev_spent = previous["cost_usd"].astype(float).sum() if not previous.empty else 0.0
-        prev_note = f"Previous {choice.lower()}: {_usd(prev_spent)}"
+        prev_note = f"{PREVIOUS_LABELS[choice]}: {_usd(prev_spent)}"
     classified = {t for ids, job in zip(calls["txn_ids"], calls["job"])
                   if job in ("match_existing", "classify_subcategories") for t in ids}
     failed = int((calls["status"] == "error").sum())

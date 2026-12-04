@@ -13,7 +13,7 @@ from backups import BACKUPS_KEPT, BackupDirError, backup_db, backup_dir, backup_
 from dashboard_helpers import (
     backup_coverage, backup_label, backup_reason, format_bytes, merchant_display_name,
 )
-from ui import _query, _card_rows
+from ui import _query, _card_rows, cached_read
 import finance_agent as fa
 import alert_settings as AS
 import app_settings
@@ -34,8 +34,11 @@ INHERIT = "(inherit)"
 # Two queries for the whole tab: every count below comes from these,
 # rather than one query per category (each of which used to rebuild every
 # transaction, so this tab alone took most of a minute on every rerun).
-_all_parents = get_parents()
-_all_subs = get_subcategories()
+# Cached for a minute (the Categories tab clears the caches when it changes anything).
+_read_parents = cached_read(get_parents)
+_read_subcategories = cached_read(get_subcategories)
+_all_parents = _read_parents()
+_all_subs = _read_subcategories()
 role_by_parent_id = {p["id"]: p["role"] for p in _all_parents}
 sub_role_info = {s["id"]: s for s in _all_subs}
 

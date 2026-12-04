@@ -64,12 +64,23 @@ def delete_rule(rule_id: int) -> None:
     get_con().execute("DELETE FROM rules WHERE id = %s", [rule_id])
 
 
+# The fields of the stored Monzo payload that a rule can match on: check_rules.payload_field reads
+# exactly these, so nothing else of each payload is selected.
+_RULE_PAYLOAD_SQL = """jsonb_build_object(
+                  'merchant', jsonb_build_object('name', raw_payload->'data'->'merchant'->'name'),
+                  'counterparty', jsonb_build_object('name', raw_payload->'data'->'counterparty'->'name'),
+                  'amount', raw_payload->'data'->'amount',
+                  'description', raw_payload->'data'->'description',
+                  'category', raw_payload->'data'->'category',
+                  'scheme', raw_payload->'data'->'scheme') AS data"""
+
+
 def get_rule_test_transactions() -> list[dict]:
     """Every transaction, newest first, with the Monzo fields rules match on
-    (the stored payload's "data") and what it has now -- for testing rules
+    (from the stored payload's "data") and what it has now -- for testing rules
     against everything that's ever come in."""
     return _rows(
-        """SELECT id, created_at, amount, merchant_name, counterparty_name, description,
-                  raw_payload->'data' AS data, user_context, skipped, llm_category, llm_subcategory
+        f"""SELECT id, created_at, amount, merchant_name, counterparty_name, description,
+                  {_RULE_PAYLOAD_SQL}, user_context, skipped, llm_category, llm_subcategory
            FROM transactions ORDER BY created_at DESC"""
     )

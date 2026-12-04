@@ -3,13 +3,14 @@ import pandas as pd
 import plotly.express as px
 import psycopg
 import streamlit as st
-from dashboard_helpers import ROLE_METRICS, pct_delta, role_breakdown
+from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
+                               role_breakdown, summary_check)
 from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
 from page_context import shared
 import app_settings
 import checks_settings as CS
 
-filtered, prev_filtered = shared('filtered_lines', 'prev_filtered_lines')
+filtered, prev_filtered, all_lines = shared('filtered_lines', 'prev_filtered_lines', 'all_lines')
 
 
 def _read_problems():
@@ -44,26 +45,12 @@ def _problem_line() -> str | None:
     return " ".join(sentences) or None
 
 
-spend_df = filtered[filtered["amount"] < 0]
-income_df = filtered[filtered["amount"] > 0]
-total_spend = abs(spend_df["amount"].sum())
-total_income = income_df["amount"].sum()
-net = total_income - total_spend
-savings_rate = (net / total_income * 100) if total_income > 0 else None
-
-prev_spend_df = prev_filtered[prev_filtered["amount"] < 0]
-prev_income_df = prev_filtered[prev_filtered["amount"] > 0]
-prev_spend = abs(prev_spend_df["amount"].sum())
-prev_income = prev_income_df["amount"].sum()
-prev_net = prev_income - prev_spend
-prev_savings_rate = (prev_net / prev_income * 100) if prev_income > 0 else None
-
-spend_d = pct_delta(total_spend, prev_spend)
-income_d = pct_delta(total_income, prev_income)
-net_d = pct_delta(net, prev_net)
-sr_d = (
-    round(savings_rate - prev_savings_rate, 1)
-    if savings_rate is not None and prev_savings_rate is not None else None
+allio = money_in_and_out(filtered)
+prev_allio = money_in_and_out(prev_filtered)
+allio_d = {key: pct_delta(allio[key], prev_allio[key]) for key in ("money_in", "money_out", "net")}
+allio_sr_d = (
+    round(allio["savings_rate"] - prev_allio["savings_rate"], 1)
+    if allio["savings_rate"] is not None and prev_allio["savings_rate"] is not None else None
 )
 
 def _categories_for(role_mask) -> str:
@@ -90,57 +77,23 @@ def _categories_for(role_mask) -> str:
         labels = labels[:10] + [f"+{len(labels) - 10} more"]
     return ", ".join(labels)
 
-# "saving"/"investment" net their two sides together (a deposit and a
-# later withdrawal are the same pot or account, so summing them gives a
-# true "how much extra is tucked away" figure). "transfer"/"excluded" stay
-# direction-restricted (outgoing only, with the incoming side as its own
-# card below) because that bucket can mix genuinely unrelated inbound and
-# outbound movements (a refund in, an unrelated bill out) -- summing every
-# sign together there would let them cancel into a number that looks
-# meaningful but isn't.
-income_mask = (filtered["role"] == "income") & (filtered["amount"] > 0)
-spend_mask = (filtered["role"] == "spend") & (filtered["amount"] < 0)
-invest_mask = filtered["role"] == "investment"
-saving_mask = filtered["role"] == "saving"
-excluded_mask = filtered["role"].isin(["transfer", "excluded"]) & (filtered["amount"] < 0)
-excluded_in_mask = filtered["role"].isin(["transfer", "excluded"]) & (filtered["amount"] > 0)
+# The Actual figures and their rows: the logic lives in dashboard_helpers (actual_totals, actual_masks), which the
+# summary check reads too. The masks are only needed here, for the category tooltips.
+actual = actual_totals(filtered)
+prev_actual = actual_totals(prev_filtered)
+masks = actual_masks(filtered)
+income_mask = masks["income"]
+spend_mask = masks["spend"]
+invest_mask = masks["invested"]
+saving_mask = masks["saved"]
+excluded_mask = masks["excluded"]
+excluded_in_mask = masks["excluded_in"]
 
-actual_income = filtered.loc[income_mask, "amount"].sum()
-actual_spend = abs(filtered.loc[spend_mask, "amount"].sum())
-invested = -filtered.loc[invest_mask, "amount"].sum()
-saved = -filtered.loc[saving_mask, "amount"].sum()
-excluded_total = abs(filtered.loc[excluded_mask, "amount"].sum())
-excluded_in = filtered.loc[excluded_in_mask, "amount"].sum()
-
-actual_net = actual_income - actual_spend
-actual_savings_rate = (actual_net / actual_income * 100) if actual_income > 0 else None
-
-prev_income_mask = (prev_filtered["role"] == "income") & (prev_filtered["amount"] > 0)
-prev_spend_mask = (prev_filtered["role"] == "spend") & (prev_filtered["amount"] < 0)
-prev_invest_mask = prev_filtered["role"] == "investment"
-prev_saving_mask = prev_filtered["role"] == "saving"
-prev_excluded_mask = prev_filtered["role"].isin(["transfer", "excluded"]) & (prev_filtered["amount"] < 0)
-prev_excluded_in_mask = prev_filtered["role"].isin(["transfer", "excluded"]) & (prev_filtered["amount"] > 0)
-
-prev_actual_income = prev_filtered.loc[prev_income_mask, "amount"].sum()
-prev_actual_spend = abs(prev_filtered.loc[prev_spend_mask, "amount"].sum())
-prev_invested = -prev_filtered.loc[prev_invest_mask, "amount"].sum()
-prev_saved = -prev_filtered.loc[prev_saving_mask, "amount"].sum()
-prev_excluded_total = abs(prev_filtered.loc[prev_excluded_mask, "amount"].sum())
-prev_excluded_in = prev_filtered.loc[prev_excluded_in_mask, "amount"].sum()
-prev_actual_net = prev_actual_income - prev_actual_spend
-prev_actual_savings_rate = (prev_actual_net / prev_actual_income * 100) if prev_actual_income > 0 else None
-
-actual_income_d = pct_delta(actual_income, prev_actual_income)
-actual_spend_d = pct_delta(actual_spend, prev_actual_spend)
-invested_d = pct_delta(invested, prev_invested)
-saved_d = pct_delta(saved, prev_saved)
-excluded_d = pct_delta(excluded_total, prev_excluded_total)
-excluded_in_d = pct_delta(excluded_in, prev_excluded_in)
-actual_net_d = pct_delta(actual_net, prev_actual_net)
+actual_d = {key: pct_delta(actual[key], prev_actual[key])
+            for key in ("income", "spend", "net", "invested", "saved", "excluded", "excluded_in")}
 actual_sr_d = (
-    round(actual_savings_rate - prev_actual_savings_rate, 1)
-    if actual_savings_rate is not None and prev_actual_savings_rate is not None else None
+    round(actual["savings_rate"] - prev_actual["savings_rate"], 1)
+    if actual["savings_rate"] is not None and prev_actual["savings_rate"] is not None else None
 )
 
 delta_direction = {
@@ -148,21 +101,22 @@ delta_direction = {
     "Savings Rate": "normal", "Invested": "normal", "Saved": "normal",
     "Transferred / Excluded": "neutral",
 }
-standard_tooltips = {
-    "Income": "Every transaction with a positive amount, regardless of category.",
-    "Spend": "Every transaction with a negative amount, regardless of category.",
-    "Net": "Standard Income minus Standard Spend.",
-    "Savings Rate": "Standard Net as a percentage of Standard Income.",
+all_tooltips = {
+    "All money in": "Every payment with a positive amount, whatever its category or role. Savings, investments and transfers coming in are in it too.",
+    "All money out": "Every payment with a negative amount, as a positive figure, whatever its category or role. Savings, investments and transfers going out are in it too.",
+    "All net": "All money in minus all money out.",
+    "All savings rate": "All net as a percentage of all money in.",
 }
 actual_static_tooltips = {
     "Net": "Actual Income minus Actual Spend.",
     "Savings Rate": "Actual Net as a percentage of Actual Income.",
 }
-standard_metrics = [
-    ("Income", total_income, income_d, False),
-    ("Spend", total_spend, spend_d, False),
-    ("Net", net, net_d, False),
-    ("Savings Rate", savings_rate, sr_d, True),
+# (card label, colour and direction key, value, change vs previous period, is a percentage)
+all_metrics = [
+    ("All money in", "Income", allio["money_in"], allio_d["money_in"], False),
+    ("All money out", "Spend", allio["money_out"], allio_d["money_out"], False),
+    ("All net", "Net", allio["net"], allio_d["net"], False),
+    ("All savings rate", "Savings Rate", allio["savings_rate"], allio_sr_d, True),
 ]
 
 # Transferred/Excluded only shows its outgoing side by default -- but it
@@ -172,21 +126,22 @@ standard_metrics = [
 # rather than letting it net invisibly against the outgoing figure or
 # vanish from the Overview entirely. Invested/Saved don't need this split
 # -- they're already netted above.
-excluded_label = "Transferred / Excluded (Outgoing)" if excluded_in > 0 else "Transferred / Excluded"
+excluded_label = "Transferred / Excluded (Outgoing)" if actual["excluded_in"] > 0 else "Transferred / Excluded"
 
 # (display label, color/delta-direction key, actual value, actual delta,
 #  categories-mask for the tooltip, is_pct)
 actual_rows = [
-    ("Income", "Income", actual_income, actual_income_d, income_mask, False),
-    ("Spend", "Spend", actual_spend, actual_spend_d, spend_mask, False),
-    ("Net", "Net", actual_net, actual_net_d, None, False),
-    ("Savings Rate", "Savings Rate", actual_savings_rate, actual_sr_d, None, True),
-    ("Invested", "Invested", invested, invested_d, invest_mask, False),
-    ("Saved", "Saved", saved, saved_d, saving_mask, False),
-    (excluded_label, "Transferred / Excluded", excluded_total, excluded_d, excluded_mask, False),
+    ("Income", "Income", actual["income"], actual_d["income"], income_mask, False),
+    ("Spend", "Spend", actual["spend"], actual_d["spend"], spend_mask, False),
+    ("Net", "Net", actual["net"], actual_d["net"], None, False),
+    ("Savings Rate", "Savings Rate", actual["savings_rate"], actual_sr_d, None, True),
+    ("Invested", "Invested", actual["invested"], actual_d["invested"], invest_mask, False),
+    ("Saved", "Saved", actual["saved"], actual_d["saved"], saving_mask, False),
+    (excluded_label, "Transferred / Excluded", actual["excluded"], actual_d["excluded"], excluded_mask, False),
 ]
-if excluded_in > 0:
-    actual_rows.append(("Transferred / Excluded (Incoming)", "Transferred / Excluded", excluded_in, excluded_in_d, excluded_in_mask, False))
+if actual["excluded_in"] > 0:
+    actual_rows.append(("Transferred / Excluded (Incoming)", "Transferred / Excluded", actual["excluded_in"],
+                        actual_d["excluded_in"], excluded_in_mask, False))
 
 # With nothing before the range (All time, say) there are no vs-prev
 # pills at all, so the cards needn't keep room for one.
@@ -213,36 +168,39 @@ if _problems:
     with x_col:
         if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
             app_settings.save(CS.OVERVIEW_LINE_ON, False)
+            st.cache_data.clear()  # Settings > Checks reads this setting from a cache
             st.rerun()
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they
 # show their own "none in range" messages); only the £0.00 cards are skipped.
 if not _range_empty:
-    _section(
-        "Standard",
-        "Every £ is counted by amount sign alone — money in is Income, "
-        "money out is Spend, regardless of category or role.",
-        "counted by amount sign",
-    )
-    _card_rows([
-        (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
-         _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
-        for label, std_val, std_d, is_pct in standard_metrics
-    ], reserve_delta=_prev_has_data, fit_width=True)
-
+    # Actual is the headline: the spend, income and saving the owner means by "spending".
     _section(
         "Actual",
         "Each category has a role (set in the Settings page) that decides what "
         "it counts as — e.g. refunds and transfers don't count as Income here.",
         "counted by category role",
     )
-    # Income/Spend/Net/Savings Rate first, so they sit under the same cards in
-    # Standard; where the money went besides spending on the row below.
+    # Income/Spend/Net/Savings Rate first; where the money went besides spending on the row below.
     _card_rows([
         (label, _fmt(act_val, is_pct), row_colors[color_key],
          _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
          _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
         for label, color_key, act_val, act_d, mask, is_pct in actual_rows
+    ], reserve_delta=_prev_has_data, fit_width=True)
+
+    # Every payment, by sign alone, for the owner's money in and out. Its own section, with its own labels, so
+    # no card here shares a name with an Actual card that shows a different figure.
+    _section(
+        "All money in and out",
+        "Every payment, whatever its category or role. Savings, investments and transfers are counted too, by "
+        "sign alone, so these totals are not the Actual spend and income above.",
+        "counted by amount sign alone",
+    )
+    _card_rows([
+        (label, _fmt(all_val, is_pct), row_colors[color_key], all_tooltips[label],
+         _delta_badge(all_d, "pp" if is_pct else "%", delta_direction[color_key]))
+        for label, color_key, all_val, all_d, is_pct in all_metrics
     ], reserve_delta=_prev_has_data, fit_width=True)
 
 st.divider()
@@ -369,3 +327,28 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
         )
     else:
         st.info("No data in current filter range.")
+
+def _read_summaries():
+    """The weekly and monthly summaries, as they were sent. Read only."""
+    return _query("SELECT period, period_key, sent_at, total_spend, total_income, net, total_invested, total_saved "
+                  "FROM summaries")
+
+
+_read_summaries = cached_read(_read_summaries)
+
+st.divider()
+with st.expander("Sent summaries, checked against this page", expanded=False):
+    _sent = _read_summaries()
+    if not _sent:
+        st.info("No weekly or monthly summaries have been sent yet.")
+    else:
+        st.caption("Each Telegram summary as it was sent, beside the Actual figure this page gives for the same "
+                   "period now, over all payments (the sidebar filters do not apply here). Differs means the page "
+                   "gives a different figure from the one sent, usually because a payment was recategorised after "
+                   "the message went out.")
+        _sent_table = summary_check(_sent, all_lines)
+        st.dataframe(
+            _sent_table, hide_index=True, width="stretch",
+            column_config={col: st.column_config.NumberColumn(col, format="£%,.2f")
+                           for col in _sent_table.columns if col.endswith((" sent", " now"))},
+        )

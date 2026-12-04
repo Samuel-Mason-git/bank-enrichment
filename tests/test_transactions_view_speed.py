@@ -5,7 +5,7 @@ proposal id still picks the same proposal as the old per-row search did."""
 import json
 import time
 
-from tests.server_helpers import add_context, add_label, add_transaction, seed_taxonomy, transaction
+from tests.server_helpers import add_context, add_label, add_request, add_transaction, seed_taxonomy, transaction
 
 
 def _propose(con, proposal_id, txn_ids):
@@ -40,6 +40,26 @@ class TestReadingTheView:
     def test_the_plan_has_no_per_row_subquery(self, pg):
         plan = "\n".join(r[0] for r in pg.execute("EXPLAIN (COSTS OFF) SELECT * FROM transactions").fetchall())
         assert "SubPlan" not in plan
+
+    def test_the_context_lookup_runs_once_not_once_per_transaction(self, pg):
+        """Every node that reads context_events runs once for the whole view, not once per transaction."""
+        for n in range(300):
+            txn_id = f"tx_{n:04d}"
+            add_transaction(pg, txn_id, received_at="2026-10-01 12:00:01")
+            add_context(pg, txn_id, context="lunch")
+            if n % 4 == 0:
+                add_request(pg, txn_id)
+        plan = pg.execute("EXPLAIN (ANALYZE, FORMAT JSON) SELECT * FROM transactions").fetchone()[0][0]["Plan"]
+
+        def nodes_on_context_events(node):
+            if node.get("Relation Name") == "context_events" or node.get("Index Name") == "context_events_by_txn":
+                yield node
+            for child in node.get("Plans", []):
+                yield from nodes_on_context_events(child)
+
+        loops = [node["Actual Loops"] for node in nodes_on_context_events(plan)]
+        assert loops, "the plan should read context_events"
+        assert max(loops) == 1, f"context_events is read {max(loops)} times, once per transaction"
 
     def test_the_roles_view_reads_a_thousand_transactions_quickly(self, pg):
         seed_taxonomy(pg)
