@@ -1154,3 +1154,21 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert other, "expected card figures on the Transactions page"
     assert all("font-size:1.6rem" in value for value in other)
     assert not any("cqw" in value or "container-type" in value for value in other)
+
+
+def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_the_card(db):
+    """The chart heading names what its lines show (savings rate, investment
+    rate, net), and the Monthly Totals column for transfers uses the same
+    name as the Averages card and the Overview."""
+    _seed_investment_and_saving(db)
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    headings = [s.value for s in over_time.subheader]
+    assert "Savings rate, investment rate and net over time" in headings, headings
+    assert "Savings & Investing Over Time" not in headings, headings
+
+    totals = next(d for d in over_time.dataframe if "Savings Rate" in d.value.columns)
+    labels = {key: cfg.get("label", key) for key, cfg in json.loads(totals.proto.columns).items()}
+    assert labels["Transferred"] == "Transferred / Excluded", labels
+    assert _has_card(over_time, "Transferred / Excluded", "£0.00")
