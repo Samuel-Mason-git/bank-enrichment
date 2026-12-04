@@ -111,7 +111,7 @@ except psycopg.errors.UndefinedTable:
 fig = go.Figure()
 fig.add_bar(x=by_day["day"], y=by_day["errors"], name="Errors", marker_color="rgba(231, 76, 60, 0.85)")
 fig.add_bar(x=by_day["day"], y=by_day["warnings"], name="Warnings", marker_color="rgba(241, 196, 15, 0.8)")
-fig.add_scatter(x=by_day["day"], y=by_day["payments"], name="Payments received", mode="lines+markers",
+fig.add_scatter(x=by_day["day"], y=by_day["payments"], name="Arrived that day", mode="lines+markers",
                 yaxis="y2", line=dict(color="rgba(52, 152, 219, 0.9)"))
 fig.update_layout(
     barmode="stack", height=240, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
@@ -161,7 +161,7 @@ _card_rows([
      "Errors and warnings logged by the server or the worker.", ""),
     ("Claude", f"{spend['calls']} · ${spend['cost_usd']:.2f}" if spend else "—", ACTIVITY_COLOR,
      "Calls to Claude and what they cost (see AI usage).", ""),
-    ("Payments received", str(int((kinds == "arrived").sum())), ACTIVITY_COLOR, "New payments from Monzo.", ""),
+    ("Arrived that day", str(int((kinds == "arrived").sum())), ACTIVITY_COLOR, "New payments from Monzo.", ""),
     ("Questions sent", str(int((kinds == "asked").sum())), ACTIVITY_COLOR, "Telegram cards and nudges.", ""),
     ("Answers and skips", str(int(kinds.isin(["context", "skipped"]).sum())), ACTIVITY_COLOR,
      "Context given or payments skipped, by you or a rule.", ""),

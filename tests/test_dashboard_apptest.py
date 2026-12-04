@@ -120,6 +120,39 @@ def test_savings_rate_shows_dash_when_no_income(db):
     assert _has_card(overview_tab, "Savings Rate", "—")
 
 
+def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
+    """Regression test: a card's definition was only in a hover title, so a phone
+    or touch screen could not read it. The card now has no title or ⓘ of its own,
+    and its definition sits in a st.popover under it, opened by tapping ⓘ.
+    Checked on one card per page that passes a definition: Overview, Over Time
+    and Drill-Down."""
+    _seed(db)
+    update_classification("tx_001", "Food & Drink", "Groceries", 1.0, "test")
+
+    def _card_markdowns(at, label: str) -> list[str]:
+        """The markdown elements that draw this label's cards (its label is the uppercase caption in a card's div).
+        Overview has two Income cards (Standard and Actual), so this is a list."""
+        cards = [md.value for md in at.markdown if f">{label}</div>" in md.value and "background:" in md.value]
+        assert cards, f"expected a {label!r} card"
+        return cards
+
+    cases = [
+        ("overview", "Income", "Every transaction with a positive amount, regardless of category."),
+        ("over_time", "Avg Income", "Average monthly income across the selected range."),
+        ("drill_down", "Transactions", "Transactions in this category, in the selected range."),
+    ]
+    for page, label, definition in cases:
+        at = _app(page)
+        assert not at.exception
+        for card in _card_markdowns(at, label):
+            assert "title=" not in card, page
+            assert "ⓘ" not in card, page
+            assert definition not in card, page
+        # The definition is in the popover's body, once on the page.
+        bodies = [md.value for md in at.markdown if md.value.strip() == definition]
+        assert len(bodies) == 1, (page, label)
+
+
 def test_subscription_can_be_edited(db):
     """Regression test: subscriptions previously had no update path at all —
     upsert_subscription() is insert-only, so the only way to change a price
@@ -347,7 +380,7 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert outgoing.value and incoming.value
     assert any(i.value == f"No {outgoing.value.lower()} in range." for i in at.info)
     assert any(i.value == f"No {incoming.value.lower()} in range." for i in at.info)
-    assert any(exp.label == "Monthly breakdown" for exp in at.expander)
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in at.expander)
 
     at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
     at.sidebar.date_input(key="date_to").set_value(date(2026, 9, 25)).run()  # the last payment
@@ -356,6 +389,42 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert not any(i.value == "No payments in this range." for i in at.info)
     assert any("transactions" in c.value for c in at.caption)
     assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
+
+
+def test_monthly_tables_name_their_basis_and_share_one_savings_pots_name(db):
+    """The Overview's monthly breakdown says it is Actual, and the share of income
+    put into savings pots has one name and one help text on the Overview and Over
+    Time, so two near-identical rate columns are not shown."""
+    _seed_investment_and_saving(db)  # Invested £250.00 and Saved £500.00, both in Oct 2026 (asserted above)
+    write_to_db([{"id": "tx_salary_oct", "payload": {"data": {
+        "amount": 200000, "currency": "GBP", "description": "Salary",
+        "category": "income", "merchant": None,
+        "counterparty": {"name": ""}, "is_load": False,
+        "created": "2026-10-01T10:00:00Z", "settled": "2026-10-01T10:00:00Z",
+    }}, "user_context": "salary", "skipped": False,
+     "received_at": "2026-10-01T10:00:00", "enriched_at": "2026-10-01T10:00:01"}])
+    update_classification("tx_salary_oct", "Income", "Salary", 1.0, "test")  # £2,000.00 Actual Income (as in the refund test)
+    pots = "Saved into savings pots, as a share of Income. Blank when there was no income that month."
+    overview = _app()
+    assert any(exp.label == "Monthly breakdown (Actual)" for exp in overview.expander)
+    # The Actual cards, as the existing tests assert them, match the monthly table's October row.
+    assert _has_card(overview, "Income", "£2,000.00")
+    assert _has_card(overview, "Invested", "£250.00")
+    assert _has_card(overview, "Saved", "£500.00")
+    frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
+    oct_row = frame.value.set_index("Month").loc["2026-10"]
+    assert oct_row["Income"] == 2000.0
+    assert oct_row["Invested"] == 250.0
+    assert oct_row["Saved"] == 500.0
+    assert oct_row["Net"] == 2000.0
+    assert oct_row["Savings Rate"] == 100.0
+    assert oct_row["Put aside"] == 25.0  # the same figure the old "Saved Rate" column showed
+    assert "Saved Rate" not in frame.value.columns
+    assert json.loads(frame.proto.columns)["Put aside"]["help"] == pots
+    over_time = _app("over_time")
+    frame = next(d for d in over_time.dataframe if "Put aside" in d.value.columns)
+    assert "Saved Rate" not in frame.value.columns
+    assert json.loads(frame.proto.columns)["Put aside"]["help"] == pots
 
 
 def test_overview_says_when_runs_or_checks_have_failed(db):
@@ -617,7 +686,9 @@ def test_biggest_transaction_card_shows_counterparty_not_unknown(db):
     at = _app("transactions")
     txns_tab = at
     assert not at.exception
-    assert _has_card(txns_tab, "Biggest Transaction", "Landlord")
+    # The counterparty is the Biggest Transaction card's definition, which opens in its popover (not the card).
+    assert any(md.value.startswith("Landlord on ") for md in txns_tab.markdown)
+    assert not any("Unknown on " in md.value for md in txns_tab.markdown)
     assert _has_card(txns_tab, "Unique Merchants", "2")
 
 
@@ -1154,3 +1225,85 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert other, "expected card figures on the Transactions page"
     assert all("font-size:1.6rem" in value for value in other)
     assert not any("cqw" in value or "container-type" in value for value in other)
+
+
+def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_the_card(db):
+    """The chart heading names what its lines show (savings rate, investment
+    rate, net), and the Monthly Totals column for transfers uses the same
+    name as the Averages card and the Overview."""
+    _seed_investment_and_saving(db)
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    headings = [s.value for s in over_time.subheader]
+    assert "Savings rate, investment rate and net over time" in headings, headings
+    assert "Savings & Investing Over Time" not in headings, headings
+
+    totals = next(d for d in over_time.dataframe if "Savings Rate" in d.value.columns)
+    labels = {key: cfg.get("label", key) for key, cfg in json.loads(totals.proto.columns).items()}
+    assert labels["Transferred"] == "Transferred / Excluded", labels
+    assert _has_card(over_time, "Transferred / Excluded", "£0.00")
+
+
+_NOTE = ("This page ignores the date, category, search and exclude filters below. "
+         "Export CSV still uses them.")
+
+
+@pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",
+                                  "rules", "activity", "ai"])
+def test_sidebar_says_when_a_page_ignores_its_filters(db, page):
+    """Pages that take no sidebar filters say so under the sidebar's heading."""
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert [c.value for c in at.sidebar.caption].count(_NOTE) == 1, [c.value for c in at.sidebar.caption]
+
+
+@pytest.mark.parametrize("page", ["overview", "over_time", "transactions", "drill_down", "merchants"])
+def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert _NOTE not in [c.value for c in at.sidebar.caption]
+
+
+class TestInvestmentRateMatchesOverTime:
+    """Item 10: the Overview's monthly table carries the same Investment Rate
+    (Invested as a share of Income) that Over Time already shows for the
+    same month."""
+
+    def test_overview_and_over_time_show_the_same_investment_rate(self, db):
+        database_functions._seed_taxonomy()
+        write_to_db([
+            {"id": "tx_inc", "payload": {"data": {
+                "amount": 200000, "currency": "GBP", "description": "Salary",
+                "category": "income", "merchant": None,
+                "counterparty": {"name": ""}, "is_load": False,
+                "created": "2026-10-05T10:00:00Z", "settled": "2026-10-05T10:00:00Z",
+            }}, "user_context": "salary", "skipped": False,
+             "received_at": "2026-10-05T10:00:00", "enriched_at": "2026-10-05T10:00:01"},
+            {"id": "tx_invest", "payload": {"data": {
+                "amount": -50000, "currency": "GBP", "description": "212TRW2R2212T",
+                "category": "general", "merchant": None, "counterparty": {"name": "Trading 212"},
+                "is_load": False, "created": "2026-10-19T12:13:26Z", "settled": "2026-10-19T12:13:26Z",
+            }}, "user_context": "Invested into HSBC MSCI world", "skipped": False,
+             "received_at": "2026-10-19T12:13:27", "enriched_at": "2026-10-19T12:14:32"},
+        ])
+        invest_parent = subcategory_profiles.upsert_parent("Investments")
+        subcategory_profiles.upsert_subcategory("General Investment Account Contributions", invest_parent)
+        taxonomy_edit.set_parent_role(invest_parent, "investment")
+        update_classification("tx_inc", "Income", "Salary", 1.0, "test")
+        update_classification("tx_invest", "Investments", "General Investment Account Contributions", None, "test")
+
+        overview = _app()
+        assert not overview.exception
+        overview_df = next(df.value for df in overview.dataframe if "Investment Rate" in df.value.columns)
+        overview_rate = overview_df.iloc[0]["Investment Rate"]
+
+        over_time = _app("over_time")
+        assert not over_time.exception
+        over_time_df = next(df.value for df in over_time.dataframe if "Investment Rate" in df.value.columns)
+        over_time_rate = over_time_df.loc[over_time_df["Month"] == "2026-10", "Investment Rate"].iloc[0]
+
+        assert overview_rate == pytest.approx(25.0)
+        assert overview_rate == pytest.approx(over_time_rate)
