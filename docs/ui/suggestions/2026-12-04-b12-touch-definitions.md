@@ -4,7 +4,7 @@
 
 ### 12. Card definitions appear only on hover, so they cannot be read on a phone
 - lens: look (labels and density)
-- Where: `src/dashboard/ui.py`, `_info_icon` (origin/main line 35: an ⓘ with a `title` attribute), used by the card and section helpers. Cards that carry definitions include `src/dashboard/views/overview.py` (the card definitions, worktree lines 116-125) and `over_time.py` (worktree lines 178-180).
+- Where: `src/dashboard/ui.py`, `_info_icon` (origin/main line 35: an ⓘ with a `title` attribute), used by the card and section helpers. Cards that carry definitions include `src/dashboard/views/overview.py` (the card definitions, `standard_tooltips` at head line 151) and `over_time.py` (head line 180).
 - What a person sees now: the definition of each card (what "Actual Net" counts, say) shows only when the pointer rests on a small ⓘ. There is no click or focus handler in `ui.py`.
 - Why it matters for the purpose: on a phone or touch screen there is no hover, so the definitions cannot be read there, and they are how an owner checks a figure.
 - Evidence: the `title` attribute on origin/main line 35. Estimate from the code, not tested on a touch device.
