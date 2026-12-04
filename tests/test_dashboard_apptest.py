@@ -1174,6 +1174,28 @@ def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_th
     assert _has_card(over_time, "Transferred / Excluded", "£0.00")
 
 
+_NOTE = ("This page ignores the date, category, search and exclude filters below. "
+         "Export CSV still uses them.")
+
+
+@pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",
+                                  "rules", "activity", "ai"])
+def test_sidebar_says_when_a_page_ignores_its_filters(db, page):
+    """Pages that take no sidebar filters say so under the sidebar's heading."""
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert [c.value for c in at.sidebar.caption].count(_NOTE) == 1, [c.value for c in at.sidebar.caption]
+
+
+@pytest.mark.parametrize("page", ["overview", "over_time", "transactions", "drill_down", "merchants"])
+def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
+    _seed(db)
+    at = _app(page)
+    assert not at.exception
+    assert _NOTE not in [c.value for c in at.sidebar.caption]
+
+
 class TestInvestmentRateMatchesOverTime:
     """Item 10: the Overview's monthly table carries the same Investment Rate
     (Invested as a share of Income) that Over Time already shows for the
