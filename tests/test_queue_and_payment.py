@@ -1,6 +1,7 @@
 """The dashboard's Queue and Payment pages: what they read (the queue, one
 payment's history) and what they write (context, skip, unskip, delete) --
 written the way the server writes them."""
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -128,6 +129,18 @@ def test_queue_page_shows_what_is_waiting(db):
     table = at.dataframe[0].value
     assert set(table["Payee"]) == {"Tesco", "Boots"}
     assert table.loc[table["Payee"] == "Tesco", "Times asked"].item() == 2
+
+
+def test_queue_names_its_payment_count_as_all_time(db):
+    _seed(db)
+    expected = payment_store.get_lifetime_stats()["received"]
+    at = _app("queue")
+    assert not at.exception
+    cards = " ".join(md.value for md in at.markdown)
+    assert "Payments received, all time" in cards
+    assert "Payments received" not in cards.replace("Payments received, all time", ""), "bare label still on Queue"
+    shown = re.search(r"Payments received, all time.*?</div><div[^>]*>([^<]*)</div>", cards, re.S)
+    assert shown and shown.group(1) == f"{expected:,}" == "3"
 
 
 def test_payment_page_shows_history_and_answers(db):
