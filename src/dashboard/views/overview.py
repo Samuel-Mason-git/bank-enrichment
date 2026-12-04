@@ -341,6 +341,8 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
         _per_income = _monthly["_income"].where(_monthly["_income"] > 0)
         _monthly["Savings Rate"] = _monthly["Net"] / _per_income * 100
         _monthly["Put aside"] = _monthly["_saved"] / _per_income * 100
+        _monthly["Saved Rate"] = _monthly["_saved"] / _per_income * 100
+        _monthly["Investment Rate"] = _monthly["_invested"] / _per_income * 100
         _monthly = _monthly.rename(columns={
             "_month": "Month", "_income": "Income",
             "_spend": "Spend", "_invested": "Invested", "_saved": "Saved",
@@ -351,6 +353,7 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
         st.dataframe(
             _monthly[["Month", "Income", "Spend", "Invested", "Saved",
                       "Net", "Savings Rate", "Put aside"]],
+                      "Net", "Savings Rate", "Saved Rate", "Investment Rate"]],
             hide_index=True, width="stretch",
             column_config={
                 "Income": _money("Income"), "Spend": _money("Spend"),
@@ -362,6 +365,10 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
                 "Put aside": st.column_config.NumberColumn(
                     "Put aside", format="%.1f%%",
                     help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
+                "Saved Rate": st.column_config.NumberColumn(
+                    "Saved Rate", format="%.1f%%", help="Saved as a share of Income."),
+                "Investment Rate": st.column_config.NumberColumn(
+                    "Investment Rate", format="%.1f%%", help="Invested as a share of Income."),
             },
         )
     else:
