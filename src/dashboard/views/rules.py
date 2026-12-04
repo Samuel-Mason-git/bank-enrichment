@@ -13,13 +13,24 @@ from dashboard_helpers import (
 from transaction_reads import get_subcategories
 from rule_store import add_rule, delete_rule, get_rule_test_transactions, get_rules, toggle_rule, update_rule
 from check_rules import payload_field
-from ui import _fmt, _card_rows
+from ui import _fmt, _card_rows, cached_read
+
+# Rules and subcategories change only when the owner saves here (or on Settings, which clears
+# every cache), so they're read once a minute rather than on every click; the saves below clear them.
+_cached_rules = cached_read(get_rules)
+_cached_subcategories = cached_read(get_subcategories)
 
 
 @st.cache_data(ttl=60, show_spinner="Loading payments for rules...")
 @with_retry_on_drop
 def load_rule_transactions() -> list[dict]:
     return get_rule_test_transactions()
+
+
+def _rules_changed() -> None:
+    """Forget the cached rules and subcategories, so the next read sees the change."""
+    _cached_rules.clear()
+    _cached_subcategories.clear()
 
 
 _RULE_DEFAULTS = {
@@ -73,15 +84,18 @@ def _rule_save() -> None:
     else:
         add_rule(rule)
         st.session_state.rule_flash = f"Added “{rule['name']}”. It applies to payments from now on."
+    _rules_changed()
     _rule_reset()
 
 
 def _rule_toggle(rule_id: int) -> None:
     toggle_rule(rule_id)
+    _rules_changed()
 
 
 def _rule_delete(rule: dict) -> None:
     delete_rule(rule["id"])
+    _rules_changed()
     if st.session_state.rule_editing == rule["id"]:
         _rule_reset()
     st.session_state.rule_confirm_del = None
@@ -151,7 +165,7 @@ if st.session_state.rule_flash:
     st.success(st.session_state.rule_flash)
     st.session_state.rule_flash = None
 
-rules = get_rules()
+rules = _cached_rules()
 rule_txns = load_rule_transactions()
 rule_txn_by_id = {t["id"]: t for t in rule_txns}
 rule_by_id = {r["id"]: r for r in rules}
@@ -187,7 +201,7 @@ editing = rule_by_id.get(st.session_state.rule_editing)
 if st.session_state.rule_editing and not editing:  # deleted meanwhile
     st.session_state.rule_editing = None
 
-live_subs = get_subcategories()
+live_subs = _cached_subcategories()
 place_label = {s["id"]: f"{s['parent_name']} › {s['name']}" for s in live_subs}
 if editing and editing["subcategory_id"] and editing["subcategory_id"] not in place_label:
     place_label[editing["subcategory_id"]] = (
