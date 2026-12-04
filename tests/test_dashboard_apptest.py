@@ -109,6 +109,33 @@ def test_subscription_delete_requires_confirmation(db):
     assert any("Delete" in w.value for w in at.warning)
 
 
+def test_auto_switched_off_subscription_is_named_in_a_notice(db):
+    """A subscription with no matching payment in two months is switched off on
+    the first load of a session. The page must say which one, and why, so the
+    lower Est. Monthly Cost is not a silent change."""
+    _seed(db)
+    subscriptions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
+
+    at = _app("subscriptions")
+    assert not at.exception
+    assert [s["active"] for s in subscriptions.get_subscriptions()] == [False]
+    notices = [i.value for i in at.info]
+    assert any("Netflix" in n and "no matching payment" in n for n in notices), notices
+
+
+def test_subscriptions_tooltip_says_inactive_are_excluded(db):
+    """The Est. Monthly Cost definition must say inactive subscriptions are left out."""
+    _seed(db)
+    subscriptions.upsert_subscription("Netflix", 9.99, "monthly", "Netflix")
+    definition = ("Sum of every active subscription's amount, normalized to a monthly rate. "
+                  "Inactive subscriptions are excluded.")
+
+    at = _app("subscriptions")
+    assert not at.exception
+    bodies = [md.value for md in at.markdown if md.value.strip() == definition]
+    assert len(bodies) == 1
+
+
 def test_savings_rate_shows_dash_when_no_income(db):
     """Regression test: with only spend and zero income in range, Savings Rate
     used to show a misleading '0.0%' (implying break-even) instead of '—'
