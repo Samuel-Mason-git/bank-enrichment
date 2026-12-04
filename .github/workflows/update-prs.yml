@@ -1,0 +1,37 @@
+# When main moves, bring every open pull request up to date with it (GitHub's "Update branch"), so they don't drift
+# behind and stop merging cleanly. Uses only the GitHub CLI and the run's own token: no third-party action.
+#
+# Skipped: drafts, and Dependabot's PRs (they're rebased by Dependabot). A PR that can't be updated (for example
+# because it conflicts) is reported in the log and left alone.
+#
+# Caveat: a branch updated with this token doesn't trigger a new CI run, so check the PR's checks once it's updated.
+name: Update open pull requests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update each open pull request from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr list --repo "$REPO" --state open --limit 200 \
+            --json number,isDraft,author \
+            --jq '.[] | select(.isDraft == false and .author.login != "app/dependabot") | .number' |
+          while read -r number; do
+            if gh pr update-branch "$number" --repo "$REPO"; then
+              echo "updated #$number"
+            else
+              echo "could not update #$number (left alone)"
+            fi
+          done
