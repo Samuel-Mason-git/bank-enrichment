@@ -314,7 +314,7 @@ _breakdown_chart(chart_col1, "overview_outgoing", outgoing_metric, outgoing_metr
 _breakdown_chart(chart_col2, "overview_incoming", incoming_metric, incoming_metric, "Greens", sign="positive")
 
 st.divider()
-with st.expander("Monthly breakdown", expanded=False):
+with st.expander("Monthly breakdown (Actual)", expanded=False):
     if not filtered.empty and "created_at" in filtered.columns:
         _mdf = filtered.copy()
         _mdf["_month"] = pd.to_datetime(_mdf["created_at"]).dt.to_period("M").astype(str)
@@ -340,7 +340,7 @@ with st.expander("Monthly breakdown", expanded=False):
         _monthly["Net"] = (_monthly["_income"] - _monthly["_spend"]).round(2)
         _per_income = _monthly["_income"].where(_monthly["_income"] > 0)
         _monthly["Savings Rate"] = _monthly["Net"] / _per_income * 100
-        _monthly["Saved Rate"] = _monthly["_saved"] / _per_income * 100
+        _monthly["Put aside"] = _monthly["_saved"] / _per_income * 100
         _monthly["Investment Rate"] = _monthly["_invested"] / _per_income * 100
         _monthly = _monthly.rename(columns={
             "_month": "Month", "_income": "Income",
@@ -351,7 +351,7 @@ with st.expander("Monthly breakdown", expanded=False):
                    "Net and Savings Rate follow from them.")
         st.dataframe(
             _monthly[["Month", "Income", "Spend", "Invested", "Saved",
-                      "Net", "Savings Rate", "Saved Rate", "Investment Rate"]],
+                      "Net", "Savings Rate", "Put aside", "Investment Rate"]],
             hide_index=True, width="stretch",
             column_config={
                 "Income": _money("Income"), "Spend": _money("Spend"),
@@ -360,8 +360,9 @@ with st.expander("Monthly breakdown", expanded=False):
                 "Net": _money("Net", "Income minus Spend."),
                 "Savings Rate": st.column_config.NumberColumn(
                     "Savings Rate", format="%.1f%%", help="Net as a share of Income."),
-                "Saved Rate": st.column_config.NumberColumn(
-                    "Saved Rate", format="%.1f%%", help="Saved as a share of Income."),
+                "Put aside": st.column_config.NumberColumn(
+                    "Put aside", format="%.1f%%",
+                    help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Investment Rate": st.column_config.NumberColumn(
                     "Investment Rate", format="%.1f%%", help="Invested as a share of Income."),
             },
