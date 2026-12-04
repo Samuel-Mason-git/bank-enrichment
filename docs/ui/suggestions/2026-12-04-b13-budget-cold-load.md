@@ -18,7 +18,7 @@ Owner approval: given on 4 Dec 2026.
 
 - Before (test DB seed, see Timing): a cold Budget load read `transaction_lines` 3 times (the selected month's standing, its suggestions' spend window, and the six-month history), and a month change read it 2 more times.
 - The code path is in `src/dashboard/views/budget.py` (`_standing`, `_history`) and `src/pipeline/budgets.py` (`spent_by_category`, `suggestions`, `month_budgets`, `history`), each of which ran its own grouped query over `transaction_lines`.
-- Line numbers on this branch (PR head 047e29e, not origin/main): `budgets.py` `spent_by_category` line 135, `spend_by_month` line 148, `_spent_in` line 163, `suggestions` line 173, `month_budgets` line 262, `history` line 305. `budget.py` `_spend` line 24, `_standing` line 31, `_history` line 37.
+- Line numbers on this branch (PR head dcf1559, not origin/main): `budgets.py` `spent_by_category` line 135, `spend_by_month` line 148, `_spent_in` line 163, `suggestions` line 173, `month_budgets` line 262, `history` line 305. `budget.py` `_spend` line 24, `_standing` line 31, `_history` line 37.
 
 ## What changed
 
@@ -29,7 +29,7 @@ Owner approval: given on 4 Dec 2026.
   - `spent_by_category` is unchanged (still used by `week_alert_due`).
   - `suggestions` still runs its one `transaction_roles` count query; that is not a `transaction_lines` read.
 - `src/dashboard/views/budget.py`: a new cached `_spend()` reads the ledger once for the sixteen months the page can need (the selected month back eleven months, plus its three suggestion months, and the six history months). `_standing` and `_history` pass it in. The 60 s cache and its clearing on save are unchanged.
-- `tests/test_budgets.py`: `test_one_shared_read_gives_the_same_history_and_standings`. Hard-coded history values for the `shop` fixture (Jul 90, Aug 120, Sep 145, Oct 110, budgets 250), and hard-coded `month_budgets` values for Sep and Oct (budgets Food & Drink 200, Shopping 50: day, days, statuses with projected, state and note), captured from origin/main's code on the same data. The shared-read standings are also checked equal to the standalone ones.
+- `tests/test_budgets.py`: `test_one_shared_read_gives_the_same_history_and_standings`. Hard-coded history values for the `shop` fixture (Jul 90, Aug 120, Sep 145, Oct 110, budgets 250), and hard-coded `month_budgets` values for Sep and Oct (budgets Food & Drink 200, Shopping 50: day, days, statuses with projected, state and note), captured from origin/main's code on the same data. The shared-read standings are also checked equal to the standalone ones. `test_an_unbudgeted_category_gets_its_spend_and_suggestion_from_the_shared_read`: the same hard-coded approach for Sep and Oct with Shopping unbudgeted (its spend, suggested amount, and the Food & Drink standing), captured from origin/main on the same seed.
 - `tests/test_budget_page.py`: `test_a_cold_budget_load_reads_the_ledger_once`. Counts `transaction_lines` reads on the connection: exactly 1 on a cold load, no extra read when the month is changed, and no extra read on a rerun for the same month.
 - No schema, worker, payments or splits changes. No new dependencies.
 
@@ -43,7 +43,7 @@ Targeted, after the change:
 TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55446/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings tests/test_budgets.py tests/test_budget_page.py
 ```
 
-Result: 53 passed.
+Result: 54 passed.
 
 Full suite:
 
@@ -51,7 +51,7 @@ Full suite:
 TEST_POSTGRES_URL=postgresql://postgres:x@localhost:55446/postgres REQUIRE_POSTGRES_TESTS=1 poetry run pytest -q -p no:warnings --cov=src --cov-fail-under=80
 ```
 
-Result: 1 failed, 1558 passed, 2 skipped in 215.40s. Coverage 86.33% (gate 80%, reached). The one failure is `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, the allowed Windows-only failure. The pytest exit code is 1 only because of it.
+Result: 1 failed, 1559 passed, 2 skipped in 180.49s. Coverage 86.33% (gate 80%, reached). The one failure is `tests/test_backup_location.py::test_a_windows_path_is_refused_with_the_wsl_form`, the allowed Windows-only failure. The pytest exit code is 1 only because of it.
 
 Figures check (not committed, a temporary probe run before and after): for each of the 12 selectable months, `month_budgets` (all fields, via `dataclasses.asdict`), plus `history(6)`, on a seeded database. Result: identical before and after, and the rendered Budget page cards (the markdown text) for the default month and September are identical.
 
