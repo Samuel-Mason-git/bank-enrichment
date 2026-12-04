@@ -43,6 +43,8 @@ STATE_COLOUR = {"over": RED, "near": AMBER, "pace": AMBER, "ok": GREEN}
 STATE_LABEL = {"over": "🔴 Over", "near": "🟠 Nearly used", "pace": "🟠 Off pace", "ok": "🟢 On track"}
 CARD = "rgba(31, 58, 95, 0.12)"
 MUTED = "#8a94a0"
+# The kinds of alert as the Telegram messages name them.
+ALERT_LABEL = {"early": "Halfway", "near": "Nearly used", "over": "Over budget", "pace": "Off pace"}
 
 
 def _fill_chart(mb: bg.MonthBudgets) -> None:
@@ -155,6 +157,24 @@ def _edit_budgets(mb: bg.MonthBudgets) -> None:
         st.success(f"Saved {n} change{'s' if n != 1 else ''}." if n else "Nothing had changed.")
 
 
+def _alert_history() -> None:
+    """Every budget alert sent, by month, newest first. Nothing is left out."""
+    rows = bg.alert_history()
+    if not rows:
+        st.info("No budget alerts have been sent yet.")
+        return
+    by_month: dict[date, list[dict]] = {}
+    for r in rows:
+        by_month.setdefault(r["month"], []).append(r)
+    for i, (month, alerts) in enumerate(by_month.items()):
+        n = len(alerts)
+        with st.expander(f"{month:%B %Y}: {n} alert{'s' if n != 1 else ''}", expanded=i == 0):
+            st.dataframe(
+                [{"Category": a["category"], "Alert": ALERT_LABEL.get(a["kind"], a["kind"]),
+                  "Sent": f"{a['sent_at']:%d %b %Y, %H:%M}"} for a in alerts],
+                hide_index=True, width="stretch")
+
+
 st.header("Budget")
 st.caption("A monthly spending budget per category. Spent counts as the Overview counts spend, so pot moves, "
            "transfers and refunds never use one up; unclassified spending counts once it's classified.")
@@ -200,4 +220,8 @@ st.subheader("The last six months")
 st.caption("The dashed line is today's budget, applied to every month. Past budgets are not kept, so it does not "
            "show what the budget was in those months.")
 _history_chart()
+st.subheader("Alerts sent")
+st.caption("Every budget alert sent, by month. A stronger alert also records the weaker ones it covers, "
+           "sent at the same time, so one message can account for several rows.")
+_alert_history()
 

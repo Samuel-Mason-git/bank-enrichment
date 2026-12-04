@@ -1,7 +1,7 @@
 """The Budget page's cards: the Over card is tinted with the spend colour when a category is over, and the
 Left card with the income colour when there is room left. The Over budget count is red only when some category went over."""
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -90,3 +90,27 @@ def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
     assert not at.exception and len(reads) == 1
     at.run()                                    # a second rerun with the same month
     assert not at.exception and len(reads) == 1
+
+
+def test_the_alert_history_lists_every_alert_by_month_with_none_cut_off(shop, monkeypatch):
+    """Each budget alert sent is listed under its month, newest month first. An alert older than the six
+    months the chart shows is still listed."""
+    food = _pid(shop, "Food & Drink")
+    for parent, month, kind, sent in ((food, date(2025, 3, 1), "over", datetime(2025, 3, 20, 9, 30)),
+                                      (food, date(2026, 10, 1), "near", datetime(2026, 10, 12, 18, 5))):
+        shop.execute("INSERT INTO budget_alerts (parent_id, month, kind, sent_at) VALUES (%s, %s, %s, %s)",
+                     [parent, month, kind, sent])
+    at = _budget_page(monkeypatch)
+    labels = [e.label for e in at.expander]
+    assert "October 2026: 1 alert" in labels
+    assert "March 2025: 1 alert" in labels
+    assert labels.index("October 2026: 1 alert") < labels.index("March 2025: 1 alert")
+    frames = [d.value for d in at.dataframe if "Alert" in d.value.columns]
+    assert [f["Alert"].tolist() for f in frames] == [["Nearly used"], ["Over budget"]]
+    assert [f["Category"].tolist() for f in frames] == [["Food & Drink"], ["Food & Drink"]]
+    assert frames[0]["Sent"].tolist()[0].startswith("12 Oct 2026")
+    # Every row in budget_alerts is listed, and no more: the page matches a SELECT over the table.
+    stored = shop.execute("SELECT COUNT(*) FROM budget_alerts").fetchone()[0]
+    assert stored == 2 and sum(len(f) for f in frames) == stored
+    # Shopping has no alerts, so it appears in no alert table.
+    assert not any("Shopping" in f["Category"].tolist() for f in frames)

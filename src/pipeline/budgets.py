@@ -522,3 +522,14 @@ def alert_sent(status: BudgetStatus, kind: str, month: date, con=None) -> None:
     for k in covers:
         con.execute("""INSERT INTO budget_alerts (parent_id, month, kind) VALUES (%s, %s, %s)
                        ON CONFLICT DO NOTHING""", [status.parent_id, month, k])
+
+
+def alert_history(con=None) -> list[dict]:
+    """Every budget alert sent, newest month first: the month, the category, the kind and when it went
+    out (London time). Nothing is cut off, so the history runs back as far as the alerts do."""
+    con = con or get_con()
+    return _rows(con, """SELECT b.month, p.name AS category, b.kind,
+                                b.sent_at AT TIME ZONE 'Europe/London' AS sent_at
+                         FROM budget_alerts b
+                         JOIN parent_categories p ON p.id = b.parent_id
+                         ORDER BY b.month DESC, p.name, b.sent_at""")
