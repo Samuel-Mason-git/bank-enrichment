@@ -55,19 +55,59 @@ if not filtered.empty:
     st.divider()
 
 if not split_parts.empty:
+    from split_store import get_subcategory_options
+    from splits import SplitError
+    import splits as split_rules
+    import database_functions as dbf
     st.subheader(f"Split payments, by part ({split_parts['id'].nunique()})")
-    st.caption("Each part of a split payment, with the category it was sorted into. Read-only: to change a part, "
-               "reword it on the Payment page.")
-    st.dataframe(pd.DataFrame({
-        "Date": split_parts["created_at"].dt.date,
-        "Amount": split_parts["amount"],
-        "Merchant": merchant_display_name(split_parts),
-        "Part category": (split_parts["llm_category"].fillna("Waiting") + " › "
-                          + split_parts["llm_subcategory"].fillna("—")),
-        "Role": split_parts["role"],
-        "Payment ID": split_parts["id"],
-    }), hide_index=True, width="stretch",
-       column_config={"Amount": st.column_config.NumberColumn(format="£%,.2f")})
+    st.caption("Each part of a split payment has its own category. Change a part's category here and save; the rest of "
+               "the split stays as it is.")
+    options = get_subcategory_options()
+    labels = [o["label"] for o in options]
+    lookup = {o["label"]: (o["parent_id"], o["subcategory_id"]) for o in options}
+    part_df = pd.DataFrame({
+        "Date": split_parts["created_at"].dt.date.values,
+        "Amount": split_parts["amount"].values,
+        "Merchant": merchant_display_name(split_parts).values,
+        "Part category": (split_parts["llm_category"].fillna("") + " › "
+                          + split_parts["llm_subcategory"].fillna("")).str.replace(r"^ › | › $", "", regex=True).values,
+        "Role": split_parts["role"].values,
+        "Payment ID": split_parts["id"].values,
+        "Part": (split_parts["line_no"] - 1).values,
+    }).reset_index(drop=True)
+    edited_parts = st.data_editor(
+        part_df,
+        column_config={
+            "Date": st.column_config.DateColumn("Date", format="YYYY-MM-DD", disabled=True, width="small"),
+            "Amount": st.column_config.NumberColumn("Amount", disabled=True, format="£%,.2f", width="small"),
+            "Merchant": st.column_config.Column("Merchant / payee", disabled=True),
+            "Part category": st.column_config.SelectboxColumn("Part category", options=[""] + labels, width="large"),
+            "Role": st.column_config.Column("Role", disabled=True),
+            "Payment ID": st.column_config.Column("Payment ID", disabled=True, width="small"),
+            "Part": None,
+        },
+        hide_index=True, width="stretch", num_rows="fixed", key="split_parts_editor",
+    )
+    if st.button("Save part categories", key="save_part_categories"):
+        con = dbf.get_con()
+        saved, failed = 0, []
+        for i in range(len(part_df)):
+            new_label = edited_parts.loc[i, "Part category"]
+            if new_label == part_df.loc[i, "Part category"] or new_label not in lookup:
+                continue
+            parent_id, sub_id = lookup[new_label]
+            try:
+                split_rules.set_part_category(con, part_df.loc[i, "Payment ID"], int(part_df.loc[i, "Part"]),
+                                              parent_id, sub_id)
+                saved += 1
+            except (SplitError, ValueError) as e:
+                failed.append(f"{part_df.loc[i, 'Payment ID']}: {e}")
+        st.cache_data.clear()
+        if failed:
+            st.error("Some parts weren't saved:" + chr(10) + chr(10) + (chr(10) + chr(10)).join(failed))
+        elif saved:
+            st.success(f"Saved {saved} part categor{'y' if saved == 1 else 'ies'}.")
+            st.rerun()
 
 st.subheader(f"Edit transactions ({len(filtered_unsplit)})")
 st.caption(

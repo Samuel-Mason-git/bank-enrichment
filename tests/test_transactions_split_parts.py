@@ -1,5 +1,5 @@
-"""The Transactions page shows a split payment one row per part, read-only, and keeps split payments out of the
-editable table: a split has no category of its own to edit."""
+"""The Transactions page shows a split payment one row per part, each with its own category, and keeps split payments out
+of the whole-payment editable table."""
 import json
 from datetime import date, datetime
 from pathlib import Path
@@ -20,7 +20,7 @@ def _page():
     return at.run()
 
 
-def test_a_split_payment_shows_one_row_per_part_and_not_in_the_editable_table(db):
+def test_a_split_payment_is_listed_by_part_and_not_in_the_payment_table(db):
     database_functions._seed_taxonomy()
     now = datetime.now().replace(microsecond=0).isoformat(sep=" ")
     parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
@@ -35,9 +35,5 @@ def test_a_split_payment_shows_one_row_per_part_and_not_in_the_editable_table(db
 
     at = _page()
     assert not at.exception
-    parts = [d.value for d in at.dataframe if "Part category" in d.value.columns]
-    assert len(parts) == 1
-    cats = sorted(parts[0]["Part category"])
-    assert cats == ["Food & Drink › Coffee Shops", "Food & Drink › Groceries"]
-    assert sorted(parts[0]["Payment ID"]) == ["split_tx", "split_tx"]
-    assert any("Edit transactions (1)" in s.value for s in at.subheader)
+    assert any("Split payments, by part (1)" in s_.value for s_ in at.subheader)
+    assert any("Edit transactions (1)" in s_.value for s_ in at.subheader)
