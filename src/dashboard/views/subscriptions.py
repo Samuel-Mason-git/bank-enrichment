@@ -19,14 +19,28 @@ confirmed_names = {s["name"] for s in subs}
 # just manually enabled, and could cascade-disable on each button click.
 if "subs_auto_deactivated" not in st.session_state:
     two_months_ago = (pd.Timestamp.now() - pd.DateOffset(months=2))
+    switched_off = []
     for s in subs:
         if not s["active"]:
             continue
         if should_deactivate_subscription(s, df, two_months_ago):
             toggle_subscription(s["id"])
+            switched_off.append(s["name"])
     st.session_state.subs_auto_deactivated = True
+    st.session_state.subs_switched_off = (switched_off, two_months_ago.date())
     subs = get_subscriptions()
     confirmed_names = {s["name"] for s in subs}
+
+# Say which subscriptions were switched off, and why, so the drop in the totals
+# is not a surprise. Kept in session_state so it stays up for the whole session.
+switched_off, switched_off_since = st.session_state.get("subs_switched_off", ([], None))
+if switched_off:
+    st.info(
+        f"Switched off {len(switched_off)} subscription(s) because no matching payment "
+        f"has been seen since {switched_off_since:%d %b %Y}: {', '.join(switched_off)}. "
+        "They are left out of the totals below. Enable one to count it again. "
+        "If a payment is there but under another name, set its Merchant Name to match."
+    )
 
 # ── KPI cards ──────────────────────────────────────────────────────────────
 active_subs = [s for s in subs if s["active"]]
@@ -38,7 +52,7 @@ _card_rows([
     ("Active Subscriptions", str(len(active_subs)), kpi_color,
      f"Subscriptions not marked Inactive ({len(subs) - len(active_subs)} inactive).", ""),
     ("Est. Monthly Cost", _fmt(monthly_cost), row_colors["Spend"],
-     "Sum of every active subscription's amount, normalized to a monthly rate.", ""),
+     "Sum of every active subscription's amount, normalized to a monthly rate. Inactive subscriptions are excluded.", ""),
     ("Est. Annual Cost", _fmt(annual_cost), row_colors["Spend"],
      "Est. Monthly Cost x 12.", ""),
 ], per_row=3)
