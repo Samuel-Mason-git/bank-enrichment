@@ -1156,7 +1156,8 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert not any("cqw" in value or "container-type" in value for value in other)
 
 
-_NOTE = "This page ignores the date, category, search and exclude filters below."
+_NOTE = ("This page ignores the date, category, search and exclude filters below. "
+         "Export CSV still uses them.")
 
 
 @pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",

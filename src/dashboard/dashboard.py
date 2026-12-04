@@ -311,7 +311,8 @@ _PAGES_IGNORING_FILTERS = {"Budget", "Subscriptions", "Settings", "Queue", "Paym
                            "Rules", "Activity", "AI usage"}
 if page.title in _PAGES_IGNORING_FILTERS:
     with _filter_note:
-        st.caption("This page ignores the date, category, search and exclude filters below.")
+        st.caption("This page ignores the date, category, search and exclude filters below. "
+                   "Export CSV still uses them.")
 
 st.title("💳 Bank Enrichment")
 page.run()
