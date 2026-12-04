@@ -19,3 +19,7 @@ __pycache__/
 *.pyc
 # Test coverage data (CI prints the report)
 .coverage
+
+# UI loop: the plan and the suggestions are local, not committed
+docs/ui/plan.md
+docs/ui/suggestions/
