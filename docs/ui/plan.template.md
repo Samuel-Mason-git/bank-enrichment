@@ -1,6 +1,6 @@
 # UI plan
 
-How the loop runs: the look, speed and addition reviewers add Candidates. The planner scores each one's impact and ranks the Backlog. The bundler groups the Backlog into themed Bundles, one per PR. The owner approves bundles. The ui-designer builds each approved bundle and moves it to Review with its PR number. The ui-reviewer checks each PR. The owner merges, and can reorder, drop or add to any section by editing this file.
+How the loop runs: the look, charts and addition reviewers add Candidates. The planner scores each one's impact and ranks the Backlog. The bundler groups the Backlog into themed Bundles, one per PR. The owner approves bundles. The ui-designer builds each approved bundle and moves it to Review with its PR number. The ui-reviewer checks each PR. The owner merges, and can reorder, drop or add to any section by editing this file.
 
 ## Purpose
 
