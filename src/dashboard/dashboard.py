@@ -269,7 +269,7 @@ prev_filtered_lines = _apply_filters(df_parts, _prev_from, _prev_to)
 # ── Pages ──────────────────────────────────────────────────────────────────────
 
 share(df=df, filtered=filtered, prev_filtered=prev_filtered, filtered_lines=filtered_lines,
-      prev_filtered_lines=prev_filtered_lines, all_parents=all_parents, all_subs=all_subs,
+      prev_filtered_lines=prev_filtered_lines, all_lines=df_parts, all_parents=all_parents, all_subs=all_subs,
       subs_by_parent=subs_by_parent, date_from=date_from, date_to=date_to)
 
 _views = Path(__file__).parent / "views"

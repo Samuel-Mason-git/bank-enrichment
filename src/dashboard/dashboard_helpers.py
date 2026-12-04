@@ -2,7 +2,7 @@
 be unit tested directly without spinning up a Streamlit app or a database."""
 
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -112,6 +112,110 @@ def pct_delta(current: float, previous: float) -> float | None:
     if previous == 0:
         return None
     return round((current - previous) / abs(previous) * 100, 1)
+
+
+def money_in_and_out(df: pd.DataFrame) -> dict:
+    """Every payment's money, whatever its category or role: money in is every positive amount, money out is
+    every negative one (as a positive figure). Savings, investments and transfers are in it too, because it
+    counts by sign alone. Overview's "All money in and out" section reads it; nothing else should work it out."""
+    money_in = float(df.loc[df["amount"] > 0, "amount"].sum())
+    money_out = float(abs(df.loc[df["amount"] < 0, "amount"].sum()))
+    net = money_in - money_out
+    return {
+        "money_in": money_in,
+        "money_out": money_out,
+        "net": net,
+        "savings_rate": net / money_in * 100 if money_in > 0 else None,
+    }
+
+
+def actual_masks(df: pd.DataFrame) -> dict:
+    """The rows behind each Actual figure. Actual counts by category role, not by sign alone.
+
+    "saving"/"investment" net their two sides together (a deposit and a later withdrawal are the same pot or
+    account, so summing them gives a true "how much extra is tucked away" figure). "transfer"/"excluded" stay
+    direction-restricted (outgoing only, with the incoming side kept apart) because that bucket can mix
+    genuinely unrelated inbound and outbound movements, which would cancel into a misleading number."""
+    role, amount = df["role"], df["amount"]
+    return {
+        "income": (role == "income") & (amount > 0),
+        "spend": (role == "spend") & (amount < 0),
+        "invested": role == "investment",
+        "saved": role == "saving",
+        "excluded": role.isin(["transfer", "excluded"]) & (amount < 0),
+        "excluded_in": role.isin(["transfer", "excluded"]) & (amount > 0),
+    }
+
+
+def actual_totals(df: pd.DataFrame) -> dict:
+    """The Actual figures for the rows in df: income, spend, net, savings rate, invested, saved, and the
+    outgoing and incoming sides of transfers/excluded. Overview's Actual cards and its summary check both read it."""
+    masks = actual_masks(df)
+    amount = df["amount"]
+    income = float(amount[masks["income"]].sum())
+    spend = float(abs(amount[masks["spend"]].sum()))
+    net = income - spend
+    return {
+        "income": income,
+        "spend": spend,
+        "net": net,
+        "savings_rate": net / income * 100 if income > 0 else None,
+        "invested": float(-amount[masks["invested"]].sum()),
+        "saved": float(-amount[masks["saved"]].sum()),
+        "excluded": float(abs(amount[masks["excluded"]].sum())),
+        "excluded_in": float(amount[masks["excluded_in"]].sum()),
+    }
+
+
+def summary_period_bounds(period: str, period_key: str) -> tuple[date, date]:
+    """First and last day of a sent summary's period: 'month' keys are '2026-10', 'week' keys ISO weeks
+    like '2026-W43' (Monday to Sunday)."""
+    if period == "month":
+        start = date.fromisoformat(f"{period_key}-01")
+        return start, (start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    year, week = int(period_key[:4]), int(period_key[6:])
+    return date.fromisocalendar(year, week, 1), date.fromisocalendar(year, week, 7)
+
+
+# (the summaries' column, the Actual key it is checked against, its label)
+SUMMARY_FIGURES = (
+    ("total_spend", "spend", "Spend"),
+    ("total_income", "income", "Income"),
+    ("net", "net", "Net"),
+    ("total_invested", "invested", "Invested"),
+    ("total_saved", "saved", "Saved"),
+)
+
+
+def summary_check(summaries: list[dict], lines: pd.DataFrame) -> pd.DataFrame:
+    """One row per sent summary: its figures as they were sent, beside the Actual figures the Overview gives for
+    the same period now. `lines` is every payment part, with no sidebar filter; skipped payments are left out,
+    as the Overview leaves them out by default. A figure that does not match is named in Check, never hidden:
+    usually it is a payment recategorised after the message went out."""
+    rows = []
+    days = lines["created_at"].dt.date
+    for s in sorted(summaries, key=lambda s: (s["sent_at"], s["period_key"]), reverse=True):
+        start, end = summary_period_bounds(s["period"], s["period_key"])
+        now = actual_totals(lines[(days >= start) & (days <= end) & (lines["skipped"] != True)])
+        row = {
+            "Period": "Month" if s["period"] == "month" else "Week",
+            "Key": s["period_key"],
+            "Covers": f"{start:%d %b %Y} to {end:%d %b %Y}",
+            "Sent": s["sent_at"].strftime("%Y-%m-%d"),
+        }
+        differs = []
+        for column, key, label in SUMMARY_FIGURES:
+            sent = None if s[column] is None else round(float(s[column]), 2)
+            shown = round(now[key], 2) if now[key] is not None else None
+            row[f"{label} sent"] = sent
+            row[f"{label} now"] = shown
+            if sent is not None and shown is not None and sent != shown:
+                differs.append(label)
+        row["Check"] = "Matches" if not differs else "Differs: " + ", ".join(differs)
+        rows.append(row)
+    columns = ["Period", "Key", "Covers", "Sent"] + [
+        f"{label} {when}" for _, _, label in SUMMARY_FIGURES for when in ("sent", "now")] + ["Check"]
+    return pd.DataFrame(rows, columns=columns)
 
 
 def merchant_display_name(df: pd.DataFrame) -> pd.Series:
