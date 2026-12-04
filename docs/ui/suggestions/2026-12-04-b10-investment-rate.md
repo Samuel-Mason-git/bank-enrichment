@@ -14,9 +14,57 @@
 
 ## Evidence
 
-- `src/dashboard/views/over_time.py` (origin/main 9f115b7): Investment Rate is computed from `Invested` (`role == "investment"`, summed and negated) divided by `Income` (`role == "income"`, positive amounts), blank where Income is zero. It appears in the Monthly Totals table and the chart.
-- `src/dashboard/views/overview.py` monthly breakdown (origin/main 9f115b7): the table had Invested, Saved, Net, Savings Rate and Saved Rate, and no Investment Rate.
-- `src/dashboard/dashboard_helpers.py` `ROLE_METRICS["Invested"] == ("investment",)`, and `ROLE_METRICS["Income"] == ("income",)`. So the Overview's monthly Invested and Income use the same roles as Over Time. Both net withdrawals the same way (negative = taken back out). Both blank the rate where Income is zero; Income here is a sum of positive amounts only, so it is never negative. The plan's open question about `dashboard_helpers.py` is answered by this reading.
+Code as it stands on the branch (head c3cd8a5). The `over_time.py` lines are unchanged from origin/main.
+
+`src/dashboard/views/over_time.py`, line 127 (Invested):
+
+```python
+    monthly_invested = filtered[filtered["role"] == "investment"].groupby("month")["amount"].sum().mul(-1).rename("Invested")
+```
+
+`src/dashboard/views/over_time.py`, lines 140-148 (Investment Rate):
+
+```python
+    for _col in ["Spend", "Income", "Invested", "Saved", "Transferred"]:
+        monthly_totals_raw[_col] = monthly_totals_raw[_col].astype(float)
+    monthly_totals_raw["Net"] = monthly_totals_raw["Income"] - monthly_totals_raw["Spend"]
+    monthly_totals_raw["Savings Rate"] = (
+        monthly_totals_raw["Net"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
+    ).round(1)
+    monthly_totals_raw["Investment Rate"] = (
+        monthly_totals_raw["Invested"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
+    ).round(1)
+```
+
+`src/dashboard/views/overview.py`, lines 329-344 (monthly breakdown, Investment Rate):
+
+```python
+        _mdf["_invested"] = _mdf.apply(
+            lambda r: -r["amount"] if r["role"] in _invest_roles else 0, axis=1)
+        _mdf["_saved"] = _mdf.apply(
+            lambda r: -r["amount"] if r["role"] in _saving_roles else 0, axis=1)
+        _monthly = (
+            _mdf.groupby("_month")
+            .agg(_income=("_income", "sum"), _spend=("_spend", "sum"),
+                 _invested=("_invested", "sum"), _saved=("_saved", "sum"))
+            .reset_index()
+            .sort_values("_month", ascending=False)
+        )
+        _monthly["Net"] = (_monthly["_income"] - _monthly["_spend"]).round(2)
+        _per_income = _monthly["_income"].where(_monthly["_income"] > 0)
+        _monthly["Savings Rate"] = _monthly["Net"] / _per_income * 100
+        _monthly["Saved Rate"] = _monthly["_saved"] / _per_income * 100
+        _monthly["Investment Rate"] = _monthly["_invested"] / _per_income * 100
+```
+
+`src/dashboard/dashboard_helpers.py`, lines 18-19 (role mapping):
+
+```python
+    "Income": ("income",),
+    "Invested": ("investment",),
+```
+
+Both pages take Invested from the `investment` role, with the sign flipped. Income is the `income` role, positive amounts only, on both pages. Both blank the rate where Income is zero. The plan's open question about `dashboard_helpers.py` is answered by this reading.
 
 ## What changed
 
