@@ -228,7 +228,7 @@ if not _range_empty:
         (label, _fmt(std_val, is_pct), row_colors[label], standard_tooltips[label],
          _delta_badge(std_d, "pp" if is_pct else "%", delta_direction[label]))
         for label, std_val, std_d, is_pct in standard_metrics
-    ], reserve_delta=_prev_has_data)
+    ], reserve_delta=_prev_has_data, fit_width=True)
 
     _section(
         "Actual",
@@ -243,7 +243,7 @@ if not _range_empty:
          _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
          _delta_badge(act_d, "pp" if is_pct else "%", delta_direction[color_key]))
         for label, color_key, act_val, act_d, mask, is_pct in actual_rows
-    ], reserve_delta=_prev_has_data)
+    ], reserve_delta=_prev_has_data, fit_width=True)
 
 st.divider()
 
