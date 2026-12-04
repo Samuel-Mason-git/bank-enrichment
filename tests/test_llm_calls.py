@@ -2,7 +2,7 @@
 cost at that day's prices, retries, and what the AI page reads back -- plus
 the rest of what's now collected: which rule fired, settings changes, and
 each run's step timings and memory."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -306,3 +306,51 @@ def test_ai_page_does_not_call_a_period_before_recording_complete(db):
     assert "All calls recorded" not in captions and "Previous this month" not in captions
     at.radio(key="ai_period").set_value("All time").run()
     assert "All calls recorded." in " ".join(md.value for md in at.markdown)
+
+
+def _page_text(at) -> str:
+    return " ".join([md.value for md in at.markdown] + [c.value for c in at.caption])
+
+
+def test_ai_page_names_the_period_each_comparison_note_shows(db):
+    """The note names the period whose spend it shows: 'Last month' for This month, 'The 30 days before' for Last 30
+    days, 'The month before' for Last month. Calls are dated today, mid last month and 70 days back, so each
+    comparison period starts after recording began and each current period has a call."""
+    now = datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None)
+    mid_last_month = (now.date().replace(day=1) - timedelta(days=1)).replace(day=15)
+    for when in (now, datetime(mid_last_month.year, mid_last_month.month, mid_last_month.day, 12),
+                 now - timedelta(days=70)):
+        _call(db)
+        db.execute("UPDATE llm_calls SET started_at = %s WHERE call_id = (SELECT MAX(call_id) FROM llm_calls)", [when])
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    at.radio(key="ai_period").set_value("This month").run()
+    assert not at.exception and "Last month: $" in _page_text(at) and "Previous this month" not in _page_text(at)
+    at.radio(key="ai_period").set_value("Last 30 days").run()
+    assert "The 30 days before: $" in _page_text(at) and "Previous last 30 days" not in _page_text(at)
+    at.radio(key="ai_period").set_value("Last month").run()
+    assert "The month before: $" in _page_text(at)
+
+
+def test_ai_page_caption_gives_the_first_recorded_call_date(db):
+    when = datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None) - timedelta(days=70)
+    _call(db)
+    db.execute("UPDATE llm_calls SET started_at = %s", [when.replace(hour=12)])
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    assert not at.exception
+    assert f"Spend is recorded from the first call on {when:%d %B %Y};" in _page_text(at)
+    assert "when this page arrived" not in _page_text(at)
+
+
+def test_ai_page_caption_says_deploy_when_nothing_is_recorded(db):
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    assert not at.exception
+    assert "Spend is recorded from when this version was deployed;" in _page_text(at)
