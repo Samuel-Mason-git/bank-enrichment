@@ -8,7 +8,12 @@ from subcategory_profiles import upsert_parent, upsert_subcategory
 from ui import _fmt, _card_rows
 from page_context import shared
 
-filtered, all_parents, subs_by_parent = shared('filtered', 'all_parents', 'subs_by_parent')
+filtered, all_parents, subs_by_parent, parts = shared('filtered', 'all_parents', 'subs_by_parent', 'filtered_lines')
+# A split payment has one row per part here, not one row for the payment: its categories are its parts', so the
+# payment row can't be edited. Split payments are listed read-only, part by part, above the editable table.
+split_parts = parts[parts['line_no'] > 0].sort_values(['created_at', 'id', 'line_no'])
+split_ids = set(split_parts['id'])
+filtered_unsplit = filtered[~filtered['id'].isin(split_ids)]
 
 
 if not filtered.empty:
@@ -49,17 +54,32 @@ if not filtered.empty:
 
     st.divider()
 
-st.subheader(f"Edit transactions ({len(filtered)})")
+if not split_parts.empty:
+    st.subheader(f"Split payments, by part ({split_parts['id'].nunique()})")
+    st.caption("Each part of a split payment, with the category it was sorted into. Read-only: to change a part, "
+               "reword it on the Payment page.")
+    st.dataframe(pd.DataFrame({
+        "Date": split_parts["created_at"].dt.date,
+        "Amount": split_parts["amount"],
+        "Merchant": merchant_display_name(split_parts),
+        "Part category": (split_parts["llm_category"].fillna("Waiting") + " › "
+                          + split_parts["llm_subcategory"].fillna("—")),
+        "Role": split_parts["role"],
+        "Payment ID": split_parts["id"],
+    }), hide_index=True, width="stretch",
+       column_config={"Amount": st.column_config.NumberColumn(format="£%,.2f")})
+
+st.subheader(f"Edit transactions ({len(filtered_unsplit)})")
 st.caption(
     "Pick Category/Subcategory from your existing taxonomy to fix a misclassification. "
     "To add a brand-new category or subcategory, use the Settings page first."
 )
 
-edit_df = filtered[["created_at", "amount", "merchant_name", "description",
+edit_df = filtered_unsplit[["created_at", "amount", "merchant_name", "description",
                      "user_context", "llm_category", "llm_subcategory", "id"]].copy()
 # Direct debits and transfers name a payee, not a merchant: shown here the
 # same way as every other tab, rather than as a blank.
-edit_df["merchant_name"] = merchant_display_name(filtered)
+edit_df["merchant_name"] = merchant_display_name(filtered_unsplit)
 edit_df["llm_category"] = edit_df["llm_category"].fillna("")
 edit_df["llm_subcategory"] = edit_df["llm_subcategory"].fillna("")
 edit_df["user_context"] = edit_df["user_context"].fillna("")
