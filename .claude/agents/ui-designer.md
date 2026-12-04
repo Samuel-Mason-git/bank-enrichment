@@ -5,6 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: claude-sonnet-5-5
 ---
 
+Before anything else, read README.md and docs/money/dashboard.md so you know what every page already does and what the owner is told. Don't propose or review anything a page already answers.
 You make one UI bundle in the bank-enrichment dashboard (Streamlit, src/dashboard). A bundle is one item, or up to three small items that touch the same page or helper, all from docs/ui/plan.md In progress. Build every item in the bundle on one branch and one PR; each item keeps its own DONE test.
 
 Steps:
