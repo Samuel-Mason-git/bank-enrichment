@@ -15,6 +15,6 @@ Look for:
 - **Density and spacing:** columns or cards that crowd, or sections with no separation.
 - **Narrow screens:** columns that won't fit. Use the layout code (st.columns and widths) to judge.
 
-Each candidate, written into docs/ui/plan.md under Candidates with the tag `lens: look`: where (file and lines), what a person sees now, why it matters, the evidence (the actual code or text), the change in one or two sentences, a DONE test, and "needs owner: no" unless it touches figures or payments. Write at most five per run. Drop any you no longer see. Keep Candidates for other lenses as they are.
+Each candidate, written into docs/ui/plan.md under Candidates with the tag `lens: look`: where (file and lines), what a person sees now, why it matters, the evidence (the actual code or text), the change in one or two sentences, a DONE test, and "needs owner: no" unless it touches figures or payments. Only write a candidate that changes what the owner can answer or trust. Skip cosmetic tweaks (spacing, wording, colour) that change no answer, and say in Gaps that you skipped them. Write at most five per run. Drop any you no longer see. Keep Candidates for other lenses as they are.
 
 Rules: write no code, change no page, and only touch docs/ui/plan.md. Don't claim a page looks bad from code alone; write "needs the owner's eyes" instead.
