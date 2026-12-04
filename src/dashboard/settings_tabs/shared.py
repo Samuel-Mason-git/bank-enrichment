@@ -6,6 +6,15 @@ from backups import BACKUPS_KEPT, BackupDirError, backup_db, backup_dir, backup_
 import app_settings
 import budget_messages
 import budgets as bg
+from ui import cached_read
+
+# The Settings tabs run on every click, and these are read on every run. They're cached for a minute and
+# cleared when a setting is saved (each tab's save calls st.cache_data.clear()).
+read_setting = cached_read(app_settings.get)
+_digest_settings = cached_read(bg.digest_settings)
+_thresholds = cached_read(bg.thresholds)
+_alerts_wanted = cached_read(bg.alerts_wanted)
+_muted_parents = cached_read(bg.muted_parents)
 
 
 def _alert_labels(th: dict) -> dict:
@@ -21,7 +30,7 @@ def _budget_telegram_settings(mb_now: bg.MonthBudgets) -> None:
     st.caption("Sent by the worker after its runs. Its first run each day is at 08:00, so a morning message is "
                "there when you wake up. Each alert comes at most once per category per month. Nothing is sent "
                "while there are no budgets.")
-    current = bg.digest_settings()
+    current = _digest_settings()
     with st.form("budget_telegram_form"):
         mode = st.selectbox("How often to get the budget message (text and a chart of bars)",
                             list(bg.DIGEST_MODES), format_func=bg.DIGEST_MODES.get,
@@ -35,9 +44,9 @@ def _budget_telegram_settings(mb_now: bg.MonthBudgets) -> None:
         elif mode == "monthly":
             monthday = st.number_input("On this day of the month (1 to 28, e.g. your payday)", min_value=1,
                                        max_value=28, value=int(current["monthday"]), step=1, key="budget_monthday")
-        th = bg.thresholds()
+        th = _thresholds()
         labels = _alert_labels(th)
-        wanted = st.multiselect("Instant alerts", list(labels), default=sorted(bg.alerts_wanted()),
+        wanted = st.multiselect("Instant alerts", list(labels), default=sorted(_alerts_wanted()),
                                 format_func=labels.get, key="budget_alert_kinds")
         c1, c2, c3 = st.columns(3)
         early_pct = c1.number_input("Halfway warning at (%)", min_value=10, max_value=90,
@@ -60,7 +69,7 @@ def _budget_telegram_settings(mb_now: bg.MonthBudgets) -> None:
                    "08:00 to 22:00, so a 22:00 to 08:00 window holds them until morning. The same hour for both "
                    "means no quiet hours.")
         budgeted = {s_.parent_id: s_.category for s_ in mb_now.statuses}
-        muted_now = bg.muted_parents()
+        muted_now = _muted_parents()
         muted_names = st.multiselect("Categories with no alerts", list(budgeted.values()),
                                      default=[budgeted[p] for p in budgeted if p in muted_now],
                                      key="budget_muted")
@@ -80,6 +89,7 @@ def _budget_telegram_settings(mb_now: bg.MonthBudgets) -> None:
                            + ". Alerts: " + (", ".join(labels[k].lower() for k in wanted) or "none") + ".")
             except (bg.BudgetError, ValueError) as e:
                 st.error(str(e))
+            st.cache_data.clear()
     if st.button("Send me the budget message now", key="budget_send_now", disabled=not mb_now.statuses):
         if budget_messages.send_digest(mb_now):
             st.success("Sent to Telegram. It doesn't count as today's message, so the usual one still comes.")
