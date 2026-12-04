@@ -170,7 +170,7 @@ def _spent_in(spend: dict[tuple[date, str], Decimal], first: date, last: date) -
     return {category: float(amount) for category, amount in totals.items()}
 
 
-def suggestions(month: date, con=None, spend: dict | None = None) -> dict[int, float]:
+def suggestions(month: date, con=None, spend: dict[tuple[date, str], Decimal] | None = None) -> dict[int, float]:
     """A starting budget per spend category: the average of the full months
     before `month` (up to three), rounded up to the next £10. Categories with
     no spending then get no suggestion. The spend totals come from `spend` if
@@ -260,7 +260,7 @@ def _note(state: str, spent: float, budget: float, projected: float, day: int, d
 
 
 def month_budgets(month: date | None = None, today: date | None = None, con=None,
-                  spend: dict | None = None) -> MonthBudgets:
+                  spend: dict[tuple[date, str], Decimal] | None = None) -> MonthBudgets:
     """Every budget's standing for a month (default: this one), and the spend
     categories without a budget, with a suggested amount for each. `spend` is
     an optional spend_by_month result covering this month and the three before it."""
@@ -302,7 +302,8 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     return mb
 
 
-def history(months: int = 6, today: date | None = None, con=None, spend: dict | None = None) -> list[dict]:
+def history(months: int = 6, today: date | None = None, con=None,
+            spend: dict[tuple[date, str], Decimal] | None = None) -> list[dict]:
     """Spend in budgeted categories per month, the last `months` up to this one,
     against today's budgets (budgets aren't kept per month). One read for all
     the months together, unless `spend` (a spend_by_month result covering them) is given."""

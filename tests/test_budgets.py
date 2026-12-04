@@ -73,9 +73,21 @@ def test_one_shared_read_gives_the_same_history_and_standings(shop):
                 {"month": date(2026, 10, 1), "spent": 110.0, "budget": 250.0}]
     assert bg.history(6, today=MID_OCT) == expected
     assert bg.history(6, today=MID_OCT, spend=spend) == expected
-    for month in (date(2026, 9, 1), date(2026, 10, 1)):
-        alone = bg.month_budgets(month=month, today=MID_OCT)
-        assert asdict(bg.month_budgets(month=month, today=MID_OCT, spend=spend)) == asdict(alone)
+    # month_budgets for the same seeded data (Food & Drink 200, Shopping 50), as origin/main computed them:
+    # (category, budget, spent, projected, state, note) per status, most used first.
+    standings = {
+        date(2026, 9, 1): (30, 30, False, [
+            ("Shopping", 50.0, 95.0, 95.0, "over", "£45 over"),
+            ("Food & Drink", 200.0, 50.0, 50.0, "ok", "£150 under")]),
+        date(2026, 10, 1): (15, 31, True, [
+            ("Shopping", 50.0, 60.0, 124.0, "over", "£10 over"),
+            ("Food & Drink", 200.0, 50.0, 103.33, "ok", "on track")]),
+    }
+    for month, (day, days, current, statuses) in standings.items():
+        mb = bg.month_budgets(month=month, today=MID_OCT, spend=spend)
+        assert (mb.day, mb.days, mb.current, mb.unbudgeted) == (day, days, current, [])
+        assert [(s.category, s.budget, s.spent, s.projected, s.state, s.note) for s in mb.statuses] == statuses
+        assert asdict(mb) == asdict(bg.month_budgets(month=month, today=MID_OCT))
 
 
 def test_a_month_standing_with_pace_projection_and_notes(shop):

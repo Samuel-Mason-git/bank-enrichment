@@ -63,7 +63,7 @@ def test_the_over_budget_count_is_red_only_when_something_went_over(shop, monkey
 
 def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
     """The page reads the payment ledger once for all its months: one read on a cold load, and none when
-    only the month changes."""
+    the month changes or the page is rerun for the same month."""
     _set_shopping_budget(shop, 50)
     reads = []
 
@@ -78,4 +78,6 @@ def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
     at = _budget_page(monkeypatch)
     assert len(reads) == 1
     at.selectbox(key="budget_month").set_value(date(2026, 9, 1)).run()
+    assert not at.exception and len(reads) == 1
+    at.run()                                    # a second rerun with the same month
     assert not at.exception and len(reads) == 1
