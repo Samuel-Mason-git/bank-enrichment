@@ -213,6 +213,7 @@ if _problems:
     with x_col:
         if st.button("✕", key="hide_problem_line", help="Hide this line. Show it again in Settings → Checks."):
             app_settings.save(CS.OVERVIEW_LINE_ON, False)
+            st.cache_data.clear()  # Settings > Checks reads this setting from a cache
             st.rerun()
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they

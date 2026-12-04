@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import streamlit as st
 import alert_settings as AS
+import checks_settings as CS
 import app_settings
 import budgets
 import database_functions
@@ -175,3 +176,19 @@ def test_a_saved_setting_is_read_fresh_after_the_save(db):
     at.button(key="alerts_save").click().run()
     assert not at.exception
     assert bool(read_setting(AS.UNUSUAL_ON)) is (not before)
+
+
+def test_hiding_the_overview_line_is_seen_by_the_checks_settings_read(db):
+    """Hiding the Overview problem line writes the setting off. Settings > Checks reads it from a cache, so the
+    hide has to clear that cache: otherwise a later Checks save would write it back on."""
+    db.execute("INSERT INTO runs (started_at, status) VALUES (now(), 'problems')")
+    app_settings.save(CS.OVERVIEW_LINE_ON, True)
+    st.cache_data.clear()
+    assert read_setting(CS.OVERVIEW_LINE_ON) is True  # now cached, as Settings > Checks would have it
+
+    at = _app("overview")
+    assert not at.exception
+    at.button(key="hide_problem_line").click().run()
+    assert not at.exception
+    assert read_setting(CS.OVERVIEW_LINE_ON) is False
+    assert app_settings.get(CS.OVERVIEW_LINE_ON) is False
