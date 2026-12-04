@@ -4,6 +4,7 @@ confirm flows for a budget it proposes -- on the Ask page and on Telegram."""
 import agent_tools
 import asyncio
 import json
+from dataclasses import asdict
 from pathlib import Path
 from datetime import date, datetime
 from unittest.mock import MagicMock
@@ -58,6 +59,57 @@ def test_spent_counts_as_the_overview_does(shop):
     # October: Food & Drink 50 (the skipped 999 left out); savings and transfers never count.
     assert bg.spent_by_category(date(2026, 10, 1), date(2026, 10, 31)) == {
         "Food & Drink": 50.0, "Shopping": 60.0, "Income": 0.0, "Transfers": 0.0, "Savings": 0.0}
+
+
+def test_one_shared_read_gives_the_same_history_and_standings(shop):
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)
+    bg.set_budget(_pid(shop, "Shopping"), 50)
+    spend = bg.spend_by_month(date(2026, 5, 1), date(2026, 10, 31))
+    expected = [{"month": date(2026, 5, 1), "spent": 0.0, "budget": 250.0},
+                {"month": date(2026, 6, 1), "spent": 0.0, "budget": 250.0},
+                {"month": date(2026, 7, 1), "spent": 90.0, "budget": 250.0},
+                {"month": date(2026, 8, 1), "spent": 120.0, "budget": 250.0},
+                {"month": date(2026, 9, 1), "spent": 145.0, "budget": 250.0},
+                {"month": date(2026, 10, 1), "spent": 110.0, "budget": 250.0}]
+    assert bg.history(6, today=MID_OCT) == expected
+    assert bg.history(6, today=MID_OCT, spend=spend) == expected
+    # month_budgets for the same seeded data (Food & Drink 200, Shopping 50), as origin/main computed them:
+    # (category, budget, spent, projected, state, note) per status, most used first.
+    standings = {
+        date(2026, 9, 1): (30, 30, False, [
+            ("Shopping", 50.0, 95.0, 95.0, "over", "£45 over"),
+            ("Food & Drink", 200.0, 50.0, 50.0, "ok", "£150 under")]),
+        date(2026, 10, 1): (15, 31, True, [
+            ("Shopping", 50.0, 60.0, 124.0, "over", "£10 over"),
+            ("Food & Drink", 200.0, 50.0, 103.33, "ok", "on track")]),
+    }
+    for month, (day, days, current, statuses) in standings.items():
+        mb = bg.month_budgets(month=month, today=MID_OCT, spend=spend)
+        assert (mb.day, mb.days, mb.current, mb.unbudgeted) == (day, days, current, [])
+        assert [(s.category, s.budget, s.spent, s.projected, s.state, s.note) for s in mb.statuses] == statuses
+        assert asdict(mb) == asdict(bg.month_budgets(month=month, today=MID_OCT))
+
+
+def test_an_unbudgeted_category_gets_its_spend_and_suggestion_from_the_shared_read(shop):
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)            # Shopping has no budget
+    spend = bg.spend_by_month(date(2026, 6, 1), date(2026, 10, 31))
+    # month_budgets for the same seeded data (Food & Drink 200, Shopping unbudgeted), as origin/main computed them:
+    # (day, days, current, statuses as (category, budget, spent, projected, state, note),
+    #  unbudgeted as (category, spent, suggested)).
+    expected = {
+        date(2026, 9, 1): (30, 30, False,
+                           [("Food & Drink", 200.0, 50.0, 50.0, "ok", "£150 under")],
+                           [("Shopping", 95.0, 110.0)]),
+        date(2026, 10, 1): (15, 31, True,
+                            [("Food & Drink", 200.0, 50.0, 103.33, "ok", "on track")],
+                            [("Shopping", 60.0, 110.0)]),
+    }
+    for month, (day, days, current, statuses, unbudgeted) in expected.items():
+        mb = bg.month_budgets(month=month, today=MID_OCT, spend=spend)
+        assert (mb.day, mb.days, mb.current) == (day, days, current)
+        assert [(s.category, s.budget, s.spent, s.projected, s.state, s.note) for s in mb.statuses] == statuses
+        assert [(u["category"], u["spent"], u["suggested"]) for u in mb.unbudgeted] == unbudgeted
+        assert asdict(mb) == asdict(bg.month_budgets(month=month, today=MID_OCT))
 
 
 def test_a_month_standing_with_pace_projection_and_notes(shop):

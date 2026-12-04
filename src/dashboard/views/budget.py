@@ -15,19 +15,27 @@ from database_functions import with_retry_on_drop
 import budgets as bg
 from ui import _card_rows, _fmt, row_colors, settings_link
 
-# The budget maths reads the whole ledger, so the page keeps its answers for a
-# minute (and they're cleared when a budget is saved), rather than redoing them
-# on every click.
+# The budget maths reads the ledger, so the page reads it once for the sixteen months
+# it can need (the selected month and its suggestion months, the six history months),
+# and the figures are kept for a minute (cleared when a budget is saved), rather than
+# redoing them on every click.
+@st.cache_data(ttl=60, show_spinner=False)
+@with_retry_on_drop
+def _spend() -> dict:
+    current = bg.month_start(bg.today_london())
+    return bg.spend_by_month(bg.add_months(current, -15), bg.month_end(current))
+
+
 @st.cache_data(ttl=60, show_spinner=False)
 @with_retry_on_drop
 def _standing(month: date) -> bg.MonthBudgets:
-    return bg.month_budgets(month=month)
+    return bg.month_budgets(month=month, spend=_spend())
 
 
 @st.cache_data(ttl=60, show_spinner=False)
 @with_retry_on_drop
 def _history() -> list[dict]:
-    return bg.history(6)
+    return bg.history(6, spend=_spend())
 
 
 GREEN, AMBER, RED, TRACK, PACE = "#2e9d5b", "#e0a526", "#d64545", "rgba(128,128,128,0.18)", "#1f3a5f"
