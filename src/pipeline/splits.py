@@ -180,6 +180,22 @@ def latest_event_id(con, transaction_id: str) -> int | None:
     return int(row[0]) if row else None
 
 
+def set_part_category(con, transaction_id: str, index: int, parent_id: int, subcategory_id: int | None,
+                      source: str = "dashboard") -> int:
+    """Move one part of a split to another category. Saved as a new split row with the rest of the split unchanged,
+    like every change, so the history is kept. Raises ValueError if the payment isn't split, or the part or the
+    category doesn't fit (the same checks as any split save). Returns the new row's event id."""
+    row = con.execute("SELECT lines FROM split_events WHERE txn_id = %s ORDER BY event_id DESC LIMIT 1",
+                      [transaction_id]).fetchone()
+    if not row or not row[0]:
+        raise ValueError("This payment isn't split.")
+    lines = [dict(line) for line in row[0]]
+    if not 0 <= index < len(lines):
+        raise ValueError("That part doesn't exist any more.")
+    lines[index] = {**lines[index], "parent_id": parent_id, "subcategory_id": subcategory_id}
+    return save(con, transaction_id, lines, source)
+
+
 def save_context_split(con, transaction_id: str, lines: list[Line], source: str, record=None) -> int:
     """Save a split whose parts are described in words (their categories come later, from the classifier).
     Returns the new split's event id.
