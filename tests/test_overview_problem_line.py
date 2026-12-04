@@ -1,5 +1,5 @@
-"""The Overview's line about failed runs can be hidden with its x for the current dashboard session. Nothing is
-stored, so a reload shows it again."""
+"""The failed-run count and the monthly checks' findings live on Settings -> Checks, not on the Overview."""
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -10,28 +10,27 @@ import database_functions
 DASHBOARD = str(Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py")
 
 
-def _failed_run(db):
+def _seed(db):
     database_functions._seed_taxonomy()
     when = datetime.now(timezone.utc) - timedelta(days=1)
     db.execute("INSERT INTO runs (started_at, finished_at, status, summary) VALUES (%s, %s, 'problems', '{}')",
                [when, when])
+    db.execute("INSERT INTO check_reports (check_name, run_at, status, findings) VALUES ('taxonomy', %s, 'warn', %s::jsonb)",
+               [when, json.dumps([{"severity": "warn", "title": "Income › Reimbursements is income, but its name says money back",
+                                   "detail": ""}])])
 
 
-def _line(at):
-    return [w.value for w in at.warning if "failed step" in w.value]
-
-
-def test_the_line_shows_then_the_x_hides_it_for_this_session(db):
-    _failed_run(db)
+def test_the_overview_no_longer_shows_the_warning_line(db):
+    _seed(db)
     at = AppTest.from_file(DASHBOARD, default_timeout=60).run()
-    assert _line(at), "the line should show with a failed run in the last week"
-    at.button(key="hide_problem_line").click().run()
-    assert not _line(at)
+    assert not any("failed step" in w.value for w in at.warning)
 
 
-def test_a_fresh_load_shows_the_line_again(db):
-    _failed_run(db)
+def test_the_checks_tab_shows_the_failed_run_count_and_the_latest_findings(db):
+    _seed(db)
     at = AppTest.from_file(DASHBOARD, default_timeout=60).run()
-    at.button(key="hide_problem_line").click().run()
-    fresh = AppTest.from_file(DASHBOARD, default_timeout=60).run()
-    assert _line(fresh), "nothing is stored, so a new session shows the line again"
+    at.switch_page("views/settings.py")
+    at.run()
+    assert not at.exception
+    assert any("failed step" in w.value for w in at.warning)
+    assert any("says money back" in m.value for m in at.markdown)
