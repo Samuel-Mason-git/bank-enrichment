@@ -1154,3 +1154,45 @@ def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
     assert other, "expected card figures on the Transactions page"
     assert all("font-size:1.6rem" in value for value in other)
     assert not any("cqw" in value or "container-type" in value for value in other)
+
+
+class TestInvestmentRateMatchesOverTime:
+    """Item 10: the Overview's monthly table carries the same Investment Rate
+    (Invested as a share of Income) that Over Time already shows for the
+    same month."""
+
+    def test_overview_and_over_time_show_the_same_investment_rate(self, db):
+        database_functions._seed_taxonomy()
+        write_to_db([
+            {"id": "tx_inc", "payload": {"data": {
+                "amount": 200000, "currency": "GBP", "description": "Salary",
+                "category": "income", "merchant": None,
+                "counterparty": {"name": ""}, "is_load": False,
+                "created": "2026-10-05T10:00:00Z", "settled": "2026-10-05T10:00:00Z",
+            }}, "user_context": "salary", "skipped": False,
+             "received_at": "2026-10-05T10:00:00", "enriched_at": "2026-10-05T10:00:01"},
+            {"id": "tx_invest", "payload": {"data": {
+                "amount": -50000, "currency": "GBP", "description": "212TRW2R2212T",
+                "category": "general", "merchant": None, "counterparty": {"name": "Trading 212"},
+                "is_load": False, "created": "2026-10-19T12:13:26Z", "settled": "2026-10-19T12:13:26Z",
+            }}, "user_context": "Invested into HSBC MSCI world", "skipped": False,
+             "received_at": "2026-10-19T12:13:27", "enriched_at": "2026-10-19T12:14:32"},
+        ])
+        invest_parent = subcategory_profiles.upsert_parent("Investments")
+        subcategory_profiles.upsert_subcategory("General Investment Account Contributions", invest_parent)
+        taxonomy_edit.set_parent_role(invest_parent, "investment")
+        update_classification("tx_inc", "Income", "Salary", 1.0, "test")
+        update_classification("tx_invest", "Investments", "General Investment Account Contributions", None, "test")
+
+        overview = _app()
+        assert not overview.exception
+        overview_df = next(df.value for df in overview.dataframe if "Investment Rate" in df.value.columns)
+        overview_rate = overview_df.iloc[0]["Investment Rate"]
+
+        over_time = _app("over_time")
+        assert not over_time.exception
+        over_time_df = next(df.value for df in over_time.dataframe if "Investment Rate" in df.value.columns)
+        over_time_rate = over_time_df.loc[over_time_df["Month"] == "2026-10", "Investment Rate"].iloc[0]
+
+        assert overview_rate == pytest.approx(25.0)
+        assert overview_rate == pytest.approx(over_time_rate)
