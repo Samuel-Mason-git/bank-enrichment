@@ -507,47 +507,36 @@ ALTER TABLE transaction_updates ALTER COLUMN received_at SET DEFAULT now();
 -- later one can carry merchant: null -- taking the newest naively would lose a
 -- merchant an earlier one had.
 CREATE OR REPLACE VIEW transaction_current AS
+WITH versions AS (
+    -- Every version of every transaction: the webhook as it arrived (version 0), then each update.
+    SELECT r.id AS txn_id, 0::BIGINT AS version, r.payload AS p FROM transactions_raw r
+    UNION ALL
+    SELECT u.txn_id, u.update_id, u.payload FROM transaction_updates u
+),
+picked AS (
+    -- Per transaction, in one pass over the versions: the newest one, and the newest one that has each field.
+    SELECT txn_id,
+        (array_agg(p ORDER BY version DESC))[1] AS newest,
+        (array_agg(p->'data'->'merchant' ORDER BY version DESC)
+            FILTER (WHERE jsonb_typeof(p->'data'->'merchant') = 'object'))[1] AS merchant,
+        (array_agg(p->'data'->'counterparty' ORDER BY version DESC)
+            FILTER (WHERE COALESCE(p->'data'->'counterparty'->>'name', '') <> ''))[1] AS counterparty,
+        (array_agg(p->'data'->'settled' ORDER BY version DESC)
+            FILTER (WHERE COALESCE(p->'data'->>'settled', '') <> ''))[1] AS settled
+    FROM versions
+    GROUP BY txn_id
+)
 SELECT
     r.id,
     -- With nothing better in any version, each field is the newest version's
     -- own, so a transaction with one version reads exactly as it arrived.
     jsonb_set(jsonb_set(jsonb_set(
-        newest.payload,
-        '{data,merchant}',     COALESCE(merchant.value, newest.payload->'data'->'merchant', 'null'::jsonb)),
-        '{data,counterparty}', COALESCE(counterparty.value, newest.payload->'data'->'counterparty', '{}'::jsonb)),
-        '{data,settled}',      COALESCE(settled.value, newest.payload->'data'->'settled', '""'::jsonb))   AS payload
+        pk.newest,
+        '{data,merchant}',     COALESCE(pk.merchant, pk.newest->'data'->'merchant', 'null'::jsonb)),
+        '{data,counterparty}', COALESCE(pk.counterparty, pk.newest->'data'->'counterparty', '{}'::jsonb)),
+        '{data,settled}',      COALESCE(pk.settled, pk.newest->'data'->'settled', '""'::jsonb))   AS payload
 FROM transactions_raw r
-CROSS JOIN LATERAL (
-    SELECT v.payload FROM (
-        SELECT r.payload, 0::BIGINT AS version
-        UNION ALL
-        SELECT u.payload, u.update_id FROM transaction_updates u WHERE u.txn_id = r.id
-    ) v ORDER BY v.version DESC LIMIT 1
-) newest
-LEFT JOIN LATERAL (
-    SELECT v.p->'data'->'merchant' AS value FROM (
-        SELECT r.payload AS p, 0::BIGINT AS version
-        UNION ALL
-        SELECT u.payload, u.update_id FROM transaction_updates u WHERE u.txn_id = r.id
-    ) v WHERE jsonb_typeof(v.p->'data'->'merchant') = 'object'
-    ORDER BY v.version DESC LIMIT 1
-) merchant ON TRUE
-LEFT JOIN LATERAL (
-    SELECT v.p->'data'->'counterparty' AS value FROM (
-        SELECT r.payload AS p, 0::BIGINT AS version
-        UNION ALL
-        SELECT u.payload, u.update_id FROM transaction_updates u WHERE u.txn_id = r.id
-    ) v WHERE COALESCE(v.p->'data'->'counterparty'->>'name', '') <> ''
-    ORDER BY v.version DESC LIMIT 1
-) counterparty ON TRUE
-LEFT JOIN LATERAL (
-    SELECT v.p->'data'->'settled' AS value FROM (
-        SELECT r.payload AS p, 0::BIGINT AS version
-        UNION ALL
-        SELECT u.payload, u.update_id FROM transaction_updates u WHERE u.txn_id = r.id
-    ) v WHERE COALESCE(v.p->'data'->>'settled', '') <> ''
-    ORDER BY v.version DESC LIMIT 1
-) settled ON TRUE;
+JOIN picked pk ON pk.txn_id = r.id;
 
 -- One row per transaction, under the column names the old transactions table
 -- had, so the dashboards and summaries read it the same way. Monzo's fields
@@ -565,6 +554,25 @@ LEFT JOIN LATERAL (
 -- one recorded with the label, so moving a subcategory to another parent takes
 -- its transactions with it. Only a parent-only label uses its own parent_id.
 CREATE OR REPLACE VIEW transactions AS
+WITH pending_proposal_txns AS (
+    -- Each proposal's held transaction ids, one row per id, read once rather than searched per transaction.
+    -- The same match as txn_ids ? id: a string element of the array (or the string, or a key, if it isn't one).
+    SELECT p.id AS proposal_id, e.value #>> '{}' AS txn_id
+    FROM category_proposals p
+    CROSS JOIN LATERAL jsonb_array_elements(
+        CASE WHEN jsonb_typeof(p.txn_ids) = 'array' THEN p.txn_ids ELSE '[]'::jsonb END) e
+    WHERE jsonb_typeof(e.value) = 'string'
+    UNION ALL
+    SELECT p.id, p.txn_ids #>> '{}' FROM category_proposals p WHERE jsonb_typeof(p.txn_ids) = 'string'
+    UNION ALL
+    SELECT p.id, k.key FROM category_proposals p
+    CROSS JOIN LATERAL jsonb_each(
+        CASE WHEN jsonb_typeof(p.txn_ids) = 'object' THEN p.txn_ids ELSE '{}'::jsonb END) k
+),
+pending_proposal AS (
+    -- The earliest proposal holding each transaction (what the old per-row subquery picked).
+    SELECT txn_id, MIN(proposal_id) AS proposal_id FROM pending_proposal_txns GROUP BY txn_id
+)
 SELECT
     r.id,
     (COALESCE((d.data->>'amount')::NUMERIC, 0) / 100)::DECIMAL(19,4) AS amount,
@@ -588,9 +596,7 @@ SELECT
     l.confidence                                                    AS llm_confidence,
     l.model                                                         AS llm_model,
     l.set_at AT TIME ZONE 'Europe/London'                           AS classified_at,
-    (SELECT p.id FROM category_proposals p
-      WHERE p.txn_ids ? r.id
-      ORDER BY p.id LIMIT 1)                                        AS pending_category_proposal_id,
+    pp.proposal_id                                                  AS pending_category_proposal_id,
     pc.id                                                           AS parent_id,
     l.subcategory_id
 FROM transactions_raw r
@@ -607,7 +613,8 @@ LEFT JOIN LATERAL (
     ORDER BY e.event_id DESC LIMIT 1
 ) l ON TRUE
 LEFT JOIN subcategories sc ON sc.id = l.subcategory_id
-LEFT JOIN parent_categories pc ON pc.id = COALESCE(sc.parent_id, l.parent_id);
+LEFT JOIN parent_categories pc ON pc.id = COALESCE(sc.parent_id, l.parent_id)
+LEFT JOIN pending_proposal pp ON pp.txn_id = r.id;
 
 -- Built-in default role by category name, used when no role is set.
 CREATE OR REPLACE FUNCTION default_role_for_parent(parent_name VARCHAR) RETURNS VARCHAR

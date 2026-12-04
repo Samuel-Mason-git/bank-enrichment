@@ -1,6 +1,6 @@
 # UI plan
 
-How the loop runs: the look and speed reviewers add Candidates. The planner reads the purpose, judges every candidate against it, and writes the ranked Backlog. Small, related items can be grouped into a bundle of up to three per PR. The ui-designer builds the top bundle and moves it to Review with its PR number. The ui-reviewer checks the PR. The owner merges, and can reorder, drop or add to any section by editing this file.
+How the loop runs: the look, speed and addition reviewers add Candidates. The planner scores each one's impact and ranks the Backlog. The bundler groups the Backlog into themed Bundles, one per PR. The owner approves bundles. The ui-designer builds each approved bundle and moves it to Review with its PR number. The ui-reviewer checks each PR. The owner merges, and can reorder, drop or add to any section by editing this file.
 
 ## Purpose
 
@@ -13,6 +13,10 @@ How the loop runs: the look and speed reviewers add Candidates. The planner read
 (Planner's first draft, from README.md "What is this?", "What it does" and docs/money/dashboard.md. The owner's edits win.)
 
 ## Candidates
+
+(none)
+
+## Bundles
 
 (none)
 

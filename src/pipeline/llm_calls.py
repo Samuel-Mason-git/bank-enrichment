@@ -387,6 +387,14 @@ def get_calls(since=None, until=None) -> list[dict]:
     )
 
 
+def first_recorded_call_day():
+    """The London day of the first call in llm_calls, or None: days before it weren't recorded."""
+    row = get_con().execute(
+        "SELECT (MIN(started_at) AT TIME ZONE 'Europe/London')::date FROM llm_calls"
+    ).fetchone()
+    return row[0] if row else None
+
+
 def get_call(call_id: int) -> dict | None:
     rows = _rows(
         f"""SELECT {_CALL_COLUMNS}, params, prompt_sha256, prompt_chars, response_text, thinking,
