@@ -15,13 +15,14 @@ import psycopg
 import streamlit as st
 
 from llm_calls import (
-    card_outcomes, classifier_corrections, get_call, get_calls, judge_catches, judge_outcomes, label_sources,
-    prices_for,
+    card_outcomes, classifier_corrections, first_recorded_call_day, get_call, get_calls, judge_catches,
+    judge_outcomes, label_sources, prices_for,
 )
 from payment_actions import JOB_LABELS, LABEL_SOURCES
 from ui import _card_rows, cached_read
 card_outcomes = cached_read(card_outcomes)
 classifier_corrections = cached_read(classifier_corrections)
+first_recorded_call_day = cached_read(first_recorded_call_day)
 get_call = cached_read(get_call)
 get_calls = cached_read(get_calls)
 judge_catches = cached_read(judge_catches)
@@ -75,6 +76,7 @@ try:
     since, until, prev_since, prev_until = PERIODS[choice]
     calls = pd.DataFrame(get_calls(since, until))
     previous = pd.DataFrame(get_calls(prev_since, prev_until)) if prev_since else pd.DataFrame()
+    first_day = first_recorded_call_day()
 except psycopg.errors.UndefinedTable:
     st.info("Calls to Claude are recorded once the server is running this version (it makes the table when it "
             "starts). Nothing to show yet.")
@@ -95,14 +97,20 @@ else:
     calls["day"] = pd.to_datetime(calls["started_at"]).dt.date
 
     spent = calls["cost_usd"].sum()
-    prev_spent = previous["cost_usd"].astype(float).sum() if not previous.empty else None
+    if prev_since is None:
+        prev_note = "All calls recorded."
+    elif first_day is None or prev_since < first_day:
+        # The previous period starts before recording began, so a total would look complete when it isn't.
+        prev_note = f"Before recording started ({first_day:%d %B %Y})." if first_day else "Before recording started."
+    else:
+        prev_spent = previous["cost_usd"].astype(float).sum() if not previous.empty else 0.0
+        prev_note = f"Previous {choice.lower()}: {_usd(prev_spent)}"
     classified = {t for ids, job in zip(calls["txn_ids"], calls["job"])
                   if job in ("match_existing", "classify_subcategories") for t in ids}
     failed = int((calls["status"] == "error").sum())
     unusable = int((calls["parsed"] == False).sum())  # noqa: E712 -- NULL means not checked
     _card_rows([
-        ("Spend", _usd(spent), AI_COLOR,
-         f"Previous {choice.lower()}: {_usd(prev_spent)}" if prev_spent is not None else "All calls recorded.", ""),
+        ("Spend", _usd(spent), AI_COLOR, prev_note, ""),
         ("Calls", f"{len(calls):,}", AI_COLOR, "Calls to Claude, every job.", ""),
         ("Tokens in / out", f"{calls['prompt_tokens'].sum() / 1000:,.0f}k / {calls['output_tokens'].sum() / 1000:,.1f}k",
          AI_COLOR, "Prompt tokens (cached ones included) and output tokens.", ""),
