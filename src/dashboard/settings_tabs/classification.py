@@ -3,6 +3,7 @@ import app_settings
 import streamlit as st
 import app_settings
 import classifier_settings as CLS
+from settings_tabs.shared import read_setting
 
 
 def render(ctx: dict) -> dict:
@@ -14,7 +15,7 @@ def render(ctx: dict) -> dict:
         "history before you rely on it: model_eval.py compares them."
     )
     c_models = list(CLS.MODELS)
-    c_saved = app_settings.get(CLS.MODEL)
+    c_saved = read_setting(CLS.MODEL)
     c_model = st.selectbox("Model for placing payments", c_models, index=c_models.index(c_saved),
                            format_func=CLS.MODELS.get, key="classifier_model")
     if st.button("Save classification settings", key="classifier_save"):
@@ -24,4 +25,5 @@ def render(ctx: dict) -> dict:
             st.error(str(e))
         else:
             st.success("Saved. The next classification run uses it.")
+        st.cache_data.clear()
     return {}
