@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -1413,3 +1413,39 @@ class TestInvestmentRateMatchesOverTime:
 
         assert overview_rate == pytest.approx(25.0)
         assert overview_rate == pytest.approx(over_time_rate)
+
+
+def test_subscription_shows_its_last_payment_and_flags_a_price_that_differs(db):
+    """The last payment to each subscription's merchant is shown. A 'differs' badge marks one that is off
+    the stored amount by the price alert's rule (50p and 5%). Display only: the stored amount and the
+    active flag are left as they are."""
+    _seed(db)
+    recent = (datetime.now() - timedelta(days=3)).strftime("%Y-%m-%d 10:00:00")
+    insert_transaction(database_functions.get_con(), "gym_1", amount=-18.39, merchant_name="Gym", created_at=recent)
+    insert_transaction(database_functions.get_con(), "apple_1", amount=-0.99, merchant_name="Apple", created_at=recent)
+    subscriptions.upsert_subscription("Gym", 22.0, "monthly", "Gym")
+    subscriptions.upsert_subscription("Apple", 0.99, "monthly", "Apple")
+    subscriptions.upsert_subscription("Monzo Perks", 7.0, "monthly")
+    subscriptions.upsert_subscription("OpenAI", 7.0, "monthly", "OpenAI")
+
+    at = _app("subscriptions")
+    assert not at.exception
+    lines = [md.value for md in at.markdown]
+    gym = next(v for v in lines if "last paid" in v and "18.39" in v)
+    apple = next(v for v in lines if "last paid" in v and "0.99" in v)
+    assert "differs" in gym
+    assert "differs" not in apple
+    # Monzo Perks and OpenAI have no payment seen: each shows "no payments found", and no badge.
+    assert sum("no payments found" in v for v in lines) == 2
+
+    stored = {s["name"]: s for s in subscriptions.get_subscriptions()}
+    assert float(stored["Gym"]["amount"]) == pytest.approx(22.0)
+    assert stored["Gym"]["active"] is True
+
+    # Setting the stored amount to the price paid clears the badge on the next page load.
+    subscriptions.update_subscription(stored["Gym"]["id"], "Gym", 18.39, "monthly", "Gym")
+    st.cache_data.clear()
+    at = _app("subscriptions")
+    assert not at.exception
+    gym = next(md.value for md in at.markdown if "last paid" in md.value and "18.39" in md.value)
+    assert "differs" not in gym
