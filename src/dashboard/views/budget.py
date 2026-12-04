@@ -13,7 +13,7 @@ import streamlit as st
 from database_functions import with_retry_on_drop
 
 import budgets as bg
-from ui import _card_rows, _fmt, settings_link
+from ui import _card_rows, _fmt, row_colors, settings_link
 
 # The budget maths reads the whole ledger, so the page keeps its answers for a
 # minute (and they're cleared when a budget is saved), rather than redoing them
@@ -161,13 +161,15 @@ if mb.statuses:
     left = mb.budgeted - mb.spent
     cards = [("Budgeted", _fmt(mb.budgeted), CARD, "The monthly budgets added up.", ""),
              ("Spent", _fmt(mb.spent), CARD, f"Spent in budgeted categories in {mb.month:%B}.", ""),
-             ("Left" if left >= 0 else "Over", _fmt(abs(left)), CARD, "Budgeted minus spent.", "")]
+             ("Left" if left >= 0 else "Over", _fmt(abs(left)),
+              row_colors["Income"] if left >= 0 else row_colors["Spend"], "Budgeted minus spent.", "")]
     if mb.current:
         cards.append(("Heading for", _fmt(mb.projected), CARD,
                       f"Where {mb.month:%B} ends if spending carries on at its rate so far (day {mb.day} of {mb.days}).", ""))
     else:
         over = [s for s in mb.statuses if s.state == "over"]
-        cards.append(("Over budget", f"{len(over)} of {len(mb.statuses)}", CARD, "Categories that went over.", ""))
+        cards.append(("Over budget", f"{len(over)} of {len(mb.statuses)}",
+                      row_colors["Spend"] if over else CARD, "Categories that went over.", ""))
     _card_rows(cards)
     _fill_chart(mb)
     with st.expander("Each category"):
