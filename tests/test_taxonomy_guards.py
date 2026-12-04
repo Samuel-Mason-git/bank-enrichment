@@ -106,8 +106,39 @@ def test_a_rule_that_also_catches_payments_outside_the_group_is_left_for_a_perso
 def test_a_rule_on_a_condition_the_review_cannot_check_is_listed():
     amount_rule = {**PRET, "match_field": "amount", "match_type": "exact", "match_value": "-3"}
     assert [r["name"] for r in rule_coverage([amount_rule], ROWS, {"t0"})["unverifiable"]] == ["Pret"]
-    two_conditions = {**PRET, "match_field_2": "description", "match_type": "contains", "match_value_2": "x"}
-    assert [r["name"] for r in rule_coverage([two_conditions], ROWS, {"t0"})["unverifiable"]] == ["Pret"]
+    scheme_rule = {**PRET, "match_field_2": "scheme", "match_type_2": "exact", "match_value_2": "uk_retail_pot"}
+    assert [r["name"] for r in rule_coverage([scheme_rule], ROWS, {"t0"})["unverifiable"]] == ["Pret"]
+
+
+def _amount_row(i, merchant, amount):
+    return {**_row(i, merchant), "id": f"a{i}", "amount": amount}
+
+
+def test_a_second_text_condition_is_checked_against_the_group():
+    both = {**PRET, "match_field_2": "description", "match_type_2": "contains", "match_value_2": "lunch"}
+    rows = [_row(0, "Pret A Manger") | {"description": "lunch"}, _row(1, "Pret A Manger") | {"description": "dinner"}]
+    cov = rule_coverage([both], rows, {"t0"})
+    assert cov["unverifiable"] == [] and cov["split"] == [] and cov["repoint"] == [both]
+
+
+def test_an_amount_range_condition_is_checked_so_the_rule_moves_or_stays():
+    # Like 'Heni repays Anthropic': a name plus an amount between £80 and £100.
+    heni = {"id": 29, "name": "Heni repays Anthropic", "match_field": "counterparty_name", "match_type": "contains",
+            "match_value": "HENI", "match_field_2": "amount", "match_type_2": "amount_range", "match_value_2": "80-100"}
+    rows = [_amount_row(0, "x", -90.0) | {"counterparty_name": "HENI"},
+            _amount_row(1, "x", -20.0) | {"counterparty_name": "HENI"},
+            _amount_row(2, "x", -85.0) | {"counterparty_name": "HENI"}]
+    assert rule_coverage([heni], rows, {"a0", "a2"})["repoint"] == [heni]
+    assert [r["name"] for r in rule_coverage([heni], rows, {"a0"})["split"]] == ["Heni repays Anthropic"]
+    assert rule_coverage([heni], rows, {"a1"})["unverifiable"] == []
+    assert rule_coverage([heni], rows, {"a1"})["repoint"] == [] and rule_coverage([heni], rows, {"a1"})["split"] == []
+
+
+def test_amount_direction_is_checked():
+    out_rule = {**PRET, "match_field": "merchant_name", "match_type": "contains", "match_value": "pret",
+                "match_field_2": "amount", "match_type_2": "amount_negative", "match_value_2": None}
+    rows = [_amount_row(0, "Pret A Manger", -3.0), _amount_row(1, "Pret A Manger", 3.0)]
+    assert rule_coverage([out_rule], rows, {"a0"})["repoint"] == [out_rule]
 
 
 def test_a_rule_that_catches_nothing_in_the_group_is_not_listed():
