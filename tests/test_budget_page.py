@@ -61,6 +61,15 @@ def test_the_over_budget_count_is_red_only_when_something_went_over(shop, monkey
     assert f"background:{row_colors['Spend']}" not in _card(at, "Over budget")
 
 
+def test_the_six_month_chart_says_its_budget_line_is_todays(shop, monkeypatch):
+    """The dashed budget line is today's budget for every month, and the page says so under the heading."""
+    _set_shopping_budget(shop, 50)
+    at = _budget_page(monkeypatch)
+    captions = [c.value for c in at.caption]
+    assert any("today's budget, applied to every month" in c for c in captions)
+    assert "Budget (today's)" in at.get("plotly_chart")[-1].proto.spec
+
+
 def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
     """The page reads the payment ledger once for all its months: one read on a cold load, and none when
     the month changes or the page is rerun for the same month."""
