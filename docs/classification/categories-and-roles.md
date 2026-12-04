@@ -10,8 +10,8 @@ an internal transfer between your own accounts doesn't inflate your real income 
 
 This is why most of the dashboard shows two versions of the same figures:
 
-- **Standard** — every £ counted by amount sign alone (money in = income, money out = spend),
-  regardless of category.
+- **All money in and out** — every £ counted by amount sign alone (money in, money out), regardless of
+  category or role.
 - **Actual** — the same figures computed from each category's Role instead, so refunds,
   transfers, and investment/saving movements are correctly excluded or reclassified.
 

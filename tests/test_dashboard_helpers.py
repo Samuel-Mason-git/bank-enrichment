@@ -7,6 +7,8 @@ from dashboard_helpers import (
     FREQ_MONTHLY, ROLE_METRICS, pct_delta, detect_subscriptions, should_deactivate_subscription,
     sanitize_classification_edit, role_breakdown, merchant_display_name,
     backup_label, backup_reason, backup_coverage, format_bytes, latest_payment,
+    backup_label, backup_reason, backup_coverage, format_bytes, refresh_due,
+    money_in_and_out, actual_totals, summary_period_bounds, summary_check,
 )
 
 
@@ -21,6 +23,17 @@ def _txn_df(rows: list[dict]) -> pd.DataFrame:
 def _dates(start: str, count: int, step_days: int) -> list[str]:
     base = pd.Timestamp(start)
     return [(base + pd.Timedelta(days=step_days * i)).strftime("%Y-%m-%d") for i in range(count)]
+
+
+class TestRefreshDue:
+    def test_not_due_while_the_read_is_young(self):
+        assert refresh_due(loaded_at=1000.0, now=1044.9) is False
+
+    def test_due_once_the_read_is_45_seconds_old(self):
+        assert refresh_due(loaded_at=1000.0, now=1045.0) is True
+
+    def test_a_read_past_its_ttl_is_due(self):
+        assert refresh_due(loaded_at=1000.0, now=1090.0) is True
 
 
 class TestPctDelta:
@@ -459,3 +472,61 @@ def test_latest_payment_matches_the_payee_as_the_price_alert_does():
     # With no merchant name stored, the subscription's own name is what the payee must equal.
     assert latest_payment(df, {"name": "Gym", "merchant_name": None})[0] == pytest.approx(9.99)
     assert latest_payment(df, {"name": "Netflix", "merchant_name": None}) is None
+class TestAllMoneyInAndOutAndActual:
+    """One helper for the all-money figures, and one for the Actual figures that the summary check also reads."""
+
+    def _rows(self):
+        return _txn_df([
+            {"amount": 2000.0, "role": "income", "created_at": "2026-10-01"},
+            {"amount": 50.0, "role": "excluded", "created_at": "2026-10-02"},        # a refund: money in, not Actual income
+            {"amount": -300.0, "role": "spend", "created_at": "2026-10-03"},
+            {"amount": -250.0, "role": "investment", "created_at": "2026-10-04"},
+            {"amount": -500.0, "role": "saving", "created_at": "2026-10-05"},
+            {"amount": -120.0, "role": "transfer", "created_at": "2026-10-06"},
+        ])
+
+    def test_money_in_and_out_counts_every_sign_whatever_the_role(self):
+        out = money_in_and_out(self._rows())
+        assert out["money_in"] == 2050.0
+        assert out["money_out"] == 1170.0
+        assert out["net"] == 880.0
+        assert out["savings_rate"] == pytest.approx(880.0 / 2050.0 * 100)
+
+    def test_actual_counts_by_role(self):
+        out = actual_totals(self._rows())
+        assert out["income"] == 2000.0
+        assert out["spend"] == 300.0
+        assert out["net"] == 1700.0
+        assert out["invested"] == 250.0
+        assert out["saved"] == 500.0
+        assert out["excluded"] == 120.0
+        assert out["excluded_in"] == 50.0
+
+    def test_savings_rate_is_none_without_income(self):
+        assert money_in_and_out(_txn_df([{"amount": -5.0, "role": "spend", "created_at": "2026-10-01"}]))[
+            "savings_rate"] is None
+        assert actual_totals(_txn_df([{"amount": -5.0, "role": "spend", "created_at": "2026-10-01"}]))[
+            "savings_rate"] is None
+
+    def test_summary_period_bounds_for_months_and_weeks(self):
+        assert summary_period_bounds("month", "2026-02") == (pd.Timestamp("2026-02-01").date(),
+                                                             pd.Timestamp("2026-02-28").date())
+        assert summary_period_bounds("week", "2026-W43") == (pd.Timestamp("2026-10-19").date(),
+                                                             pd.Timestamp("2026-10-25").date())
+
+    def test_summary_check_names_each_difference_and_keeps_the_sent_figure(self):
+        lines = _txn_df([
+            {"amount": -40.0, "role": "spend", "created_at": "2026-10-19", "skipped": False},
+            {"amount": -10.0, "role": "spend", "created_at": "2026-10-20", "skipped": True},
+            {"amount": 100.0, "role": "income", "created_at": "2026-10-21", "skipped": False},
+        ])
+        summaries = [{"period": "week", "period_key": "2026-W43", "sent_at": pd.Timestamp("2026-10-26 08:00"),
+                      "total_spend": 50.0, "total_income": 100.0, "net": 50.0,
+                      "total_invested": None, "total_saved": 0.0}]
+        table = summary_check(summaries, lines)
+        row = table.iloc[0]
+        assert row["Check"] == "Differs: Spend, Net"
+        assert row["Spend sent"] == 50.0 and row["Spend now"] == 40.0   # the skipped £10 is left out
+        assert row["Income now"] == 100.0 and row["Income sent"] == 100.0
+        assert pd.isna(row["Invested sent"])  # not recorded when it was sent: nothing to compare
+

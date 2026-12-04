@@ -164,7 +164,8 @@ def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
         return cards
 
     cases = [
-        ("overview", "Income", "Every transaction with a positive amount, regardless of category."),
+        ("overview", "All money in", "Every payment with a positive amount, whatever its category or role. "
+                                     "Savings, investments and transfers coming in are in it too."),
         ("over_time", "Avg Income", "Average monthly income across the selected range."),
         ("drill_down", "Transactions", "Transactions in this category, in the selected range."),
     ]
@@ -375,7 +376,7 @@ def test_overview_actual_income_excludes_refunds(db):
     at = _app()
     overview_tab = at  # "All time" is the default preset, covers both seeded dates
 
-    assert _has_card(overview_tab, "Income", "£2,005.00")
+    assert _has_card(overview_tab, "All money in", "£2,005.00")
     assert _has_card(overview_tab, "Income", "£2,000.00")
 
 
@@ -485,16 +486,45 @@ def test_overview_shows_each_figures_basis_as_visible_text(db):
     at = _app()
 
     # Each section heading is one markdown block: the title span, then the subtitle span.
-    standard = [md.value for md in at.markdown if ">Standard</span>" in md.value]
+    standard = [md.value for md in at.markdown if ">All money in and out</span>" in md.value]
     actual = [md.value for md in at.markdown if ">Actual</span>" in md.value]
     assert len(standard) == 1, [md.value for md in at.markdown]
     assert len(actual) == 1, [md.value for md in at.markdown]
-    assert ">counted by amount sign</span>" in standard[0], standard[0]
+    assert ">counted by amount sign alone</span>" in standard[0], standard[0]
     assert ">counted by category role</span>" in actual[0], actual[0]
 
     captions = [c.value for c in at.caption]
     assert ("Actual basis: Income and Spend count by category role, as the Actual cards do. "
             "Net and Savings Rate follow from them.") in captions, captions
+
+
+def test_actual_comes_first_and_all_money_in_and_out_is_its_own_section(db):
+    """Actual is the headline, so its cards come before the all-money section. Every payment counts in
+    All money out, including the £250 invested and £500 saved, while Actual Spend stays £0."""
+    _seed_investment_and_saving(db)
+    at = _app()
+    assert not at.exception
+    headings = [md.value for md in at.markdown]
+    actual_at = next(i for i, v in enumerate(headings) if ">Actual</span>" in v)
+    all_at = next(i for i, v in enumerate(headings) if ">All money in and out</span>" in v)
+    assert actual_at < all_at
+    assert _has_card(at, "All money out", "£750.00")
+    assert _has_card(at, "Spend", "£0.00")
+
+
+def test_sent_summaries_are_listed_and_a_difference_is_named_not_hidden(db):
+    """Each sent summary sits beside the Overview's figure for its period. A period with no payments and sent
+    zeros matches; a sent figure the page no longer gives is named as a difference, not hidden."""
+    _seed(db)
+    db.execute("INSERT INTO summaries (period, period_key, total_spend, total_income, net, total_invested, total_saved, sent_at) "
+               "VALUES ('month', '2020-01', 0, 0, 0, 0, 0, '2020-02-01 09:00+00'), "
+               "('month', '2020-02', 999, 0, -999, 0, 0, '2020-03-01 09:00+00')")
+    at = _app()
+    assert not at.exception
+    table = next(d.value for d in at.dataframe if "Check" in d.value.columns)
+    assert dict(zip(table["Key"], table["Check"])) == {"2020-01": "Matches", "2020-02": "Differs: Spend, Net"}
+    assert table.loc[table["Key"] == "2020-02", "Spend sent"].iloc[0] == 999
+    assert table.loc[table["Key"] == "2020-02", "Spend now"].iloc[0] == 0
 
 
 def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
@@ -1300,6 +1330,47 @@ def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
     assert feb["Spend"] == 0
     assert feb["Income"] == 0
     assert totals.loc[totals["Month"] == "2026-01", "Spend"].iloc[0] == 60
+
+
+def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
+    """Avg Savings Rate skips months with no income, and its tooltip says so
+    and how many months it averages. The chart's zero line is labelled for
+    the savings rate it sits on, not as a break-even for Net."""
+    database_functions._seed_taxonomy()
+    for tx_id, created, amount, category in [
+        ("tx_jan_pay", "2026-01-25T10:00:00Z", 200000, "Salary"),
+        ("tx_jan_shop", "2026-01-15T10:00:00Z", -6000, "Groceries"),
+        ("tx_mar_shop", "2026-03-10T10:00:00Z", -3000, "Groceries"),
+        ("tx_mar_pay", "2026-03-25T10:00:00Z", 200000, "Salary"),
+    ]:
+        write_to_db([{
+            "id": tx_id,
+            "payload": {"data": {
+                "amount": amount, "currency": "GBP", "description": category,
+                "category": "salary" if category == "Salary" else "groceries",
+                "merchant": {"name": "Tesco"}, "counterparty": {"name": ""},
+                "is_load": False, "created": created, "settled": created,
+            }},
+            "user_context": category.lower(), "skipped": False,
+            "received_at": created[:19], "enriched_at": created[:19],
+        }])
+        if category == "Salary":
+            update_classification(tx_id, "Income", "Salary", 1.0, "test")
+        else:
+            update_classification(tx_id, "Food & Drink", "Groceries", 1.0, "test")
+
+    over_time = _app("over_time")
+    assert not over_time.exception
+
+    # February has no income, so the mean covers January and March only.
+    tooltip = ("Mean of the monthly savings rates for Jan 2026 and Mar 2026, the months in range "
+               "that had income. Months with no income are left out.")
+    bodies = [md.value for md in over_time.markdown if md.value.strip() == tooltip]
+    assert len(bodies) == 1, [md.value for md in over_time.markdown if "savings rates" in md.value]
+
+    chart_specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    assert any("savings rate 0%" in spec for spec in chart_specs)
+    assert not any("break even" in spec for spec in chart_specs)
 
 
 _NOTE =("This page ignores the date, category, search and exclude filters below. "

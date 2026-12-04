@@ -6,6 +6,7 @@ views/ and gets the filtered data through page_context.shared(). Only the open
 page runs on each click, rather than every tab's code as before."""
 import os
 import sys
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -25,7 +26,7 @@ import app_config  # noqa: F401  (loads config/.env)
 os.environ.setdefault("DB_APP_NAME", "dashboard")
 
 from database_functions import init_db, get_con, with_retry_on_drop
-from dashboard_helpers import expand_split_rows, merchant_display_name
+from dashboard_helpers import expand_split_rows, merchant_display_name, refresh_due
 from page_context import share
 
 st.set_page_config(
@@ -61,6 +62,8 @@ def load_transactions():
     df["amount"] = df["amount"].astype(float)
     df["created_at"] = pd.to_datetime(df["created_at"])
     df["month"] = df["created_at"].dt.to_period("M").astype(str)
+    # When this read was made, so the keep-warm check below can tell how old the cached copy is.
+    df.attrs["loaded_at"] = time.time()
     return df
 
 
@@ -93,6 +96,16 @@ def load_taxonomy():
         subs_by_parent.setdefault(parent_name, []).append(sub_name)
     all_sub_names = [r[0] for r in subs]
     return all_parent_names, all_sub_names, subs_by_parent
+
+
+@st.fragment(run_every=10)
+def _keep_transactions_warm():
+    """Reloads the transactions before their cache's 60 s TTL runs out, from a fragment that reruns every 10 s
+    while the page is open, so the next click reads the cache rather than waiting on the view. The cache is shared
+    by every session, so one reload serves them all."""
+    if refresh_due(load_transactions().attrs["loaded_at"], time.time()):
+        load_transactions.clear()
+        load_transactions()
 
 
 df = load_transactions()
@@ -269,7 +282,7 @@ prev_filtered_lines = _apply_filters(df_parts, _prev_from, _prev_to)
 # ── Pages ──────────────────────────────────────────────────────────────────────
 
 share(df=df, filtered=filtered, prev_filtered=prev_filtered, filtered_lines=filtered_lines,
-      prev_filtered_lines=prev_filtered_lines, all_parents=all_parents, all_subs=all_subs,
+      prev_filtered_lines=prev_filtered_lines, all_lines=df_parts, all_parents=all_parents, all_subs=all_subs,
       subs_by_parent=subs_by_parent, date_from=date_from, date_to=date_to)
 
 _views = Path(__file__).parent / "views"
@@ -315,4 +328,5 @@ if page.title in _PAGES_IGNORING_FILTERS:
                    "Export CSV still uses them.")
 
 st.title("💳 Bank Enrichment")
+_keep_transactions_warm()
 page.run()
