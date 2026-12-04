@@ -34,7 +34,7 @@
 - `src/dashboard/views/queue.py`: the card label is now "Payments received, all time" (line 85).
 - Card values, help text, queries, and figures are unchanged.
 - Tests added (AppTest, same style as the existing page tests):
-  - `tests/test_activity.py::test_activity_names_its_payment_count_as_one_day`: checks the card label, that "Payments received" is absent from the cards, and that the chart spec names the series "Arrived that day".
+  - `tests/test_activity.py::test_activity_names_its_payment_count_as_one_day`: seeds one payment received at London noon today, then checks the card label, that "Payments received" is absent from the cards, that the chart spec names the series "Arrived that day", and that the "Arrived that day" card reads 1.
   - `tests/test_queue_and_payment.py::test_queue_names_its_payment_count_as_all_time`: checks the card label "Payments received, all time", that the bare "Payments received" label is gone from the Queue page, and that the card value equals the seeded `get_lifetime_stats()["received"]` (3).
 - Both new tests fail on the old labels (checked by stashing the `src/` change) and pass on the new ones.
 
@@ -47,7 +47,7 @@
 
 ## Could not check
 
-- The rendered pages were not viewed in a browser; the checks are AppTest label checks, not a visual check of card width. A long label such as "Payments received, all time" could wrap on a narrow screen. Backlog 3 (PR #172) covers card scaling, and the 800px check is still the owner's to make.
+- The rendered pages were not viewed in a browser; the checks are AppTest label checks (plus the Activity card value of 1 for the one payment seeded today), not a visual check of card width. A long label such as "Payments received, all time" could wrap on a narrow screen. Backlog 3 (PR #172) covers card scaling, and the 800px check is still the owner's to make.
 - The Activity card values are covered by the code diff (values untouched), not by a before/after comparison. The Queue value is checked against the seeded lifetime count only.
 
 ## Reviewer notes

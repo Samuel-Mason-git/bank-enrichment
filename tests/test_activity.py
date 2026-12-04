@@ -2,9 +2,10 @@
 (src/pipeline/activity.py), what the dashboard reads back, and its page."""
 import logging
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import pytest
 import streamlit as st
@@ -135,9 +136,12 @@ def test_activity_by_day_covers_every_day(db):
 # ── The page ──────────────────────────────────────────────────────────────────
 
 def test_activity_names_its_payment_count_as_one_day(db):
-    # One payment received now, so today (the page's default day) has one arrival.
+    # One payment received at London noon today, so today (the page's default day, in London time)
+    # has one arrival whatever time of day the suite runs.
+    london_today = datetime.now(ZoneInfo("Europe/London")).date()
+    london_noon = datetime.combine(london_today, time(12, 0), tzinfo=ZoneInfo("Europe/London"))
     insert_transaction(db, "tx_1", merchant_name="Tesco", user_context="Food",
-                       received_at=datetime.now(timezone.utc).isoformat())
+                       received_at=london_noon.astimezone(timezone.utc).isoformat())
     st.cache_data.clear()
     at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
     at.switch_page("views/activity.py")
