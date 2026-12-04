@@ -18,6 +18,7 @@ import calendar
 import math
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import app_settings
@@ -144,15 +145,43 @@ def spent_by_category(first: date, last: date, con=None) -> dict[str, float]:
     return {r["category"]: float(r["spent"]) for r in rows}
 
 
-def suggestions(month: date, con=None) -> dict[int, float]:
+def spend_by_month(first: date, last: date, con=None) -> dict[tuple[date, str], Decimal]:
+    """Outgoing spend-role money per (month, parent category) for the whole months from `first` to `last`
+    (both month-aligned: `first` the 1st, `last` the month's last day). The same money spent_by_category
+    counts, read in one query, so a page that needs several months reads the ledger once. Hand the result
+    to month_budgets, suggestions or history as `spend`."""
+    rows = _rows(con or get_con(), """
+        SELECT date_trunc('month', created_at)::date AS m, llm_category AS category,
+               COALESCE(-SUM(amount) FILTER (WHERE role = 'spend' AND amount < 0), 0) AS spent
+        FROM transaction_lines
+        WHERE NOT skipped AND llm_category IS NOT NULL
+          AND created_at >= %s AND created_at < %s::date + 1
+        GROUP BY 1, 2""", [first, last])
+    return {(r["m"], r["category"]): r["spent"] for r in rows}
+
+
+def _spent_in(spend: dict[tuple[date, str], Decimal], first: date, last: date) -> dict[str, float]:
+    """spent_by_category for the months first..last, from a spend_by_month result. Summed exactly, so the
+    figures are the ones spent_by_category gives."""
+    totals: dict[str, Decimal] = {}
+    for (m, category), amount in spend.items():
+        if first <= m <= last:
+            totals[category] = totals.get(category, Decimal(0)) + amount
+    return {category: float(amount) for category, amount in totals.items()}
+
+
+def suggestions(month: date, con=None, spend: dict | None = None) -> dict[int, float]:
     """A starting budget per spend category: the average of the full months
     before `month` (up to three), rounded up to the next £10. Categories with
-    no spending then get no suggestion. Two queries in all: the spend totals,
-    and how many of those months had any transactions."""
+    no spending then get no suggestion. The spend totals come from `spend` if
+    given (see spend_by_month), else one query; and one more counts how many of
+    those months had any transactions."""
     con = con or get_con()
     first = add_months(month_start(month), -SUGGEST_MONTHS)
     last = month_start(month) - timedelta(days=1)
-    spent = spent_by_category(first, last, con)
+    if spend is None:
+        spend = spend_by_month(first, last, con)
+    spent = _spent_in(spend, first, last)
     months = max(int(_rows(con, """SELECT COUNT(DISTINCT date_trunc('month', created_at)) AS n
                                    FROM transaction_roles WHERE NOT skipped
                                     AND created_at >= %s AND created_at < %s::date + 1""",
@@ -230,9 +259,11 @@ def _note(state: str, spent: float, budget: float, projected: float, day: int, d
     return "on track"
 
 
-def month_budgets(month: date | None = None, today: date | None = None, con=None) -> MonthBudgets:
+def month_budgets(month: date | None = None, today: date | None = None, con=None,
+                  spend: dict | None = None) -> MonthBudgets:
     """Every budget's standing for a month (default: this one), and the spend
-    categories without a budget, with a suggested amount for each."""
+    categories without a budget, with a suggested amount for each. `spend` is
+    an optional spend_by_month result covering this month and the three before it."""
     con = con or get_con()
     today = today or today_london()
     first = month_start(month or today)
@@ -241,14 +272,16 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     current = first == month_start(today)
     day = today.day if current else (days if first < month_start(today) else 0)
 
-    spend = {c["id"]: c["name"] for c in spend_categories(con)}
+    categories = {c["id"]: c["name"] for c in spend_categories(con)}
     budgets = {r["parent_id"]: float(r["monthly_amount"])
                for r in _rows(con, "SELECT parent_id, monthly_amount FROM budgets")}
-    spent = spent_by_category(first, last, con)
+    if spend is None:
+        spend = spend_by_month(add_months(first, -SUGGEST_MONTHS), last, con)
+    spent = _spent_in(spend, first, last)
     th = thresholds()
 
     mb = MonthBudgets(month=first, day=day, days=days, current=current)
-    for pid, name in sorted(spend.items(), key=lambda kv: kv[1]):
+    for pid, name in sorted(categories.items(), key=lambda kv: kv[1]):
         s = round(spent.get(name, 0.0), 2)
         if pid in budgets:
             b = budgets[pid]
@@ -261,7 +294,7 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
         else:
             mb.unbudgeted.append({"parent_id": pid, "category": name, "spent": s})
     if mb.unbudgeted:
-        suggested = suggestions(first, con)
+        suggested = suggestions(first, con, spend)
         for u in mb.unbudgeted:
             u["suggested"] = suggested.get(u["parent_id"])
         mb.unbudgeted.sort(key=lambda u: (-u["spent"], -(u["suggested"] or 0), u["category"]))
@@ -269,10 +302,10 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     return mb
 
 
-def history(months: int = 6, today: date | None = None, con=None) -> list[dict]:
+def history(months: int = 6, today: date | None = None, con=None, spend: dict | None = None) -> list[dict]:
     """Spend in budgeted categories per month, the last `months` up to this one,
-    against today's budgets (budgets aren't kept per month). One query for all
-    the months together."""
+    against today's budgets (budgets aren't kept per month). One read for all
+    the months together, unless `spend` (a spend_by_month result covering them) is given."""
     con = con or get_con()
     today = today or today_london()
     budgets = {r["name"]: float(r["monthly_amount"]) for r in _rows(con, """
@@ -280,20 +313,17 @@ def history(months: int = 6, today: date | None = None, con=None) -> list[dict]:
         WHERE p.archived_at IS NULL""")}
     first = add_months(month_start(today), -(months - 1))
     last = month_end(month_start(today))
-    rows = _rows(con, """
-        SELECT date_trunc('month', created_at)::date AS m, llm_category AS category,
-               COALESCE(-SUM(amount) FILTER (WHERE role = 'spend' AND amount < 0), 0) AS spent
-        FROM transaction_lines
-        WHERE NOT skipped AND llm_category IS NOT NULL AND created_at >= %s AND created_at < %s::date + 1
-        GROUP BY 1, 2""", [first, last])
-    by_month: dict[date, float] = {}
-    for r in rows:
-        if r["category"] in budgets:
-            by_month[r["m"]] = by_month.get(r["m"], 0.0) + float(r["spent"])
+    if spend is None:
+        spend = spend_by_month(first, last, con)
+    by_month: dict[date, Decimal] = {}
+    for (m, category), amount in spend.items():
+        if category in budgets and first <= m <= last:
+            by_month[m] = by_month.get(m, Decimal(0)) + amount
     out = []
     for i in range(months):
         m = add_months(first, i)
-        out.append({"month": m, "spent": round(by_month.get(m, 0.0), 2), "budget": round(sum(budgets.values()), 2)})
+        out.append({"month": m, "spent": round(float(by_month.get(m, Decimal(0))), 2),
+                    "budget": round(sum(budgets.values()), 2)})
     return out
 
 

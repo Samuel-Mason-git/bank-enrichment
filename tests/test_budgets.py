@@ -4,6 +4,7 @@ confirm flows for a budget it proposes -- on the Ask page and on Telegram."""
 import agent_tools
 import asyncio
 import json
+from dataclasses import asdict
 from pathlib import Path
 from datetime import date, datetime
 from unittest.mock import MagicMock
@@ -58,6 +59,23 @@ def test_spent_counts_as_the_overview_does(shop):
     # October: Food & Drink 50 (the skipped 999 left out); savings and transfers never count.
     assert bg.spent_by_category(date(2026, 10, 1), date(2026, 10, 31)) == {
         "Food & Drink": 50.0, "Shopping": 60.0, "Income": 0.0, "Transfers": 0.0, "Savings": 0.0}
+
+
+def test_one_shared_read_gives_the_same_history_and_standings(shop):
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)
+    bg.set_budget(_pid(shop, "Shopping"), 50)
+    spend = bg.spend_by_month(date(2026, 5, 1), date(2026, 10, 31))
+    expected = [{"month": date(2026, 5, 1), "spent": 0.0, "budget": 250.0},
+                {"month": date(2026, 6, 1), "spent": 0.0, "budget": 250.0},
+                {"month": date(2026, 7, 1), "spent": 90.0, "budget": 250.0},
+                {"month": date(2026, 8, 1), "spent": 120.0, "budget": 250.0},
+                {"month": date(2026, 9, 1), "spent": 145.0, "budget": 250.0},
+                {"month": date(2026, 10, 1), "spent": 110.0, "budget": 250.0}]
+    assert bg.history(6, today=MID_OCT) == expected
+    assert bg.history(6, today=MID_OCT, spend=spend) == expected
+    for month in (date(2026, 9, 1), date(2026, 10, 1)):
+        alone = bg.month_budgets(month=month, today=MID_OCT)
+        assert asdict(bg.month_budgets(month=month, today=MID_OCT, spend=spend)) == asdict(alone)
 
 
 def test_a_month_standing_with_pace_projection_and_notes(shop):
