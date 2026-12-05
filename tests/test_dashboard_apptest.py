@@ -628,10 +628,10 @@ def test_inbound_and_outbound_transfers_match_between_overview_and_drilldown(db)
     cat_select = next(sb for sb in at.selectbox if sb.label == "Select parent category")
     cat_select.set_value("Transfers").run()
     assert not at.exception
-    assert _has_card(at, "Transferred / Excluded", "£674.00")
+    assert _has_card(at, "Excluded out", "£674.00")
 
     at.switch_page("views/overview.py").run()
-    assert _has_card(at, "Transferred / Excluded", "£674.00")
+    assert _has_card(at, "Excluded out", "£674.00")
 
 
 def _seed_two_merchants(db):
@@ -1025,7 +1025,7 @@ class TestInvestedAndSavedStayNumericallySeparate:
         overview = at
         assert not _has_card(overview, "Invested", "—")
         assert not _has_card(overview, "Saved", "—")
-        assert not _has_card(overview, "Transferred / Excluded", "—")
+        assert not _has_card(overview, "Excluded out", "—")
         assert _has_card(overview, "Invested", "£250.00")
         assert _has_card(overview, "Saved", "£500.00")
 
@@ -1104,10 +1104,49 @@ class TestOverviewNetsSavingAndInvestmentButNotTransfers:
         _seed_transfer_in_and_out(db)
         at = _app()
         overview = at
-        assert _has_card(overview, "Transferred / Excluded (Outgoing)", "£120.00")
-        assert _has_card(overview, "Transferred / Excluded (Incoming)", "£300.00")
-        assert not _has_card(overview, "Transferred / Excluded", "£180.00"), \
+        assert _has_card(overview, "Excluded out", "£120.00")
+        assert _has_card(overview, "Excluded in", "£300.00")
+        assert not _has_card(overview, "Excluded out", "£180.00"), \
             "unrelated inbound/outbound transfers must not net into a single figure"
+
+
+    def test_excluded_cards_keep_fixed_short_labels(self, db):
+        """Items 3: the direction is in a short fixed label, never the long
+        "(Outgoing)" form, and the outgoing card reads the same with or
+        without an incoming side."""
+        _seed_transfer_in_and_out(db)
+        both = _app()
+        assert _has_card(both, "Excluded out", "£120.00")
+        assert _has_card(both, "Excluded in", "£300.00")
+        assert not any("(Outgoing)" in md.value or "(Incoming)" in md.value for md in both.markdown)
+
+    def test_all_money_cards_have_their_own_colour(self, db):
+        """Item 10: no All money card shares a background with an Actual card."""
+        from ui import row_colors
+        _seed_investment_and_saving(db)
+        at = _app()
+        actual = {k: v for k, v in row_colors.items() if k != "All money"}
+        assert row_colors["All money"] not in actual.values()
+        card = next(md.value for md in at.markdown if "All money in" in md.value and "border-left" in md.value)
+        assert row_colors["All money"] in card
+        assert not any(c in card for c in actual.values())
+
+    def test_delta_pills_name_better_worse_or_no_direction(self):
+        """Item 9: the pill says what the colour means."""
+        from ui import _delta_badge
+        assert "better" in _delta_badge(10.0, "%", "normal")
+        assert "worse" in _delta_badge(-10.0, "%", "normal")
+        assert "worse" in _delta_badge(10.0, "%", "inverse")
+        assert "better" in _delta_badge(-10.0, "%", "inverse")
+        assert "no direction" in _delta_badge(5.0, "%", "neutral")
+
+    def test_breakdown_bars_follow_the_metric_colour(self):
+        """Item 4: red is Spend only; Invested is purple, Saved teal."""
+        from ui import METRIC_SCALES
+        assert METRIC_SCALES["Spend"] == "Reds"
+        assert METRIC_SCALES["Invested"] == "Purples"
+        assert METRIC_SCALES["Saved"] == "Teal"
+        assert [m for m, v in METRIC_SCALES.items() if v == "Reds"] == ["Spend"]
 
 
 # ── Rules tab ─────────────────────────────────────────────────────────────────

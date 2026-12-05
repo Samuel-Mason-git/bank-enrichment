@@ -47,11 +47,15 @@ def _delta_badge(delta_value, suffix, direction: str) -> str:
     if delta_value is None:
         return ""
     arrow = "▲" if delta_value > 0 else "▼" if delta_value < 0 else "■"
-    text = f"{arrow} {abs(delta_value):.1f}{suffix} vs prev"
+    if direction == "neutral":
+        verdict = "no direction"
+    else:
+        favorable = (delta_value >= 0) if direction == "normal" else (delta_value <= 0)
+        verdict = "better" if favorable else "worse"
+    text = f"{arrow} {abs(delta_value):.1f}{suffix} vs prev, {verdict}"
     if direction == "neutral":
         bg, fg = "rgba(149, 165, 166, 0.25)", "rgba(210, 214, 215, 0.95)"
     else:
-        favorable = (delta_value >= 0) if direction == "normal" else (delta_value <= 0)
         bg, fg = (
             ("rgba(46, 204, 113, 0.25)", "rgba(150, 232, 181, 0.95)") if favorable
             else ("rgba(231, 76, 60, 0.25)", "rgba(243, 158, 148, 0.95)")
@@ -149,6 +153,14 @@ row_colors = {
     "Invested": "rgba(155, 89, 182, 0.14)",
     "Saved": "rgba(52, 219, 193, 0.14)",
     "Transferred / Excluded": "rgba(149, 165, 166, 0.14)",
+    # Overview's "All money" cards: their own colour, so they are not read as Actual Income or Spend.
+    "All money": "rgba(241, 196, 15, 0.13)",
+}
+
+# The colour scale of a metric's bars, matching its card colour above. Red is for Spend only.
+METRIC_SCALES = {
+    "Income": "Greens", "Spend": "Reds", "Invested": "Purples", "Saved": "Teal",
+    "Transferred / Excluded": "Greys",
 }
 
 

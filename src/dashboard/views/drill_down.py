@@ -58,7 +58,7 @@ else:
     ], per_row=3)
 
     # (display label, color key into row_colors, value, tooltip)
-    excluded_label = "Transferred / Excluded (Outgoing)" if excluded_in_cat > 0 else "Transferred / Excluded"
+    excluded_label = "Excluded out"
     role_cards = [
         ("Income", "Income", income_cat,
          "Every transaction in this category whose role is Income (incoming side only)."),
@@ -72,7 +72,7 @@ else:
          "Money moved to transfer or excluded categories here (outgoing side only)."),
     ]
     if excluded_in_cat > 0:
-        role_cards.append(("Transferred / Excluded (Incoming)", "Transferred / Excluded", excluded_in_cat,
+        role_cards.append(("Excluded in", "Transferred / Excluded", excluded_in_cat,
             "Money that came in through transfer or excluded categories here (e.g. a refund or an inbound "
             "transfer) -- kept separate so it can't cancel out the outgoing figure."))
 
@@ -96,7 +96,7 @@ else:
     role_labels = {"income": "Income", "spend": "Spend", "investment": "Invested",
                    "saving": "Saved", "transfer": "Transferred", "excluded": "Excluded"}
     role_colors = {"income": "Greens", "spend": "Reds", "investment": "Purples",
-                   "saving": "Teal", "transfer": "Blues", "excluded": "Greys"}
+                   "saving": "Teal", "transfer": "Greys", "excluded": "Greys"}
     bidirectional = {"income": False, "spend": False, "investment": True,
                       "saving": True, "transfer": True, "excluded": True}
     chart_specs = []

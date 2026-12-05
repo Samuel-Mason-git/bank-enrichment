@@ -5,7 +5,7 @@ import psycopg
 import streamlit as st
 from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
                                role_breakdown, summary_check)
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, _query, cached_read, queue_link
+from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read, queue_link
 from page_context import shared
 
 filtered, prev_filtered, all_lines = shared('filtered_lines', 'prev_filtered_lines', 'all_lines')
@@ -94,7 +94,9 @@ all_metrics = [
 # rather than letting it net invisibly against the outgoing figure or
 # vanish from the Overview entirely. Invested/Saved don't need this split
 # -- they're already netted above.
-excluded_label = "Transferred / Excluded (Outgoing)" if actual["excluded_in"] > 0 else "Transferred / Excluded"
+# The two labels are fixed and short, so the direction is never cut off on a narrow card
+# and a card reads the same whether or not the other side is present.
+excluded_label = "Excluded out"
 
 # (display label, color/delta-direction key, actual value, actual delta,
 #  categories-mask for the tooltip, is_pct)
@@ -108,7 +110,7 @@ actual_rows = [
     (excluded_label, "Transferred / Excluded", actual["excluded"], actual_d["excluded"], excluded_mask, False),
 ]
 if actual["excluded_in"] > 0:
-    actual_rows.append(("Transferred / Excluded (Incoming)", "Transferred / Excluded", actual["excluded_in"],
+    actual_rows.append(("Excluded in", "Transferred / Excluded", actual["excluded_in"],
                         actual_d["excluded_in"], excluded_in_mask, False))
 
 # With nothing before the range (All time, say) there are no vs-prev
@@ -155,7 +157,7 @@ if not _range_empty:
         "counted by amount sign alone",
     )
     _card_rows([
-        (label, _fmt(all_val, is_pct), row_colors[color_key], all_tooltips[label],
+        (label, _fmt(all_val, is_pct), row_colors["All money"], all_tooltips[label],
          _delta_badge(all_d, "pp" if is_pct else "%", delta_direction[color_key]))
         for label, color_key, all_val, all_d, is_pct in all_metrics
     ], reserve_delta=_prev_has_data, fit_width=True)
@@ -225,8 +227,10 @@ with chart_col1:
     outgoing_metric = st.selectbox("Outgoings metric", outgoing_metrics, key="overview_outgoing_metric")
 with chart_col2:
     incoming_metric = st.selectbox("Incomings metric", incoming_metrics, key="overview_incoming_metric")
-_breakdown_chart(chart_col1, "overview_outgoing", outgoing_metric, outgoing_metric, "Reds", sign="negative")
-_breakdown_chart(chart_col2, "overview_incoming", incoming_metric, incoming_metric, "Greens", sign="positive")
+_breakdown_chart(chart_col1, "overview_outgoing", outgoing_metric, outgoing_metric,
+                 METRIC_SCALES[outgoing_metric], sign="negative")
+_breakdown_chart(chart_col2, "overview_incoming", incoming_metric, incoming_metric,
+                 METRIC_SCALES[incoming_metric], sign="positive")
 
 st.divider()
 with st.expander("Monthly breakdown (Actual)", expanded=False):
