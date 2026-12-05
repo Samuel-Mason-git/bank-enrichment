@@ -6,13 +6,17 @@ Spent counts as the Overview counts spend (outgoing spend-role money): pot
 moves, transfers and refunds never use up a budget, and unclassified spending
 counts once it's classified. Budgets apply to every month; the month picker
 only changes which month you're looking at."""
-from datetime import date
+from datetime import date, timedelta
 
 import plotly.graph_objects as go
 import streamlit as st
 from database_functions import with_retry_on_drop
 
 import budgets as bg
+import outgoings
+import subscriptions as subs_store
+from dashboard_helpers import latest_payment
+from page_context import shared
 from ui import _card_rows, _fmt, row_colors, settings_link
 
 # The budget maths reads the ledger, so the page reads it once for the sixteen months
@@ -36,6 +40,47 @@ def _standing(month: date) -> bg.MonthBudgets:
 @with_retry_on_drop
 def _history() -> list[dict]:
     return bg.history(6, spend=_spend())
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+@with_retry_on_drop
+def _payday_forecast(today: date) -> outgoings.Forecast:
+    income, spend = outgoings.read_money(today - timedelta(days=366))
+    return outgoings.before_payday(income, spend, today)
+
+
+def _before_payday(today: date) -> None:
+    """What is expected to go out before the next payday, beside the pace line. Spend only. The dates are
+    estimates: payday is found from regular income, the subscriptions from their last payment."""
+    f = _payday_forecast(today)
+    if f.status == "no_payday":
+        st.info("No regular payday found yet.")
+        return
+    if f.status == "not_enough":
+        st.info(f"{outgoings.NOT_ENOUGH_HISTORY}. {f.cycles_used} of {outgoings.CYCLES_NEEDED} complete "
+                "pay cycles at your current pay.")
+        return
+    df, = shared("df")
+    subs = subs_store.get_subscriptions()
+    last_paid = {s["id"]: p[1].date() for s in subs if s["active"] and (p := latest_payment(df, s)) is not None}
+    due = outgoings.upcoming_charges(subs, last_paid, today, until=f.next_payday)
+    days = (f.next_payday - today).days
+    _card_rows([
+        ("Still to go before payday", _fmt(f.still_to_go), CARD,
+         f"The usual spend in a pay cycle ({_fmt(f.cycle_spend)}, the median of your last {f.cycles_used}) "
+         f"minus the {_fmt(f.spent_so_far)} spent since {f.last_payday:%d %b}. Spend only.", ""),
+        ("Next payday (estimate)", f"{f.next_payday:%d %b}", CARD,
+         f"{days} day{'s' if days != 1 else ''} away, from the usual day your pay arrives.", ""),
+        ("Subscriptions due", _fmt(due.total), CARD,
+         "Active subscriptions expected before payday: last payment plus one period. Part of the amount "
+         "still to go, not on top of it.", ""),
+    ], per_row=3)
+    st.caption(f"Last pay {_fmt(f.last_pay)} on {f.last_payday:%d %b}.")
+    if due.charges:
+        st.dataframe([{"Expected": f"~{c.date:%a %d %b} (estimate)", "Subscription": c.name,
+                       "Amount": _fmt(c.amount)} for c in due.charges], hide_index=True, width="stretch")
+    else:
+        st.caption("No subscriptions expected before payday.")
 
 
 GREEN, AMBER, RED, TRACK, PACE = "#2e9d5b", "#e0a526", "#d64545", "rgba(128,128,128,0.18)", "#3498db"
@@ -209,6 +254,9 @@ if mb.statuses:
 else:
     st.info("No budgets yet. Set some below: the suggestions are a good start. You can also ask on the Ask page or "
             "with /ask on Telegram, and confirm what the agent proposes.")
+
+st.subheader("Before payday")
+_before_payday(today)
 
 st.subheader("Telegram messages and alerts")
 st.caption("The budget message and the alerts are set in Settings. The budgets themselves are set here.")
