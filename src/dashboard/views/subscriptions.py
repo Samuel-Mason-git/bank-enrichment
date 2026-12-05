@@ -13,6 +13,7 @@ import app_settings
 from subscription_alerts import price_changed
 from ui import _fmt, _card_rows, row_colors, settings_link
 from page_context import shared
+from text_match import TEXT_FIELDS, telling_field
 
 df, = shared('df')
 
@@ -153,35 +154,32 @@ FREQUENCIES = ["monthly", "weekly", "fortnightly", "annual"]
 _payments = df[(df["amount"] < 0) & (df["skipped"] != True)].set_index("id")
 
 
-def _text_of(payment, column: str) -> str:
-    value = payment[column]
-    return value if isinstance(value, str) else ""
-
-
 def _payment_label(txn_id: str) -> str:
     if not txn_id:
         return "Search your payments…"
     p = _payments.loc[txn_id]
-    who = next((t for t in (_text_of(p, c) for c in ("merchant_name", "counterparty_name", "description")) if t), txn_id)
+    found = telling_field(*(p[c] for c in TEXT_FIELDS))
+    who = found[1] if found else txn_id
     return f"{p['created_at']:%d %b %Y} · {who} · {_fmt(-p['amount'])}"
 
 
 def _fill_from_payment(key: str) -> None:
-    """Start a subscription from a real payment, as a rule can: match exactly on its most telling field (a
-    merchant beats a payee, which beats the description), at the amount paid. How often is left to choose."""
+    """Start a subscription from a real payment, as a rule can: match exactly on its most telling field, at the
+    amount paid. How often is left to choose."""
     txn_id = st.session_state[f"{key}_fill"]
     if not txn_id:
         return
     p = _payments.loc[txn_id]
-    field = next((c for c in ("merchant_name", "counterparty_name", "description") if _text_of(p, c)), None)
-    if field is None:
+    found = telling_field(*(p[c] for c in TEXT_FIELDS))
+    if found is None:
         return
+    field, text = found
     st.session_state[f"{key}_field"] = field
     st.session_state[f"{key}_type"] = None
-    st.session_state[f"{key}_text"] = _text_of(p, field)
+    st.session_state[f"{key}_text"] = text
     st.session_state[f"{key}_amount"] = round(float(-p["amount"]), 2)
     if not st.session_state.get(f"{key}_name", "").strip():
-        st.session_state[f"{key}_name"] = _text_of(p, field)
+        st.session_state[f"{key}_name"] = text
 
 
 # ── Add manually ───────────────────────────────────────────────────────────

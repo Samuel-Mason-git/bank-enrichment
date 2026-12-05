@@ -25,6 +25,8 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from text_match import text_matches
+
 PERIOD_DAYS = {"weekly": 7, "fortnightly": 14, "monthly": 30, "annual": 365}   # monthly and annual: roughly
 LATE_DAYS = 5                  # how long a charge that hasn't arrived stays expected (3 for a weekly one)
 AMOUNT_SLACK = 0.35            # how far from the stored amount a payment may be and still be the subscription,
@@ -67,14 +69,11 @@ def payee_matches(sub: dict, merchant, counterparty, description, loose: bool = 
     for text in ([texts[field]] if field else texts.values()):
         if not isinstance(text, str) or not text:
             continue
-        if kind == "regex":
-            try:
-                if re.search(wanted, text, re.IGNORECASE):
-                    return True
-            except re.error:
-                return False
-        elif (wanted.lower() in text.lower()) if kind == "contains" else (wanted.lower() == text.lower()):
-            return True
+        try:
+            if text_matches(text, kind, wanted):
+                return True
+        except re.error:
+            return False
     return False
 
 
