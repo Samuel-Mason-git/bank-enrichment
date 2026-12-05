@@ -38,7 +38,7 @@ def _history() -> list[dict]:
     return bg.history(6, spend=_spend())
 
 
-GREEN, AMBER, RED, TRACK, PACE = "#2e9d5b", "#e0a526", "#d64545", "rgba(128,128,128,0.18)", "#1f3a5f"
+GREEN, AMBER, RED, TRACK, PACE = "#2e9d5b", "#e0a526", "#d64545", "rgba(128,128,128,0.18)", "#3498db"
 STATE_COLOUR = {"over": RED, "near": AMBER, "pace": AMBER, "ok": GREEN}
 STATE_LABEL = {"over": "🔴 Over", "near": "🟠 Nearly used", "pace": "🟠 Off pace", "ok": "🟢 On track"}
 CARD = "rgba(31, 58, 95, 0.12)"
@@ -90,7 +90,8 @@ def _history_chart() -> None:
     points = _history()
     if not any(p["spent"] for p in points):
         return
-    labels = [p["month"].strftime("%b %Y") for p in points]
+    this_month = bg.month_start(bg.today_london())
+    labels = [p["month"].strftime("%b %Y") + (" (so far)" if p["month"] == this_month else "") for p in points]
     fig = go.Figure()
     fig.add_bar(x=labels, y=[p["spent"] for p in points], name="Spent", marker_color=PACE,
                 hovertemplate="%{x}<br>£%{y:,.2f}<extra></extra>")
@@ -218,7 +219,8 @@ _edit_budgets(mb)
 
 st.subheader("The last six months")
 st.caption("The dashed line is today's budget, applied to every month. Past budgets are not kept, so it does not "
-           "show what the budget was in those months.")
+           "show what the budget was in those months. A bar marked \"(so far)\" is the current month, "
+           "which is not finished, so it is partial.")
 _history_chart()
 st.subheader("Alerts sent")
 st.caption("Every budget alert sent, by month. A stronger alert also records the weaker ones it covers, "
