@@ -219,7 +219,7 @@ if not filtered.empty:
                          annotation_text="savings rate 0%", annotation_position="bottom right")
         # showlegend: px.line leaves a lone line out of the legend, so
         # without it this one was an unlabelled green line.
-        fig_sr.update_traces(name="Savings Rate (%)", line_color="#2ecc71", marker_color="#2ecc71",
+        fig_sr.update_traces(name="Savings Rate (%)", line_color="#3498db", marker_color="#3498db",
                              showlegend=True, hovertemplate="%{y:.1f}%")
         fig_sr.add_trace(go.Scatter(
             x=sr_chart["Month"], y=sr_chart["Investment Rate"], name="Investment Rate (%)",
@@ -229,7 +229,7 @@ if not filtered.empty:
         # that here too (it isn't what went into savings pots; that's Saved).
         fig_sr.add_trace(go.Scatter(
             x=sr_chart["Month"], y=sr_chart["Actual Savings"], name="Net (£, right axis)",
-            mode="lines+markers", line=dict(color="#3498db"), yaxis="y2",
+            mode="lines+markers", line=dict(color="#3498db", dash="dot"), yaxis="y2",
             hovertemplate="£%{y:,.2f}",
         ))
         fig_sr.update_layout(
@@ -254,7 +254,7 @@ if not filtered.empty:
         values = monthly_totals_raw[column]
         fig = go.Figure(go.Bar(
             x=monthly_totals_raw["Month"], y=values, name=column,
-            marker_color=[color if v >= 0 else "#e74c3c" for v in values],
+            marker_color=[color if v >= 0 else "#e67e22" for v in values],
             hovertemplate="%{x}: £%{y:,.2f}<extra></extra>",
         ))
         fig.add_hline(y=0, line_color="rgba(255,255,255,0.3)")
