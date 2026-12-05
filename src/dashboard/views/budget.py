@@ -251,7 +251,8 @@ if mb.statuses:
             [{"Category": s.category, "Budget": _fmt(s.budget), "Spent": _fmt(s.spent), "Left": _fmt(s.left),
               "Used": f"{s.used:.0%}", "Status": STATE_LABEL[s.state], "": s.note} for s in mb.statuses],
             hide_index=True, width="stretch")
-st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the Spend figure on the Overview. "
+st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the Spend figure on the Overview, "
+           f"of which unclassified {_fmt(mb.unclassified)}. "
            f"{_fmt(mb.outside_budgets)} of it is outside the budgeted categories "
            "(categories without a budget, unclassified payments, or spend filed under a non-spending category).")
 if not mb.statuses:

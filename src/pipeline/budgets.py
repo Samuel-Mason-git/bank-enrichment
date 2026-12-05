@@ -217,6 +217,7 @@ class MonthBudgets:
     statuses: list[BudgetStatus] = field(default_factory=list)
     unbudgeted: list[dict] = field(default_factory=list)   # spend categories with no budget: spent, suggested
     all_spend: float = 0.0           # every spend-role payment in the month: the Overview's Actual Spend
+    unclassified: float = 0.0        # the part of all_spend with no category yet
 
     @property
     def budgeted(self) -> float:
@@ -289,7 +290,8 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     th = thresholds()
 
     mb = MonthBudgets(month=first, day=day, days=days, current=current,
-                      all_spend=round(sum(spent.values()), 2))
+                      all_spend=round(sum(spent.values()), 2),
+                      unclassified=round(spent.get(None, 0.0), 2))
     for pid, name in sorted(categories.items(), key=lambda kv: kv[1]):
         s = round(spent.get(name, 0.0), 2)
         if pid in budgets:

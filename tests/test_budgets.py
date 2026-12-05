@@ -70,6 +70,8 @@ def test_budget_spend_for_a_month_equals_the_overview_spend(shop):
     assert mb.spent == 50.0
     assert mb.outside_budgets == 67.0                         # Shopping 60 + unclassified 7
     assert mb.spent + mb.outside_budgets == mb.all_spend
+    assert mb.unclassified == 7.0                             # the part of all spend with no category
+    assert mb.unclassified <= mb.all_spend
 
 
 def test_one_shared_read_gives_the_same_history_and_standings(shop):
