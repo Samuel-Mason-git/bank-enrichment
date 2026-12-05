@@ -1529,3 +1529,27 @@ def test_no_so_far_label_when_the_range_ends_in_a_past_month(db):
     overview = _app()
     frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
     assert not any("so far" in m for m in frame.value["Month"])
+
+
+def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
+    """DONE test for UI plan item 1: with a range that includes the current month, the Over Time
+    charts' current-month x label ends "(so far)", past months stay plain, and the chart
+    captions say it is not finished. A range ending in a past month adds no label."""
+    database_functions._seed_taxonomy()
+    now = datetime.now().replace(microsecond=0)
+    this_month = now.strftime("%Y-%m")
+    _seed_payment_on("tx_today", now)
+    over_time = _app("over_time")
+    assert not over_time.exception
+    specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    assert specs and any(f"{this_month} (so far)" in s for s in specs)
+    # Every chart that plots this month uses the labelled form, never the bare one.
+    assert not any(f"'{this_month}'" in s or f'"{this_month}"' in s for s in specs)
+    assert sum("is the current month and is not finished" in c.value for c in over_time.caption) >= 2
+
+
+def test_over_time_chart_x_labels_have_no_so_far_for_a_past_range(db):
+    _seed(db)  # one payment on 2026-01-15, so "All time" ends then
+    over_time = _app("over_time")
+    assert not over_time.exception
+    assert not any("so far" in str(el.proto.spec) for el in over_time.get("plotly_chart"))
