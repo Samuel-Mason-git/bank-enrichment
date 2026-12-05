@@ -120,7 +120,7 @@ else:
     failed = int((calls["status"] == "error").sum())
     unusable = int((calls["parsed"] == False).sum())  # noqa: E712 -- NULL means not checked
     _card_rows([
-        ("Spend", _usd(spent), AI_COLOR, prev_note, ""),
+        ("Claude cost", _usd(spent), AI_COLOR, prev_note, ""),
         ("Calls", f"{len(calls):,}", AI_COLOR, "Calls to Claude, every job.", ""),
         ("Tokens in / out", f"{calls['prompt_tokens'].sum() / 1000:,.0f}k / {calls['output_tokens'].sum() / 1000:,.1f}k",
          AI_COLOR, "Prompt tokens (cached ones included) and output tokens.", ""),
@@ -268,6 +268,8 @@ with q1:
         sources["share"] = sources["payments"] / sources["payments"].sum() * 100
         st.dataframe(sources.rename(columns={"source": "Who", "payments": "Payments"}), hide_index=True,
                      width="stretch", column_config={"share": st.column_config.NumberColumn("Share", format="%.1f%%")})
+    else:
+        st.caption("No payments labelled yet.")
 with q2:
     st.markdown("**How often you corrected the classifier**")
     st.caption("Payments the classifier labelled that you, a quick tap or a new-category pick later moved.")
@@ -278,6 +280,8 @@ with q2:
                                                  "corrected": "Corrected"}),
                      hide_index=True, width="stretch",
                      column_config={"rate": st.column_config.NumberColumn("Correction rate", format="%.1f%%")})
+    else:
+        st.caption("No corrections yet.")
 
 st.markdown("**The placement judge**")
 outcomes = {r["outcome"]: r["reviews"] for r in judge_outcomes()}
@@ -299,6 +303,8 @@ if not catches.empty:
         "payee": "Payee", "amount": "Amount"}), hide_index=True, width="stretch",
         column_config={"When": st.column_config.DatetimeColumn(format="D MMM YYYY"),
                        "Amount": st.column_config.NumberColumn(format="£%,.2f")})
+else:
+    st.caption("No judge reviews yet.")
 
 st.markdown("**How Claude's suggestions were answered**")
 cards = card_outcomes()
