@@ -285,7 +285,7 @@ def test_ai_page_shows_spend_and_a_call(db):
     at.run()
     assert not at.exception
     cards = " ".join(md.value for md in at.markdown)
-    assert "Spend" in cards and "$0.0060" in cards
+    assert "Claude cost" in cards and "$0.0060" in cards
     assert any("Classifier: pick the category" in md.value for md in at.markdown)
 
 
@@ -354,3 +354,13 @@ def test_ai_page_caption_says_deploy_when_nothing_is_recorded(db):
     at.run()
     assert not at.exception
     assert "Spend is recorded from when this version was deployed;" in _page_text(at)
+
+def test_ai_page_quality_section_says_nothing_yet_under_each_empty_heading(db):
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    assert not at.exception
+    text = _page_text(at)
+    for line in ("No payments labelled yet.", "No corrections yet.", "No judge reviews yet."):
+        assert line in text
