@@ -826,6 +826,19 @@ LEFT JOIN LATERAL (
 -- not llm_calls, rules or proposals. Granted on every start, after the views
 -- above are made again, since dropping a view drops its grants. No login yet,
 -- nothing to grant.
+-- The review agents (the UI loop's lenses) read through their own login, local_agent_read,
+-- which can read only what is granted here: the figures, the check and run records, and the label
+-- and context history the lenses compare. No login yet, nothing to grant. Granted on every start.
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'local_agent_read') THEN
+        GRANT SELECT ON transaction_roles, transaction_lines, subscriptions, parent_categories, subcategories,
+                        category_roles, budgets, check_reports, runs, label_events, context_events,
+                        classification_flags, taxonomy_changes, summaries, budget_alerts
+            TO local_agent_read;
+    END IF;
+END $$;
+
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'bank_enrichment_agent') THEN
