@@ -14,7 +14,7 @@ showed it. The other three checks are plain comparisons and don't call Claude.
 |---|---|---|
 | **health** | weekly | Is the worker running on schedule? Is any run stuck or failing? Is the label queue backing up? Has money stopped arriving? What the classifier has cost this month. |
 | **rules** | monthly | Rules that point at an archived category, that contradict each other, that have never matched a payment, or that match payments filed somewhere else. |
-| **taxonomy** | monthly | The shape of the category tree: income that's really money back, spend that's really money in, categories nothing uses, near-duplicate names, empty categories. |
+| **taxonomy** | monthly | The shape of the category tree: income that's really money back, spend that's really money in, near-duplicate names, empty categories. |
 | **figures** | monthly | Do the numbers add up: every split's parts add to its payment, the totals reconcile to the payments, and no part is left without a category. |
 | **code** | monthly, by hand | Files over 800 lines, pipeline modules no test mentions, broken links in the docs. With `--tests`, the test suite too. |
 
