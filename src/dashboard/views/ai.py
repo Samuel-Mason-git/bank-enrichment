@@ -15,13 +15,15 @@ import psycopg
 import streamlit as st
 
 from llm_calls import (
-    card_outcomes, classifier_corrections, first_recorded_call_day, get_call, get_calls, judge_catches,
-    judge_outcomes, label_sources, prices_for,
+    card_outcomes, classifier_corrections, classifier_errors_by_month, first_recorded_call_day, get_call, get_calls, judge_catches,
+    judge_outcomes, label_sources, prices_for, taxonomy_moves_by_change,
 )
 from payment_actions import JOB_LABELS, LABEL_SOURCES
 from ui import _card_rows, cached_read
 card_outcomes = cached_read(card_outcomes)
 classifier_corrections = cached_read(classifier_corrections)
+classifier_errors_by_month = cached_read(classifier_errors_by_month)
+taxonomy_moves_by_change = cached_read(taxonomy_moves_by_change)
 first_recorded_call_day = cached_read(first_recorded_call_day)
 get_call = cached_read(get_call)
 get_calls = cached_read(get_calls)
@@ -282,6 +284,30 @@ with q2:
                      column_config={"rate": st.column_config.NumberColumn("Correction rate", format="%.1f%%")})
     else:
         st.caption("No corrections yet.")
+
+st.markdown("**Classifier errors**")
+st.caption("Payments you flagged as wrongly classified (from a Transactions row), by month and prompt version. "
+           "Only a flag counts, not a correction.")
+errors = pd.DataFrame(classifier_errors_by_month())
+if not errors.empty:
+    errors["prompt_version"] = errors["prompt_version"].fillna("Unknown")
+    st.dataframe(errors.rename(columns={"month": "Month", "prompt_version": "Prompt version", "errors": "Flagged"}),
+                 hide_index=True, width="stretch")
+else:
+    st.caption("No classifier errors flagged.")
+
+st.markdown("**Taxonomy moves**")
+st.caption("Subcategories you renamed, moved, merged or deleted, and how many labelled payments moved with each. "
+           "These are not the classifier's errors.")
+moves = pd.DataFrame(taxonomy_moves_by_change())
+if not moves.empty:
+    moves["kind"] = moves["kind"].map({"rename": "Renamed", "move": "Moved", "merge": "Merged",
+                                       "delete": "Deleted"}).fillna(moves["kind"])
+    st.dataframe(moves.rename(columns={"changed_at": "When", "kind": "Change", "old_name": "Was", "new_name": "Now",
+                                       "payments": "Payments"}), hide_index=True, width="stretch",
+                 column_config={"When": st.column_config.DatetimeColumn(format="D MMM YYYY")})
+else:
+    st.caption("No taxonomy changes yet.")
 
 st.markdown("**The placement judge**")
 outcomes = {r["outcome"]: r["reviews"] for r in judge_outcomes()}

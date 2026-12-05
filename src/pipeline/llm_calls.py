@@ -439,6 +439,29 @@ def classifier_corrections() -> list[dict]:
     )
 
 
+def classifier_errors_by_month() -> list[dict]:
+    """Payments you flagged as wrongly classified, by month flagged and by the prompt version that made the label
+    (NULL when no call could be matched). Only explicit flags count."""
+    return _rows(
+        """SELECT to_char(date_trunc('month', flagged_at AT TIME ZONE 'Europe/London'), 'YYYY-MM') AS month,
+                  prompt_version, COUNT(*) AS errors
+           FROM classifier_errors GROUP BY 1, 2 ORDER BY 1 DESC, errors DESC, prompt_version"""
+    )
+
+
+def taxonomy_moves_by_change(limit: int = 50) -> list[dict]:
+    """Taxonomy changes, newest first, with how many labelled payments each moved."""
+    return _rows(
+        """SELECT changed_at AT TIME ZONE 'Europe/London' AS changed_at, kind, old_name, new_name,
+                  COUNT(txn_id) AS payments
+           FROM (SELECT t.change_id, t.changed_at, t.kind, t.old_name, t.new_name, m.txn_id
+                 FROM taxonomy_changes t LEFT JOIN taxonomy_moves m USING (change_id)) x
+           GROUP BY change_id, changed_at, kind, old_name, new_name
+           ORDER BY change_id DESC LIMIT %s""",
+        [limit],
+    )
+
+
 def judge_outcomes() -> list[dict]:
     """The placement judge's reviews by outcome: approved (it agreed), held
     (it objected; a card is waiting), changed (you took its suggestion -- a
