@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SERVICE = "bank-enrichment-review"
+SERVICE = "local-agent-read"
 
 # Each query is fixed text. Arguments are checked and passed as parameters, never pasted into the SQL.
 # A month argument is YYYY-MM. Add a query here, in a reviewed change, when a lens needs one.
