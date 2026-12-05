@@ -13,14 +13,14 @@ from decimal import Decimal
 
 TABLES = {
     "transactions_raw", "transaction_updates", "context_events", "label_events", "split_events",
-    "check_reports",
+    "check_reports", "classification_flags", "taxonomy_changes",
     "parent_categories", "subcategories", "category_roles",
     "rules", "rule_suggestions", "taxonomy_proposals", "category_proposals",
     "judge_reviews", "subscriptions", "summaries", "runs", "log_events", "llm_calls", "settings_changes",
     "prompt_versions", "app_settings", "budgets", "budget_alerts", "unusual_payment_alerts", "subscription_alerts",
 }
 VIEWS = {"transactions", "transaction_current", "transaction_roles", "transaction_lines", "needs_context", "needs_label",
-         "quick_categories"}
+         "quick_categories", "classifier_errors", "taxonomy_moves"}
 
 # The columns the old DuckDB transactions table had, minus processed_at,
 # which nothing read. The view offers every one of them, under the same names.

@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 from datetime import datetime
 from dashboard_helpers import merchant_display_name, sanitize_classification_edit
+from classification_flags import NotFlaggable, flag_classification
 from payment_store import update_classification, update_transaction_details
 from subcategory_profiles import upsert_parent, upsert_subcategory
 from ui import _fmt, _card_rows
@@ -226,3 +227,25 @@ if st.button("Save changes", type="primary"):
         st.rerun()
     else:
         st.info("No changes detected.")
+
+
+with st.expander("Flag a classification as wrong"):
+    st.caption("Records that the classifier got this one wrong. Only a flag counts as an error on AI usage, "
+               "a correction on its own does not. It changes nothing about the payment or its category.")
+    _flaggable = edit_df[edit_df["Category"] != ""].reset_index(drop=True)
+    if _flaggable.empty:
+        st.caption("No classified payments in this table.")
+    else:
+        _pick = st.selectbox(
+            "Payment", options=list(_flaggable.index), key="txn_flag_pick",
+            format_func=lambda i: f"{_flaggable.at[i, 'Date']:%Y-%m-%d}  {_flaggable.at[i, 'Merchant']}  "
+                                  f"£{abs(_flaggable.at[i, 'Amount']):,.2f}  "
+                                  f"{_flaggable.at[i, 'Category']} / {_flaggable.at[i, 'Subcategory']}")
+        _note = st.text_input("Note (optional)", key="txn_flag_note")
+        if st.button("This classification is wrong", key="txn_flag_button"):
+            try:
+                flag_classification(_flaggable.at[_pick, "id"], _note)
+                st.success("Flagged.")
+                st.cache_data.clear()
+            except NotFlaggable as e:
+                st.warning(str(e))
