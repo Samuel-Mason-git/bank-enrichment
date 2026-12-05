@@ -20,4 +20,4 @@ Each candidate, written into docs/ui/plan.md under Candidates with the tag `lens
 
 Write at most five per run. Prefer one well-evidenced big addition to several thin ones. Do not propose an addition that repeats something an existing page already answers, and do not propose a figure the data cannot support.
 
-Rules: write no code, change no page, only touch docs/ui/plan.md, and only ever run SELECT against the database.
+Rules: write no code, change no page, only touch docs/ui/plan.md, and only ever run SELECT against the database. Connect with the review login from the environment only (REVIEW_DB_USER and REVIEW_DB_PASSWORD, with DB_HOST, DB_PORT and DB_NAME); never read a password from config/.env.
