@@ -11,7 +11,7 @@ A budget is a monthly amount for one spending category, for example Food & Drink
 - **Heading for** counts fixed costs once each, and only carries your other spending on at its rate so far.
 - **Over** means spent plus still due is more than the budget.
 - **Nearly used up**, **halfway** and **off pace** are judged on your other spending against what the budget leaves after fixed costs, so rent on the 1st doesn't set them off.
-- A payment counts for a subscription when the payee matches and the amount is within 35% of the stored one (or £1, if more). If a price moves further than that, update the subscription.
+- A payment counts for a subscription when it [matches](../capture/subscriptions.md) and the amount is within 35% of the stored one (or £1, if more). If a price moves further than that, update the subscription.
 - The next date is a week or fortnight after the last payment, the usual day of the month, or the same date next year. A charge that hasn't arrived stays due for 5 days (3 for a weekly one). After two missed in a row it is no longer expected.
 - A charge goes in the category of the subscription's latest classified payment. Subscriptions don't store one; the Subscriptions page says under each which budget it counts in, or why it is in none.
 

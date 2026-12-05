@@ -313,6 +313,11 @@ ALTER TABLE category_proposals ADD COLUMN IF NOT EXISTS examples JSONB NOT NULL 
 -- Reminders for a card still unanswered (follow_up_tg.run_category_follow_ups).
 ALTER TABLE category_proposals ADD COLUMN IF NOT EXISTS follow_up_count INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE category_proposals ADD COLUMN IF NOT EXISTS last_nudged_at  TIMESTAMPTZ;
+-- How a subscription finds its payments (outgoings.payee_matches). The text to look for is merchant_name, or the
+-- subscription's name. NULL field: the merchant, payee or description. NULL type: exactly that text.
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS match_field VARCHAR(20)
+    CHECK (match_field IN ('merchant_name', 'counterparty_name', 'description'));
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS match_type VARCHAR(10) CHECK (match_type IN ('contains', 'regex'));
 
 -- Every later version of a transaction: the other webhooks Monzo sends for it
 -- (settlement, a merchant filled in, a final amount, a note), and what Monzo's
