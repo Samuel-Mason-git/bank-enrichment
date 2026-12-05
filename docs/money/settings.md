@@ -40,7 +40,7 @@ what its budget leaves after them. The budgets themselves are set on the Budget 
 - **Unusual payments:** on or off, how sensitive it is (less, default or more), how many earlier payments a merchant
   needs before it's compared (3 to 24, default 5), and the least a payment must be above the usual (default £5).
   See [Point of purchase](../capture/point-of-purchase.md#unusual-payments).
-- **Subscriptions:** a changed price (on or off, and the change that counts in pounds and percent, default 50p and 5%),
+- **Subscriptions:** whether to ask to update a price that has repeated, and after how many payments (default 3); a changed price (on or off, and the change that counts in pounds and percent, default 50p and 5%),
   and a missed payment (on or off, and how many days late before the alert, default 7). See
   [Subscriptions](../capture/subscriptions.md#alerts).
 
