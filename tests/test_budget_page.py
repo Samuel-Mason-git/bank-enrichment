@@ -114,3 +114,25 @@ def test_the_alert_history_lists_every_alert_by_month_with_none_cut_off(shop, mo
     assert stored == 2 and sum(len(f) for f in frames) == stored
     # Shopping has no alerts, so it appears in no alert table.
     assert not any("Shopping" in f["Category"].tolist() for f in frames)
+
+
+def test_the_current_months_bar_is_labelled_so_far_and_the_caption_says_it_is_partial(shop, monkeypatch):
+    """Item 2: the six-month chart's current month reads "Oct 2026 (so far)", past months are plain, and the
+    caption says the marked bar is partial. When the current month is outside the window, nothing is added."""
+    _set_shopping_budget(shop, 50)
+    at = _budget_page(monkeypatch)
+    spec = str(at.get("plotly_chart")[-1].proto.spec)
+    assert "Oct 2026 (so far)" in spec
+    assert "Sep 2026 (so far)" not in spec and "Sep 2026" in spec
+    assert any("(so far)" in c.value and "partial" in c.value for c in at.caption)
+
+
+def test_the_history_bars_and_pace_marker_use_a_colour_that_shows_on_the_dark_theme(shop, monkeypatch):
+    """Item 5: the bars and the pace marker are drawn in a light blue, not the navy that vanished on the dark
+    page, and both use the one colour. How it reads on screen is for the owner's eyes."""
+    _set_shopping_budget(shop, 50)
+    at = _budget_page(monkeypatch)
+    charts = [str(el.proto.spec) for el in at.get("plotly_chart")]
+    assert all("#1f3a5f" not in c for c in charts)
+    assert "#3498db" in charts[-1]        # the history bars
+    assert "#3498db" in charts[0]         # the pace marker and its legend entry
