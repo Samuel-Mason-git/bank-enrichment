@@ -147,3 +147,30 @@ def test_the_agent_login_can_work_out_fixed_costs(shop):
     bg.set_budget(_pid(shop, "Shopping"), 200)
     [b] = agent_tools.get_budgets({"month": "2026-10-01"})["budgets"]
     assert "still_due" in b and b["fixed_costs_paid"] > 0
+
+
+# ── which budget a subscription counts in ─────────────────────────────────────
+
+def test_where_a_subscription_lands_in_the_budgets():
+    def paid(*spend):
+        return [og.Payment("a", "X", EARLY_OCT, 10.0, EARLY_OCT, spend)]
+
+    assert bg.budget_place(paid(("Bills", 10.0)), {"Bills"}) == ("Bills", "")
+    assert bg.budget_place(paid(("Bills", 3.0), ("Fun", 7.0)), {"Bills"}) == ("Fun", "no budget")   # largest part
+    assert bg.budget_place([], set()) == (None, "no matching payment")
+    assert bg.budget_place(paid((None, 10.0)), set()) == (None, "its payments aren't classified yet")
+    assert bg.budget_place(paid(), set()) == (None, "its payments aren't classified as spending")
+
+
+def test_the_subscriptions_page_says_which_budget_each_counts_in(db, monkeypatch):
+    from tests.test_outgoings import _page, _seed_money
+    _seed_money(db)                                         # Netflix and Gym payments, not classified
+    insert_transaction(db, "box", amount=-20, created_at="2026-12-02 08:00:00", merchant_name="Box",
+                       llm_category="Food & Drink", llm_subcategory="Groceries")
+    subscriptions.upsert_subscription("Box", 20, "monthly", "Box")
+    bg.set_budget(_pid(db, "Food & Drink"), 200)
+    subscriptions.upsert_subscription("Ghost", 7, "monthly", "Nobody")
+    text = " ".join(md.value for md in _page(monkeypatch, "subscriptions").markdown)
+    assert "counts in <b>Food &amp; Drink</b></span>" in text
+    assert "not in any budget: its payments aren't classified yet" in text
+    assert "not in any budget: no matching payment" in text

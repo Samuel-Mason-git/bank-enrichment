@@ -348,6 +348,25 @@ def _note(s: BudgetStatus, day: int, days: int, current: bool) -> str:
     return f"{due}£{s.free:,.0f} free" if s.due else "on track"
 
 
+def budget_place(payments: list, budgeted: set[str]) -> tuple[str | None, str]:
+    """Where a subscription lands in the budgets, from its matched payments: (category, "") when it counts in
+    one with a budget, (category, "no budget") when that category has none, else (None, why it is in none)."""
+    category = _category_of(payments)
+    if category:
+        return category, "" if category in budgeted else "no budget"
+    if not payments:
+        return None, "no matching payment"
+    if any(p.spend for p in payments):
+        return None, "its payments aren't classified yet"
+    return None, "its payments aren't classified as spending"
+
+
+def budgeted_categories(con=None) -> set[str]:
+    return {r["name"] for r in _rows(con or get_con(), """
+        SELECT p.name FROM budgets b JOIN parent_categories p ON p.id = b.parent_id
+        WHERE p.archived_at IS NULL""")}
+
+
 @dataclass(frozen=True)
 class Segment:
     kind: str       # "paid" (fixed, paid), "due" (fixed, still due) or "other"
