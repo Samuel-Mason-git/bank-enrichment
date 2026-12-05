@@ -99,7 +99,7 @@ else:
         fig_m.update_layout(
             showlegend=False, coloraxis_showscale=False,
             height=max(400, top_n * 30 + 80),
-            margin=dict(l=0, r=0, t=40, b=0),
+            margin=dict(l=0, r=0, t=40, b=0), yaxis_automargin=True,
         )
         st.plotly_chart(fig_m, width="stretch", key="top_merchants_chart")
 

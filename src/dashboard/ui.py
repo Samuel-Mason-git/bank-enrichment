@@ -45,13 +45,6 @@ def _fmt(v, is_pct=False):
     return f"{'−' if v < 0 else ''}£{abs(v):,.2f}"
 
 
-def _info_icon(tooltip: str) -> str:
-    return (
-        f'<span title="{html.escape(tooltip)}" '
-        f'style="cursor:help;opacity:0.6;margin-left:5px;font-size:0.72rem;">ⓘ</span>'
-    )
-
-
 def _delta_badge(delta_value, suffix, direction: str) -> str:
     """A small colored pill for the vs-prev change -- a card within the
     card. direction picks which way is "good": "normal" = up is good
@@ -94,8 +87,7 @@ def _accent(color: str) -> str:
     return color.rsplit(",", 1)[0] + ", 0.85)"
 
 
-# The figure's size: 1.6rem everywhere, except where fit_width is set (the
-# Overview). There the size follows the card's own inner width (container
+# The figure's size: 1.6rem, except where fit_width is set (all card rows). There the size follows the card's own inner width (container
 # units, so the sidebar is respected). Inner width = card width minus 36px
 # (padding, borders). A figure like "-£28,906.31" is about 5.6em wide, so the
 # 0.8rem floor fits from a card about 108px wide, and 16cqw fits up to a card
@@ -112,8 +104,8 @@ def _card(label, value, color, delta_html="", reserve_delta=False, fit_width=Fal
     reserve_delta keeps room for a vs-prev pill even when there isn't one, so
     a row's cards all come out the same height. A card's definition is not
     drawn here; _card_rows puts it in a tap-to-open popover under the card.
-    fit_width scales the figure down with the card's width (Overview only);
-    other pages keep 1.6rem."""
+    fit_width scales the figure down with the card's width (every page's
+    cards, via _card_rows); without it the figure stays 1.6rem."""
     delta_row = (
         f'<div style="margin-top:8px;height:20px;">{delta_html}</div>'
         if delta_html or reserve_delta else ""
@@ -135,16 +127,20 @@ def _card(label, value, color, delta_html="", reserve_delta=False, fit_width=Fal
 
 
 def _section(title: str, tooltip: str, subtitle: str) -> None:
-    st.markdown(
+    """A section heading whose definition opens on tap (st.popover, like a card's)."""
+    head, info = st.columns([12, 1], vertical_alignment="center")
+    head.markdown(
         f'<div style="margin:6px 0 10px;"><span style="font-size:1rem;font-weight:700;">'
-        f'{html.escape(title)}</span>{_info_icon(tooltip)}'
+        f'{html.escape(title)}</span>'
         f'<span style="margin-left:10px;font-size:0.7rem;color:rgba(255,255,255,0.75);">'
         f'{html.escape(subtitle)}</span></div>',
         unsafe_allow_html=True,
     )
+    with info.popover("ⓘ"):
+        st.markdown(tooltip)
 
 
-def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False, fit_width=False) -> None:
+def _card_rows(cards: list[tuple], per_row: int = 4, reserve_delta=False, fit_width=True) -> None:
     """Cards in rows of per_row, so a long row never squeezes its numbers
     onto two lines, and the same position lines up from row to row."""
     for start in range(0, len(cards), per_row):

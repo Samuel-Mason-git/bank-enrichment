@@ -1,5 +1,6 @@
 """The Budget page's cards: the Over card is tinted with the spend colour when a category is over, and the
 Left card with the income colour when there is room left. The Over budget count is red only when some category went over."""
+import json
 import re
 from datetime import date, datetime
 from pathlib import Path
@@ -59,6 +60,18 @@ def test_the_over_budget_count_is_red_only_when_something_went_over(shop, monkey
     _set_shopping_budget(shop, 1000)        # nothing went over
     at = _budget_page(monkeypatch, month=september)
     assert f"background:{row_colors['Spend']}" not in _card(at, "Over budget")
+
+
+def test_every_budget_bar_label_names_its_status_and_the_axis_grows_for_long_labels(shop, monkeypatch):
+    """Status is in words as well as colour, and the over-budget note still shows."""
+    _set_shopping_budget(shop, 50)          # over
+    at = _budget_page(monkeypatch)
+    fig = json.loads(at.get("plotly_chart")[0].proto.spec)
+    labels = fig["data"][0]["y"]
+    assert labels and all(any(w in label for w in ("Over", "Nearly used", "Off pace", "On track")) for label in labels)
+    assert "Shopping  ·  🔴 Over  ·  " in labels[0]
+    assert any("% over" in a["text"] for a in fig["layout"]["annotations"])   # over-budget note still shows
+    assert fig["layout"]["yaxis"]["automargin"] is True
 
 
 def test_the_six_month_chart_says_its_budget_line_is_todays(shop, monkeypatch):

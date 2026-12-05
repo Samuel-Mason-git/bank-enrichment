@@ -129,7 +129,7 @@ else:
                 fig.update_layout(showlegend=False, coloraxis_showscale=False,
                                   height=max(250, len(breakdown) * 34 + 80),
                                   xaxis_tickprefix="£", xaxis_tickformat=",.0f",
-                                  margin=dict(l=0, r=0, t=40, b=0))
+                                  margin=dict(l=0, r=0, t=40, b=0), yaxis_automargin=True)
                 st.plotly_chart(fig, width="stretch", key=f"drill_{selected_cat}_{role}_{sign}_chart")
 
     # "Unclassified" (no subcategory) is included here, same as the charts

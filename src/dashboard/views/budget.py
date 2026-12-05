@@ -97,7 +97,7 @@ def _fill_chart(mb: bg.MonthBudgets) -> None:
     to the budget line; an over-budget bar is red and labelled past the line with
     how far over and by how much. Same design as the Telegram chart."""
     rows = list(reversed(mb.statuses))
-    labels = [f"{s.category}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})" for s in rows]
+    labels = [f"{s.category}  ·  {STATE_LABEL[s.state]}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})" for s in rows]
     fig = go.Figure()
     fig.add_bar(y=labels, x=[1.0] * len(rows), orientation="h", marker_color=TRACK, hoverinfo="skip",
                 showlegend=False)
@@ -125,9 +125,10 @@ def _fill_chart(mb: bg.MonthBudgets) -> None:
                       legend={"orientation": "h", "yanchor": "top", "y": -0.12, "xanchor": "left", "x": 0},
                       xaxis={"range": [0, 1.42], "tickvals": [0, 0.25, 0.5, 0.75, 1.0],
                              "ticktext": ["0%", "25%", "50%", "75%", "100%"], "showgrid": False},
-                      yaxis={"showgrid": False},
-                      annotations=[{"x": 1.0, "y": 1.0, "xref": "x", "yref": "paper", "text": "budget",
-                                    "showarrow": False, "yanchor": "bottom", "font": {"color": MUTED}}])
+                      yaxis={"showgrid": False, "automargin": True})
+    # add_annotation, not update_layout(annotations=...), which would replace the over-budget notes above.
+    fig.add_annotation(x=1.0, y=1.0, xref="x", yref="paper", text="budget",
+                       showarrow=False, yanchor="bottom", font={"color": MUTED})
     st.plotly_chart(fig, width="stretch", key="budget_fill")
 
 
