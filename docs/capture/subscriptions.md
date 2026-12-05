@@ -10,6 +10,24 @@ Recurring payments are spotted automatically and listed on the dashboard's
 - A pattern whose last occurrence is stale relative to its cadence is ignored.
 - A confirmed subscription auto-deactivates if no matching transaction has landed in the last 2 months.
 
+## What's due, and your budgets
+
+Confirmed, active subscriptions are what the dashboard expects next ("Next 30 days", "Before payday") and
+what [budgets](../money/budgets.md) treat as fixed costs. Add rent and other set payments here too, with the
+payee as the merchant.
+
+- **Which payments count.** The payee must match and the amount be within 35% of the stored one (or £1, if
+  more), one payment per period. So an ordinary order from the same shop isn't taken for the subscription.
+- **When the next is expected.** A week or fortnight after the last payment, the usual day of the month, or the
+  same date next year. One that hasn't arrived stays expected for 5 days (3 for a weekly one). After two missed
+  in a row, nothing more is expected until it is paid again.
+- **Which budget.** No category is stored on a subscription. It takes the category of its latest payment that
+  is classified as spending (the largest part, for a split payment). Under each active subscription the page
+  says **counts in** a category, with **(no budget)** if that has none, or **not in any budget** and why: no
+  matching payment, payments not classified yet, or not classified as spending.
+
+The "last paid" line on the page, and the alerts below, match on the payee alone.
+
 ## Alerts
 
 Two things get a Telegram message, each once. Each can be switched off, and tuned, on the Settings

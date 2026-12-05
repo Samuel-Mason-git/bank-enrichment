@@ -26,6 +26,7 @@
 │   │   ├── weekly_summary.py, monthly_summary.py  # Telegram summaries (with budget lines and charts)
 │   │   ├── budgets.py         # Budgets: what's spent, the pace, alerts, and the settings for the budget message
 │   │   ├── budget_messages.py # The budget message, its alerts, and /budget
+│   │   ├── outgoings.py       # Subscriptions' payments and next dates (fixed costs in budgets), and the payday forecast
 │   │   ├── bot_health.py      # /health: the app's status, sent to Telegram
 │   │   ├── alert_settings.py  # The alert settings (unusual payments, subscriptions), with ranges and defaults
 │   │   ├── ask_settings.py    # The Ask settings (page, Telegram, model, effort, timeouts)

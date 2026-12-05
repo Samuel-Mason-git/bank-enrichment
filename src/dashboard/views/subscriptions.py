@@ -48,27 +48,28 @@ if switched_off:
     )
 
 # ── Next 30 days ───────────────────────────────────────────────────────────
-# Each active subscription's next charge: its last payment plus one period. The dates are inferred, never
+# Each active subscription's next charge: its last payment plus one period (outgoings.py). The dates are inferred, never
 # read off a schedule, so every one is marked as an estimate. Annual ones show only if they fall inside.
 st.subheader("Next 30 days")
-_last_paid = {}
-for _s in subs:
-    if _s["active"]:
-        _latest = latest_payment(df, _s)
-        if _latest is not None:
-            _last_paid[_s["id"]] = _latest[1].date()
-_upcoming = outgoings.upcoming_charges(subs, _last_paid, bg.today_london(), days=30)
+_today = bg.today_london()
+_claims = outgoings.read_subscription_payments(subs, _today)
+_last_paid, _usual_days = outgoings.schedule(_claims)
+_upcoming = outgoings.upcoming_charges(subs, _last_paid, _today, days=30, usual_days=_usual_days)
 if _upcoming.charges:
     st.metric("Expected in the next 30 days", _fmt(_upcoming.total))
     st.dataframe(
-        [{"Expected": f"~{c.date:%a %d %b} (estimate)", "Subscription": c.name, "Amount": _fmt(c.amount)}
+        [{"Expected": f"~{c.date:%a %d %b} ({'not in yet, ' if c.date < _today else ''}estimate)", "Subscription": c.name, "Amount": _fmt(c.amount)}
          for c in _upcoming.charges],
         hide_index=True, width="stretch")
-    st.caption("Dates are estimates: the last payment plus one period (7, 14, 30 or 365 days).")
+    st.caption("Dates are estimates: a week or fortnight after the last payment, the usual day of the next month, "
+               "or a year on. A payment counts when its payee matches and its amount is close to the stored one.")
 else:
     st.info("Nothing expected in the next 30 days.")
 if _upcoming.undated:
-    st.caption("No payment found yet, so no date can be worked out for: " + ", ".join(_upcoming.undated) + ".")
+    st.caption("No payment of about that amount found, so no date can be worked out for: "
+               + ", ".join(_upcoming.undated) + ".")
+if _upcoming.lapsed:
+    st.caption("Nothing expected, as the last two payments never arrived: " + ", ".join(_upcoming.lapsed) + ".")
 
 st.divider()
 
@@ -135,7 +136,18 @@ def _latest_payment_line(sub: dict, latest, pounds: float, percent: float) -> st
         text += ' <span style="color:#d64545;font-size:0.8rem;font-weight:600;">differs</span>'
     return text
 
+def _budget_line(sub: dict) -> str:
+    """Which budget this subscription's charges count in, or why none: the category is read off its payments."""
+    category, why = bg.budget_place(_claims.get(sub["id"], []), _budgeted)
+    if category is None:
+        text = f"not in any budget: {why}"
+    else:
+        text = f"counts in <b>{html.escape(category)}</b>" + (f" ({why})" if why else "")
+    return f'<span style="opacity:0.55;font-size:0.8rem;">{text}</span>'
+
+
 if subs:
+    _budgeted = bg.budgeted_categories()
     st.subheader("Your Subscriptions")
     _sub_header("Name", "Amount", "Per month", "", "", "")
     # The price alert's rule, read from the same settings the alert reads.
@@ -154,6 +166,8 @@ if subs:
             col1.markdown(f"**{html.escape(s['name'])}**{status}", unsafe_allow_html=True)
             col1.markdown(_latest_payment_line(s, latest_payment(df, s), price_pounds, price_percent),
                           unsafe_allow_html=True)
+            if s["active"]:
+                col1.markdown(_budget_line(s), unsafe_allow_html=True)
             col2.markdown(f"{_fmt(float(s['amount']))} / {s['frequency']}")
             col3.markdown(f"~{_fmt(float(mc))}")
             if col4.button("✏️", key=f"edit_{s['id']}", help="Edit"):

@@ -210,6 +210,7 @@ def get_budgets(args: dict) -> dict:
            "share_of_month_gone": round(mb.pace, 2),
            "budgets": [{"category": st.category, "budget": st.budget, "spent": st.spent, "left": st.left,
                         "used": f"{st.used:.0%}", "projected_month_end": st.projected,
+                        "fixed_costs_paid": st.fixed_paid, "still_due": st.due, "free_after_due": st.free,
                         "status": st.state, "note": st.note} for st in mb.statuses],
            "no_budget": [_clean({"category": u["category"], "spent": u["spent"], "suggested": u["suggested"]})
                          for u in mb.unbudgeted]}
@@ -337,7 +338,8 @@ BUDGET_TOOLS = [
         "description": (
             "The user's monthly budgets (one per spending parent category) for a month, default this one: each "
             "budget, spent so far, left, used %, where it's heading by month end at the rate so far, and a status "
-            "(ok, pace = heading more than 10% over, near = 80% used, over). Spent counts as the dashboard counts "
+            "(ok, pace = heading more than 10% over, near = 80% used, over = spent plus subscriptions still due "
+            "exceeds it; near and pace are judged on what is left after fixed costs). Spent counts as the dashboard counts "
             "spend. Also lists spending categories with no budget, with a suggested amount (the average of the last "
             "three full months). Use it for 'am I on track', 'what's left for…', 'how are my budgets'."
         ),

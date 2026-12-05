@@ -9,9 +9,16 @@ category's outgoing spend-role money, exactly as the Overview counts spend:
 transfers, pot moves and refunds never use up a budget. Budgets run per
 calendar month, London time.
 
-Pace: how far through the month it is, against how much of the budget is
-gone. A category is "off pace" from day 7 when spending at its rate so far
-would end the month more than 10% over.
+Fixed costs: payments to your confirmed subscriptions (rent included, if it
+is one) are known in advance, so they are kept apart from the rest. A budget
+counts what has been paid, what is still due this month, and what that leaves
+free. Over means spent plus still due is more than the budget.
+
+Pace: how far through the month it is, against how much of what's left after
+fixed costs is gone. A category is "off pace" from day 7 when its other
+spending at the rate so far would end the month more than 10% over that. The
+"nearly used" and halfway points are measured the same way, so rent landing on
+the 1st doesn't set them off.
 
 Kept free of pandas: the worker runs it."""
 import calendar
@@ -22,6 +29,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import app_settings
+import outgoings
 from database_functions import get_con, get_setting, set_setting
 
 LONDON = ZoneInfo("Europe/London")
@@ -205,6 +213,31 @@ class BudgetStatus:
     projected: float     # where the month ends at this rate (the spend so far, for a past month)
     state: str           # "ok" | "pace" | "near" | "over"
     note: str            # one plain line: "on track", "£40 left, 9 days to go", ...
+    fixed_paid: float = 0.0   # the part of `spent` that went on subscriptions
+    due: float = 0.0          # subscriptions still expected this month
+    due_charges: list = field(default_factory=list)   # those, as outgoings.Charge
+
+    @property
+    def other(self) -> float:
+        """Spending that isn't a fixed cost."""
+        return round(self.spent - self.fixed_paid, 2)
+
+    @property
+    def room(self) -> float:
+        """What the budget leaves for other spending once fixed costs are covered. Never below zero."""
+        return round(max(self.budget - self.fixed_paid - self.due, 0.0), 2)
+
+    @property
+    def free(self) -> float:
+        """Left to spend after what is still due; negative when that goes over."""
+        return round(self.budget - self.spent - self.due, 2)
+
+    @property
+    def room_used(self) -> float:
+        """How much of the room other spending has taken. With no fixed costs, the same as `used`."""
+        if self.room > 0:
+            return round(self.other / self.room, 4)
+        return 1.0 if self.other > 0 else 0.0
 
 
 @dataclass
@@ -214,7 +247,7 @@ class MonthBudgets:
     days: int                        # days in the month
     current: bool                    # this month (pace and alerts only make sense for it)
     statuses: list[BudgetStatus] = field(default_factory=list)
-    unbudgeted: list[dict] = field(default_factory=list)   # spend categories with no budget: spent, suggested
+    unbudgeted: list[dict] = field(default_factory=list)   # spend categories with no budget: spent, suggested, due
 
     @property
     def budgeted(self) -> float:
@@ -229,41 +262,151 @@ class MonthBudgets:
         return round(sum(s.projected for s in self.statuses), 2)
 
     @property
+    def due(self) -> float:
+        return round(sum(s.due for s in self.statuses), 2)
+
+    @property
+    def free(self) -> float:
+        return round(self.budgeted - self.spent - self.due, 2)
+
+    @property
+    def due_charges(self) -> list:
+        """What is still to come in budgeted categories, soonest first."""
+        return sorted((c for s in self.statuses for c in s.due_charges), key=lambda c: (c.date, c.name.lower()))
+
+    @property
     def pace(self) -> float:
         """How far through the month it is, 0-1: where spending 'on pace' would be."""
         return self.day / self.days if self.days else 1.0
 
 
-def _state(spent: float, budget: float, projected: float, day: int, current: bool, th: dict | None = None) -> str:
+def subscription_payments(today: date | None = None, con=None) -> tuple[list[dict], dict]:
+    """The active subscriptions and each one's payments up to today: what fixed_costs works from. A page that
+    needs several months reads this once and hands it to month_budgets as `fixed`."""
+    con = con or get_con()
+    subs = _rows(con, "SELECT id, name, merchant_name, amount, frequency, active FROM subscriptions WHERE active")
+    return subs, outgoings.read_subscription_payments(subs, today or today_london(), con)
+
+
+def fixed_costs(first: date, today: date, fixed: tuple[list[dict], dict]) -> tuple[dict[str, float], dict[str, list]]:
+    """For the month starting `first`, per parent category: what has been paid to confirmed subscriptions, and
+    (for this month only) the charges still expected. A charge goes in the category of the subscription's
+    latest classified payment; one never paid as classified spend is in none."""
+    last = month_end(first)
+    subs, claims = fixed
+    paid: dict[str, float] = {}
+    for payments in claims.values():
+        for p in payments:
+            if first <= p.counted <= last:
+                for category, amount in p.spend:
+                    if category:
+                        paid[category] = paid.get(category, 0.0) + amount
+    due: dict[str, list] = {}
+    if first == month_start(today):
+        last_paid, days = outgoings.schedule(claims)
+        coming = outgoings.upcoming_charges(subs, last_paid, today, until=last + timedelta(days=1), usual_days=days)
+        for charge in coming.charges:
+            category = _category_of(claims[charge.sub_id])
+            if category:
+                due.setdefault(category, []).append(charge)
+    return {category: round(amount, 2) for category, amount in paid.items()}, due
+
+
+def _category_of(payments: list) -> str | None:
+    """The category of the latest payment that has one: its largest, for a split payment."""
+    for p in reversed(payments):
+        named = [part for part in p.spend if part[0]]
+        if named:
+            return max(named, key=lambda part: part[1])[0]
+    return None
+
+
+def _state(s: BudgetStatus, day: int, current: bool, th: dict | None = None) -> str:
     th = th or {"near": NEAR, "pace_over": PACE_OVER, "pace_from": PACE_FROM_DAY}
-    if spent > budget:
+    if s.spent > s.budget or s.free < 0:
         return "over"
-    if spent >= budget * th["near"]:
+    if s.room > 0 and s.other >= s.room * th["near"]:
         return "near"
-    if current and day >= th["pace_from"] and projected > budget * th["pace_over"]:
+    if current and day >= th["pace_from"] and s.projected - s.fixed_paid - s.due > s.room * th["pace_over"]:
         return "pace"
     return "ok"
 
 
-def _note(state: str, spent: float, budget: float, projected: float, day: int, days: int, current: bool) -> str:
-    left = budget - spent
-    if state == "over":
-        return f"£{-left:,.0f} over"
+def _note(s: BudgetStatus, day: int, days: int, current: bool) -> str:
+    if s.state == "over":
+        if s.spent <= s.budget:
+            return f"will be £{-s.free:,.0f} over once £{s.due:,.0f} due is paid"
+        return f"£{-s.left:,.0f} over" + (f", £{s.due:,.0f} still due" if s.due else "")
     if not current:
-        return f"£{left:,.0f} under"
+        return f"£{s.left:,.0f} under"
+    due = f"£{s.due:,.0f} due · " if s.due else ""
     to_go = days - day
-    if state == "near":
-        return f"£{left:,.0f} left, {to_go} day{'s' if to_go != 1 else ''} to go"
-    if state == "pace":
-        return f"at this rate £{projected - budget:,.0f} over by the {ordinal(days)}"
-    return "on track"
+    if s.state == "near":
+        return f"{due}£{s.free:,.0f} {'free' if s.due else 'left'}, {to_go} day{'s' if to_go != 1 else ''} to go"
+    if s.state == "pace":
+        return f"{due}at this rate £{s.projected - s.budget:,.0f} over by the {ordinal(days)}"
+    return f"{due}£{s.free:,.0f} free" if s.due else "on track"
+
+
+def budget_place(payments: list, budgeted: set[str]) -> tuple[str | None, str]:
+    """Where a subscription lands in the budgets, from its matched payments: (category, "") when it counts in
+    one with a budget, (category, "no budget") when that category has none, else (None, why it is in none)."""
+    category = _category_of(payments)
+    if category:
+        return category, "" if category in budgeted else "no budget"
+    if not payments:
+        return None, "no matching payment"
+    if any(p.spend for p in payments):
+        return None, "its payments aren't classified yet"
+    return None, "its payments aren't classified as spending"
+
+
+def budgeted_categories(con=None) -> set[str]:
+    return {r["name"] for r in _rows(con or get_con(), """
+        SELECT p.name FROM budgets b JOIN parent_categories p ON p.id = b.parent_id
+        WHERE p.archived_at IS NULL""")}
+
+
+@dataclass(frozen=True)
+class Segment:
+    kind: str       # "paid" (fixed, paid), "due" (fixed, still due) or "other"
+    start: float    # as shares of the budget, never past 1
+    width: float
+
+
+def bar_segments(s: BudgetStatus) -> list[Segment]:
+    """A budget bar from the left: fixed costs paid, fixed costs due, then other spending. Cut off at the
+    budget line; empty parts are left out. Both charts (dashboard and Telegram) draw these."""
+    out, at = [], 0.0
+    for kind, amount in (("paid", s.fixed_paid), ("due", s.due), ("other", s.other)):
+        width = min(amount / s.budget, 1.0 - at)
+        if width > 1e-9:
+            out.append(Segment(kind, at, width))
+            at += width
+    return out
+
+
+def pace_position(s: BudgetStatus, pace: float) -> float:
+    """Where the bar would reach if other spending were on pace: past the fixed costs, `pace` of the room."""
+    return min((s.fixed_paid + s.due + s.room * pace) / s.budget, 1.0)
+
+
+def over_label(s: BudgetStatus) -> tuple[str, str] | None:
+    """The two lines past the budget line for a category that is, or will be, over."""
+    if s.spent > s.budget:
+        return f"+{s.used - 1.0:.0%} over", f"£{s.spent - s.budget:,.0f} extra"
+    if s.free < 0:
+        return "will be", f"£{-s.free:,.0f} over"
+    return None
 
 
 def month_budgets(month: date | None = None, today: date | None = None, con=None,
-                  spend: dict[tuple[date, str], Decimal] | None = None) -> MonthBudgets:
+                  spend: dict[tuple[date, str], Decimal] | None = None,
+                  fixed: tuple[list[dict], dict] | None = None) -> MonthBudgets:
     """Every budget's standing for a month (default: this one), and the spend
     categories without a budget, with a suggested amount for each. `spend` is
-    an optional spend_by_month result covering this month and the three before it."""
+    an optional spend_by_month result covering this month and the three before it,
+    and `fixed` an optional subscription_payments result for today."""
     con = con or get_con()
     today = today or today_london()
     first = month_start(month or today)
@@ -278,21 +421,27 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     if spend is None:
         spend = spend_by_month(add_months(first, -SUGGEST_MONTHS), last, con)
     spent = _spent_in(spend, first, last)
+    fixed_paid, coming = fixed_costs(first, today, fixed or subscription_payments(today, con))
     th = thresholds()
 
     mb = MonthBudgets(month=first, day=day, days=days, current=current)
     for pid, name in sorted(categories.items(), key=lambda kv: kv[1]):
         s = round(spent.get(name, 0.0), 2)
+        charges = coming.get(name, [])
+        due = round(sum(c.amount for c in charges), 2)
         if pid in budgets:
             b = budgets[pid]
-            projected = round(s / day * days, 2) if current and day else s
-            state = _state(s, b, projected, day, current, th)
-            mb.statuses.append(BudgetStatus(
-                parent_id=pid, category=name, budget=b, spent=s, left=round(b - s, 2),
-                used=round(s / b, 4), projected=projected, state=state,
-                note=_note(state, s, b, projected, day, days, current)))
+            paid = min(fixed_paid.get(name, 0.0), s)
+            # Fixed costs are counted once each; only the other spending carries on at its rate.
+            projected = round(paid + due + (s - paid) / day * days, 2) if current and day else s
+            status = BudgetStatus(
+                parent_id=pid, category=name, budget=b, spent=s, left=round(b - s, 2), used=round(s / b, 4),
+                projected=projected, state="ok", note="", fixed_paid=paid, due=due, due_charges=charges)
+            status.state = _state(status, day, current, th)
+            status.note = _note(status, day, days, current)
+            mb.statuses.append(status)
         else:
-            mb.unbudgeted.append({"parent_id": pid, "category": name, "spent": s})
+            mb.unbudgeted.append({"parent_id": pid, "category": name, "spent": s, "due": due, "due_charges": charges})
     if mb.unbudgeted:
         suggested = suggestions(first, con, spend)
         for u in mb.unbudgeted:
@@ -480,9 +629,9 @@ def alerts_due(mb: MonthBudgets, con=None) -> list[tuple[BudgetStatus, str]]:
             continue
         for kind in ("over", "near", "pace", "early"):
             hit = (kind == "over" and s.state == "over") or \
-                  (kind == "near" and s.used >= th["near"]) or \
+                  (kind == "near" and s.room_used >= th["near"]) or \
                   (kind == "pace" and s.state == "pace") or \
-                  (kind == "early" and s.used >= th["early"])
+                  (kind == "early" and s.room_used >= th["early"])
             if hit and kind in wanted and (s.parent_id, kind) not in sent:
                 due.append((s, kind))
                 break
