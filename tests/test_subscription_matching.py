@@ -90,3 +90,17 @@ def test_editing_keeps_the_saved_matching_and_enabling_says_so(db, monkeypatch):
     [saved] = subscriptions.get_subscriptions()
     assert (saved["merchant_name"], saved["match_field"], saved["match_type"], saved["active"]) == (
         "the gym", "counterparty_name", "contains", True)
+
+
+def test_picking_a_payment_fills_the_new_subscription(db, monkeypatch):
+    database_functions._seed_taxonomy()
+    insert_transaction(db, "dad", amount=-500, created_at="2026-12-02 08:00:00", counterparty_name="A Parent")
+    at = _page(monkeypatch, "subscriptions")
+    at.selectbox(key="new_sub_0_fill").set_value("dad").run()
+    assert not at.exception
+    assert any(c.value.startswith("1 payment(s) match, 1 of them close") for c in at.caption)
+    at.button(key="new_sub_0_add").click().run()
+    [saved] = subscriptions.get_subscriptions()
+    assert (saved["name"], saved["merchant_name"], saved["match_field"], saved["match_type"], float(saved["amount"])) == (
+        "A Parent", "A Parent", "counterparty_name", None, 500.0)
+

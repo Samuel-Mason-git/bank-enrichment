@@ -19,7 +19,7 @@ payee as the merchant.
 - **Finding the payments.** Like a [rule](rules.md), each subscription says where to look (**merchant, payee or
   description** by default, or just one of them), how (**is exactly** by default, **contains** or **regex**, case
   ignored) and for what text (its display name if left empty). The page shows the payments it would find as you
-  set it up. Use *contains* for a name that varies, such as a gym that appears under two names.
+  set it up. **Start from a payment** fills these and the amount from one you pick. Use *contains* for a name that varies, such as a gym that appears under two names.
 - **Which payments count.** Of those, the amount must be within 35% of the stored one (or £1, if more), one
   payment per period. So an ordinary order from the same shop isn't taken for the subscription.
 - **When the next is expected.** A week or fortnight after the last payment, the usual day of the month, or the

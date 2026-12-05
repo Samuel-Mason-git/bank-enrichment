@@ -149,12 +149,49 @@ def _match_preview(candidate: dict) -> bool:
 
 
 FREQUENCIES = ["monthly", "weekly", "fortnightly", "annual"]
+# Money out that could start a subscription, newest first (df's order).
+_payments = df[(df["amount"] < 0) & (df["skipped"] != True)].set_index("id")
+
+
+def _text_of(payment, column: str) -> str:
+    value = payment[column]
+    return value if isinstance(value, str) else ""
+
+
+def _payment_label(txn_id: str) -> str:
+    if not txn_id:
+        return "Search your payments…"
+    p = _payments.loc[txn_id]
+    who = next((t for t in (_text_of(p, c) for c in ("merchant_name", "counterparty_name", "description")) if t), txn_id)
+    return f"{p['created_at']:%d %b %Y} · {who} · {_fmt(-p['amount'])}"
+
+
+def _fill_from_payment(key: str) -> None:
+    """Start a subscription from a real payment, as a rule can: match exactly on its most telling field (a
+    merchant beats a payee, which beats the description), at the amount paid. How often is left to choose."""
+    txn_id = st.session_state[f"{key}_fill"]
+    if not txn_id:
+        return
+    p = _payments.loc[txn_id]
+    field = next((c for c in ("merchant_name", "counterparty_name", "description") if _text_of(p, c)), None)
+    if field is None:
+        return
+    st.session_state[f"{key}_field"] = field
+    st.session_state[f"{key}_type"] = None
+    st.session_state[f"{key}_text"] = _text_of(p, field)
+    st.session_state[f"{key}_amount"] = round(float(-p["amount"]), 2)
+    if not st.session_state.get(f"{key}_name", "").strip():
+        st.session_state[f"{key}_name"] = _text_of(p, field)
+
 
 # ── Add manually ───────────────────────────────────────────────────────────
 st.subheader("Add Subscription")
 # Cleared after an add: a new number gives the widgets new keys.
 _new = f"new_sub_{st.session_state.get('new_sub_round', 0)}"
 with st.container(border=True):
+    st.selectbox("Start from a payment (optional)", [""] + _payments.index.tolist(), key=f"{_new}_fill",
+                 format_func=_payment_label, on_change=_fill_from_payment, args=(_new,),
+                 help="Fills in where to look, the text and the amount from that payment.")
     c1, c3, c4 = st.columns([2, 1, 1])
     sub_name = c1.text_input("Display Name", placeholder="e.g. Netflix", key=f"{_new}_name")
     sub_amount = c3.number_input("Amount (£)", min_value=0.01, step=0.01, format="%.2f", key=f"{_new}_amount")
