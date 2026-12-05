@@ -1,6 +1,7 @@
 """What every dashboard page draws with: money formatting, the coloured metric
 cards, section headings, and a small query helper."""
 import html
+from datetime import date
 import pandas as pd
 import streamlit as st
 from database_functions import get_con, with_retry_on_drop
@@ -18,6 +19,20 @@ def _query(sql: str, params: list = []) -> list[dict]:
     result = get_con().execute(sql, params)
     cols = [c.name for c in result.description]
     return [dict(zip(cols, row)) for row in result.fetchall()]
+
+
+def so_far_month(date_to, today=None):
+    """The current month as "YYYY-MM" when the range runs up to today, so that
+    month is still unfinished; None when the range ends before today."""
+    today = today or date.today()
+    if date_to is not None and date_to >= today:
+        return today.strftime("%Y-%m")
+    return None
+
+
+def label_so_far(month, so_far):
+    """A month key with " (so far)" added when it is the unfinished month."""
+    return f"{month} (so far)" if so_far and month == so_far else month
 
 
 def _fmt(v, is_pct=False):

@@ -5,10 +5,10 @@ import psycopg
 import streamlit as st
 from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
                                role_breakdown, summary_check)
-from ui import _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read, queue_link
+from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read, queue_link
 from page_context import shared
 
-filtered, prev_filtered, all_lines = shared('filtered_lines', 'prev_filtered_lines', 'all_lines')
+filtered, prev_filtered, all_lines, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines', 'date_to')
 
 
 
@@ -265,6 +265,10 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
             "_month": "Month", "_income": "Income",
             "_spend": "Spend", "_invested": "Invested", "_saved": "Saved",
         })
+        _so_far = so_far_month(date_to)
+        if _so_far in set(_monthly["Month"]):
+            st.caption(f"{_so_far} (so far) is the current month and is not finished.")
+        _monthly["Month"] = _monthly["Month"].map(lambda m: label_so_far(m, _so_far))
         _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
         st.caption("Actual basis: Income and Spend count by category role, as the Actual cards do. "
                    "Net and Savings Rate follow from them.")

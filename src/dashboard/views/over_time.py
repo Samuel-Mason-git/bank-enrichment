@@ -4,7 +4,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from dashboard_helpers import ROLE_METRICS, role_breakdown
-from ui import _fmt, _card_rows, row_colors
+from ui import _fmt, _card_rows, row_colors, so_far_month, label_so_far
 from page_context import shared
 
 filtered, date_from, date_to = shared('filtered_lines', 'date_from', 'date_to')
@@ -170,7 +170,13 @@ if not filtered.empty:
     )
 
     st.subheader("Averages")
-    st.caption(f"Mean across the {len(monthly_totals_raw)} month(s) in range.")
+    _so_far = so_far_month(date_to)
+    _caption = f"Mean across the {len(monthly_totals_raw)} month(s) in range."
+    if _so_far in set(monthly_totals_raw["Month"]):
+        _name = pd.to_datetime(_so_far, format="%Y-%m").strftime("%B %Y")
+        _caption += (f" This includes {_name} (so far), which is not finished, "
+                     "so it is counted as it stands and not as a full month.")
+    st.caption(_caption)
     avg_values = {
         "Income": (monthly_totals_raw["Income"].mean(), False),
         "Spend": (monthly_totals_raw["Spend"].mean(), False),
@@ -278,7 +284,9 @@ _time_chart_pair("time_incoming", time_incoming_metric, sign="positive")
 if not filtered.empty:
     st.divider()
     with st.expander("Monthly Totals (Actual)"):
-        monthly_totals = monthly_totals_raw.sort_values("Month", ascending=False)
+        monthly_totals = monthly_totals_raw.sort_values("Month", ascending=False).copy()
+        monthly_totals["Month"] = monthly_totals["Month"].map(
+            lambda m: label_so_far(m, so_far_month(date_to)))
         st.dataframe(
             monthly_totals[[
                 "Month", "Income", "Spend", "Net", "Savings Rate",
@@ -288,7 +296,7 @@ if not filtered.empty:
             width="stretch", hide_index=True,
             column_config={
                 "Month": st.column_config.Column(
-                    "Month", help="Calendar month, based on the selected date range."),
+                    "Month", help="Calendar month, based on the selected date range. (so far) marks the current month, which is not finished."),
                 "Income": st.column_config.NumberColumn(
                     "Income", format="£%,.2f",
                     help="Actual Income — the incoming (positive) side of every Income-role category."),
