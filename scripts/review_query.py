@@ -38,16 +38,21 @@ QUERIES = {
         "SELECT MAX(received_at) AS newest_received, MAX(created_at) AS newest_payment_date, COUNT(*) AS payments "
         "FROM transaction_roles"),
     "month_by_role": (
-        "Payments in one month (YYYY-MM), summed by role: the figures the Overview cards are built from.", ["month"],
-        "SELECT role, ROUND(SUM(amount), 2) AS total, COUNT(*) AS payments FROM transaction_roles "
-        "WHERE created_at >= to_date(%s, 'YYYY-MM') AND created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
+        "Payments in one month (YYYY-MM), by role, the way the app totals them: outgoing side only for spend "
+        "and transfers, income's incoming side, saving and investment netted, skipped rows left out.", ["month"],
+        "SELECT role, ROUND(COALESCE(SUM(CASE WHEN role = 'income' THEN GREATEST(amount, 0) "
+        "WHEN role IN ('saving', 'investment') THEN -amount ELSE GREATEST(-amount, 0) END), 0), 2) AS total, "
+        "COUNT(*) AS lines FROM transaction_lines WHERE skipped = FALSE "
+        "AND created_at >= to_date(%s, 'YYYY-MM') AND created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
         "GROUP BY role ORDER BY role"),
     "month_by_parent": (
-        "Payments in one month (YYYY-MM), summed by parent category and role.", ["month"],
-        "SELECT p.name AS parent, t.role, ROUND(SUM(t.amount), 2) AS total, COUNT(*) AS payments "
-        "FROM transaction_roles t LEFT JOIN parent_categories p ON p.id = t.parent_id "
-        "WHERE t.created_at >= to_date(%s, 'YYYY-MM') AND t.created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
-        "GROUP BY p.name, t.role ORDER BY p.name, t.role"),
+        "Payments in one month (YYYY-MM), by parent category and role, totalled as in month_by_role.", ["month"],
+        "SELECT p.name AS parent, l.role, ROUND(COALESCE(SUM(CASE WHEN l.role = 'income' THEN GREATEST(l.amount, 0) "
+        "WHEN l.role IN ('saving', 'investment') THEN -l.amount ELSE GREATEST(-l.amount, 0) END), 0), 2) AS total, "
+        "COUNT(*) AS lines FROM transaction_lines l LEFT JOIN parent_categories p ON p.id = l.parent_id "
+        "WHERE l.skipped = FALSE AND l.created_at >= to_date(%s, 'YYYY-MM') "
+        "AND l.created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
+        "GROUP BY p.name, l.role ORDER BY p.name, l.role"),
     "summary_for_month": (
         "The monthly summary that was sent for one month (YYYY-MM), to compare with the dashboard.", ["month"],
         "SELECT period_key, total_spend, total_income, net, total_invested, total_saved, sent_at "

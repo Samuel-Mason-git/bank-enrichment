@@ -74,6 +74,21 @@ def test_budget_spend_for_a_month_equals_the_overview_spend(shop):
     assert mb.unclassified <= mb.all_spend
 
 
+def test_budget_spend_agrees_with_the_overview_spend_path(shop):
+    # Same ledger rows through the Overview's own function (actual_totals): the two Spend figures agree.
+    import pandas as pd
+    from dashboard_helpers import actual_totals
+    rows = bg._rows(shop, """SELECT amount, role, skipped FROM transaction_lines
+                             WHERE created_at >= '2026-10-01' AND created_at < '2026-11-01'""")
+    df = pd.DataFrame(rows)
+    df["amount"] = df["amount"].astype(float)
+    overview = actual_totals(df[~df["skipped"].astype(bool)])["spend"]
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)
+    mb = bg.month_budgets(month=date(2026, 10, 1), today=MID_OCT)
+    assert overview == 117.0
+    assert mb.all_spend == overview
+
+
 def test_one_shared_read_gives_the_same_history_and_standings(shop):
     bg.set_budget(_pid(shop, "Food & Drink"), 200)
     bg.set_budget(_pid(shop, "Shopping"), 50)

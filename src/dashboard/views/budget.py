@@ -5,7 +5,9 @@ and the Ask agent, so every figure matches.
 Spent counts as the Overview counts spend (outgoing spend-role money): pot
 moves, transfers and refunds never use up a budget, and unclassified spending
 counts once it's classified. Budgets apply to every month; the month picker
-only changes which month you're looking at."""
+only changes which month you're looking at. Subscriptions are shown as fixed
+costs: paid, and still due this month."""
+import html
 from datetime import date, timedelta
 
 import plotly.graph_objects as go
@@ -14,9 +16,6 @@ from database_functions import with_retry_on_drop
 
 import budgets as bg
 import outgoings
-import subscriptions as subs_store
-from dashboard_helpers import latest_payment
-from page_context import shared
 from ui import _card_rows, _fmt, row_colors, settings_link
 
 # The budget maths reads the ledger, so the page reads it once for the sixteen months
@@ -32,8 +31,14 @@ def _spend() -> dict:
 
 @st.cache_data(ttl=60, show_spinner=False)
 @with_retry_on_drop
+def _fixed(today: date) -> tuple[list[dict], dict]:
+    return bg.subscription_payments(today)
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+@with_retry_on_drop
 def _standing(month: date) -> bg.MonthBudgets:
-    return bg.month_budgets(month=month, spend=_spend())
+    return bg.month_budgets(month=month, spend=_spend(), fixed=_fixed(bg.today_london()))
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -60,10 +65,9 @@ def _before_payday(today: date) -> None:
         st.info(f"{outgoings.NOT_ENOUGH_HISTORY}. {f.cycles_used} of {outgoings.CYCLES_NEEDED} complete "
                 "pay cycles at your current pay.")
         return
-    df, = shared("df")
-    subs = subs_store.get_subscriptions()
-    last_paid = {s["id"]: p[1].date() for s in subs if s["active"] and (p := latest_payment(df, s)) is not None}
-    due = outgoings.upcoming_charges(subs, last_paid, today, until=f.next_payday)
+    subs, claims = _fixed(today)
+    last_paid, usual_days = outgoings.schedule(claims)
+    due = outgoings.upcoming_charges(subs, last_paid, today, until=f.next_payday, usual_days=usual_days)
     days = (f.next_payday - today).days
     _card_rows([
         ("Still to go before payday", _fmt(f.still_to_go), CARD,
@@ -84,6 +88,7 @@ def _before_payday(today: date) -> None:
 
 
 GREEN, AMBER, RED, TRACK, PACE = "#2e9d5b", "#e0a526", "#d64545", "rgba(128,128,128,0.18)", "#3498db"
+FIXED, FIXED_DUE = "#64748b", "rgba(100,116,139,0.28)"
 STATE_COLOUR = {"over": RED, "near": AMBER, "pace": AMBER, "ok": GREEN}
 STATE_LABEL = {"over": "🔴 Over", "near": "🟠 Nearly used", "pace": "🟠 Off pace", "ok": "🟢 On track"}
 CARD = "rgba(31, 58, 95, 0.12)"
@@ -92,27 +97,51 @@ MUTED = "#8a94a0"
 ALERT_LABEL = {"early": "Halfway", "near": "Nearly used", "over": "Over budget", "pace": "Off pace"}
 
 
+def _hover(s: bg.BudgetStatus) -> str:
+    lines = [s.note]
+    if s.fixed_paid:
+        lines.append(f"Fixed costs paid: {_fmt(s.fixed_paid)}")
+    lines += [f"Due: {c.name} {_fmt(c.amount)}, expected ~{c.date:%d %b}" for c in s.due_charges]
+    return "<br>".join(html.escape(line, quote=False) for line in lines)
+
+
 def _fill_chart(mb: bg.MonthBudgets) -> None:
-    """A fixed 0-100% scale, so every bar is comparable. Spending fills each bar
-    to the budget line; an over-budget bar is red and labelled past the line with
+    """A fixed 0-100% scale, so every bar is comparable. Fixed costs come first (solid once paid, hatched
+    while due), then other spending in the status colour; an over-budget bar is labelled past the line with
     how far over and by how much. Same design as the Telegram chart."""
     rows = list(reversed(mb.statuses))
-    labels = [f"{s.category}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})" for s in rows]
+    labels = [f"{s.category}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})"
+              + (f"  ·  {_fmt(s.due)} due" if s.due else "") for s in rows]
+    hover = [_hover(s) for s in rows]
     fig = go.Figure()
     fig.add_bar(y=labels, x=[1.0] * len(rows), orientation="h", marker_color=TRACK, hoverinfo="skip",
                 showlegend=False)
-    fig.add_bar(y=labels, x=[min(s.used, 1.0) for s in rows], orientation="h",
-                marker_color=[RED if s.state == "over" else STATE_COLOUR[s.state] for s in rows],
-                showlegend=False, customdata=[s.note for s in rows], hovertemplate="%{y}<br>%{customdata}<extra></extra>")
+    segments = [{p.kind: p for p in bg.bar_segments(s)} for s in rows]
+    for kind, name in (("paid", "Fixed, paid"), ("due", "Fixed, still due"), ("other", "Spending")):
+        found = [(i, parts[kind]) for i, parts in enumerate(segments) if kind in parts]
+        if not found:
+            continue
+        if kind == "other":
+            marker = {"color": [RED if rows[i].state == "over" else STATE_COLOUR[rows[i].state] for i, _ in found]}
+        elif kind == "due":
+            marker = {"color": FIXED_DUE, "pattern": {"shape": "/", "fgcolor": FIXED, "fillmode": "overlay"}}
+        else:
+            marker = {"color": FIXED}
+        fig.add_bar(y=[labels[i] for i, _ in found], x=[p.width for _, p in found],
+                    base=[p.start for _, p in found], orientation="h", marker=marker, name=name,
+                    showlegend=kind != "other", customdata=[hover[i] for i, _ in found],
+                    hovertemplate="%{y}<br>%{customdata}<extra></extra>")
     for label, s in zip(labels, rows):
-        if s.used > 1.0:
-            fig.add_annotation(x=1.03, y=label, text=f"<b>+{s.used - 1.0:.0%} over</b><br>{_fmt(s.spent - s.budget)} extra",
+        over = bg.over_label(s)
+        if over:
+            fig.add_annotation(x=1.03, y=label, text=f"<b>{over[0]}</b><br>{over[1]}",
                                showarrow=False, xanchor="left", align="left", font={"color": RED})
     fig.add_shape(type="line", x0=1.0, x1=1.0, y0=-0.6, y1=len(rows) - 0.4,
                   line={"color": MUTED, "width": 1, "dash": "dash"})
     if mb.current:
-        for i in range(len(rows)):
-            fig.add_shape(type="line", x0=mb.pace, x1=mb.pace, y0=i - 0.45, y1=i + 0.45,
+        for i, s in enumerate(rows):
+            at = bg.pace_position(s, mb.pace)
+            fig.add_shape(type="line", x0=at, x1=at, y0=i - 0.45, y1=i + 0.45,
                           line={"color": PACE, "width": 3})
     # Legend entries, drawn as empty traces so the lines above get a key.
     fig.add_scatter(x=[None], y=[None], mode="lines", line={"color": PACE, "width": 3},
@@ -125,9 +154,10 @@ def _fill_chart(mb: bg.MonthBudgets) -> None:
                       legend={"orientation": "h", "yanchor": "top", "y": -0.12, "xanchor": "left", "x": 0},
                       xaxis={"range": [0, 1.42], "tickvals": [0, 0.25, 0.5, 0.75, 1.0],
                              "ticktext": ["0%", "25%", "50%", "75%", "100%"], "showgrid": False},
-                      yaxis={"showgrid": False},
-                      annotations=[{"x": 1.0, "y": 1.0, "xref": "x", "yref": "paper", "text": "budget",
-                                    "showarrow": False, "yanchor": "bottom", "font": {"color": MUTED}}])
+                      yaxis={"showgrid": False})
+    # Added, not set through update_layout, which would replace the over-budget labels.
+    fig.add_annotation(x=1.0, y=1.0, xref="x", yref="paper", text="budget", showarrow=False, yanchor="bottom",
+                       font={"color": MUTED})
     st.plotly_chart(fig, width="stretch", key="budget_fill")
 
 
@@ -239,7 +269,12 @@ if mb.statuses:
               row_colors["Income"] if left >= 0 else row_colors["Spend"], "Budgeted minus spent.", "")]
     if mb.current:
         cards.append(("Heading for", _fmt(mb.projected), CARD,
-                      f"Where {mb.month:%B} ends if spending carries on at its rate so far (day {mb.day} of {mb.days}).", ""))
+                      f"Where {mb.month:%B} ends: fixed costs paid and due, plus other spending carrying on at its "
+                      f"rate so far (day {mb.day} of {mb.days}).", ""))
+        if mb.due:
+            cards.append(("Still due", _fmt(mb.due), CARD,
+                          "Subscriptions still expected in budgeted categories this month. Free to spend after them: "
+                          f"{_fmt(mb.free)}.", ""))
     else:
         over = [s for s in mb.statuses if s.state == "over"]
         cards.append(("Over budget", f"{len(over)} of {len(mb.statuses)}",
@@ -249,10 +284,11 @@ if mb.statuses:
     with st.expander("Each category"):
         st.dataframe(
             [{"Category": s.category, "Budget": _fmt(s.budget), "Spent": _fmt(s.spent), "Left": _fmt(s.left),
+              **({"Still due": _fmt(s.due), "Free": _fmt(s.free)} if mb.due else {}),
               "Used": f"{s.used:.0%}", "Status": STATE_LABEL[s.state], "": s.note} for s in mb.statuses],
             hide_index=True, width="stretch")
-st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the Spend figure on the Overview, "
-           f"of which unclassified {_fmt(mb.unclassified)}. "
+st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the same as the Overview's Spend for this whole month "
+           f"when its sidebar filters are not narrowing it, of which unclassified {_fmt(mb.unclassified)}. "
            f"{_fmt(mb.outside_budgets)} of it is outside the budgeted categories "
            "(categories without a budget, unclassified payments, or spend filed under a non-spending category).")
 if not mb.statuses:

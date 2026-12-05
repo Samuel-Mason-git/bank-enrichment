@@ -13,6 +13,7 @@ from dashboard_helpers import (
 from transaction_reads import get_subcategories
 from rule_store import add_rule, delete_rule, get_rule_test_transactions, get_rules, toggle_rule, update_rule
 from check_rules import payload_field
+from text_match import TEXT_FIELDS, telling_field
 from ui import _fmt, _card_rows, cached_read
 
 # Rules and subcategories change only when the owner saves here (or on Settings, which clears
@@ -134,17 +135,13 @@ def _rule_txn_table(txns: list[dict], extra: dict[str, callable] | None = None) 
 
 
 def _fill_from_payment() -> None:
-    """Start a rule from a real payment: match on its most telling field (a
-    merchant beats a payee, which beats the free-text description)."""
+    """Start a rule from a real payment: match on its most telling field
+    (text_match.telling_field)."""
     t = rule_txn_by_id.get(st.session_state.rule_fill)
     if not t:
         return
     data = t["data"] or {}
-    field, value = "description", payload_field(data, "description") or ""
-    for candidate in ("merchant_name", "counterparty_name"):
-        if payload_field(data, candidate):
-            field, value = candidate, payload_field(data, candidate)
-            break
+    field, value = telling_field(*(payload_field(data, f) for f in TEXT_FIELDS)) or ("description", "")
     s = st.session_state
     s.rule_f1, s.rule_t1, s.rule_v1 = field, "exact", value
     if not s.rule_name:

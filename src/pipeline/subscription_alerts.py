@@ -9,9 +9,10 @@ Two kinds, each sent once:
     alerts once, and a new gap later alerts again.
 
 Subscriptions are detected on the dashboard, which uses pandas. The worker
-doesn't carry pandas, so these checks are plain SQL over the stored
-subscriptions and the transactions. A subscription with no payment ever seen
-isn't checked.
+doesn't carry pandas, so these checks read the stored subscriptions and the
+transactions directly, and find each one's payments as the budgets do
+(outgoings.payee_matches). A subscription with no payment ever seen isn't
+checked.
 """
 import html
 import app_settings
@@ -20,6 +21,7 @@ from datetime import date
 
 from alerts import send_telegram
 import alert_settings as AS
+import outgoings
 from database_functions import _rows, get_con, now
 
 log = logging.getLogger(__name__)
@@ -30,8 +32,6 @@ PERIOD_DAYS = {"weekly": 7, "fortnightly": 14, "monthly": 31, "annual": 366}
 # than that (a cancelled subscription, or one never deactivated) stays quiet, so the first run
 # after deploying doesn't send one message per old subscription.
 MISSED_WINDOW_DAYS = 14
-
-_MATCH = "COALESCE(t.merchant_name, t.counterparty_name) = COALESCE(s.merchant_name, s.name)"
 
 
 def price_changed(stored: float, paid: float, pounds: float, percent: float) -> bool:
@@ -73,30 +73,36 @@ def _missed_alert(name: str, last: date, frequency: str) -> str:
             f"It's usually {frequency}. Cancelled, or just late?")
 
 
+def _latest_payments() -> list[tuple[dict, dict]]:
+    """(subscription, its latest payment) for every active one that has been paid."""
+    subs = _rows("SELECT * FROM subscriptions WHERE active ORDER BY id")
+    if not subs:
+        return []
+    paid = _rows(
+        """SELECT id, merchant_name, counterparty_name, description, -amount AS paid, created_at,
+                  created_at >= (NOW() AT TIME ZONE 'Europe/London') - make_interval(days => %s) AS recent
+           FROM transactions
+           WHERE amount < 0 AND NOT skipped
+             AND created_at >= (NOW() AT TIME ZONE 'Europe/London') - make_interval(days => %s)""",
+        [PRICE_LOOKBACK_DAYS, outgoings.HISTORY_DAYS])
+    out = []
+    for s in subs:
+        mine = [t for t in paid
+                if outgoings.payee_matches(s, t["merchant_name"], t["counterparty_name"], t["description"])]
+        at = outgoings.usual_latest(s, [(t["created_at"], float(t["paid"])) for t in mine])
+        if at is not None:
+            out.append((s, mine[at]))
+    return out
+
+
 def _price_candidates() -> list[dict]:
-    return _rows(
-        f"""SELECT s.id, s.name, s.amount, t.id AS txn_id, -t.amount AS paid
-            FROM subscriptions s
-            JOIN LATERAL (
-                SELECT t.id, t.amount, t.created_at
-                FROM transactions t
-                WHERE t.amount < 0 AND NOT t.skipped AND {_MATCH}
-                ORDER BY t.created_at DESC LIMIT 1
-            ) t ON TRUE
-            WHERE s.active
-              AND t.created_at >= (NOW() AT TIME ZONE 'Europe/London') - make_interval(days => %s)""",
-        [PRICE_LOOKBACK_DAYS],
-    )
+    return [{"id": s["id"], "name": s["name"], "amount": s["amount"], "txn_id": t["id"], "paid": t["paid"]}
+            for s, t in _latest_payments() if t["recent"]]
 
 
 def _last_seen() -> list[dict]:
-    return _rows(
-        f"""SELECT s.id, s.name, s.frequency, MAX(t.created_at) AS last_seen
-            FROM subscriptions s
-            JOIN transactions t ON t.amount < 0 AND NOT t.skipped AND {_MATCH}
-            WHERE s.active
-            GROUP BY s.id, s.name, s.frequency"""
-    )
+    return [{"id": s["id"], "name": s["name"], "frequency": s["frequency"], "last_seen": t["created_at"]}
+            for s, t in _latest_payments()]
 
 
 def run() -> int:

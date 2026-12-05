@@ -1544,4 +1544,4 @@ def test_budget_page_names_all_spend_including_unclassified_spend(db):
     captions = [c.value for c in at.caption]
     assert any(c.startswith(f"All spend in {month:%B}: £47.00") and "of which unclassified £7.00" in c
                and "£47.00 of it is outside" in c
-               and "the Spend figure on the Overview" in c for c in captions), captions
+               and "same as the Overview's Spend" in c for c in captions), captions
