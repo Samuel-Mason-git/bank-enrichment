@@ -148,7 +148,7 @@ def actual_masks(df: pd.DataFrame) -> dict:
 
 
 def actual_totals(df: pd.DataFrame) -> dict:
-    """The Actual figures for the rows in df: income, spend, net, savings rate, invested, saved, and the
+    """The Actual figures for the rows in df: income, spend, net, Net %, invested, saved, and the
     outgoing and incoming sides of transfers/excluded. Overview's Actual cards and its summary check both read it."""
     masks = actual_masks(df)
     amount = df["amount"]
