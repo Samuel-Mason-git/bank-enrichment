@@ -5,6 +5,8 @@ import streamlit as st
 from dashboard_helpers import FREQ_MONTHLY, detect_subscriptions, latest_payment, merchant_display_name, should_deactivate_subscription
 from subscriptions import delete_subscription, get_subscriptions, toggle_subscription, update_subscription, upsert_subscription
 import alert_settings as AS
+import budgets as bg
+import outgoings
 import app_settings
 from subscription_alerts import price_changed
 from ui import _fmt, _card_rows, row_colors, settings_link
@@ -45,9 +47,34 @@ if switched_off:
         "If a payment is there but under another name, set its Merchant Name to match."
     )
 
+# ── Next 30 days ───────────────────────────────────────────────────────────
+# Each active subscription's next charge: its last payment plus one period. The dates are inferred, never
+# read off a schedule, so every one is marked as an estimate. Annual ones show only if they fall inside.
+st.subheader("Next 30 days")
+_last_paid = {}
+for _s in subs:
+    if _s["active"]:
+        _latest = latest_payment(df, _s)
+        if _latest is not None:
+            _last_paid[_s["id"]] = _latest[1].date()
+_upcoming = outgoings.upcoming_charges(subs, _last_paid, bg.today_london(), days=30)
+if _upcoming.charges:
+    st.metric("Expected in the next 30 days", _fmt(_upcoming.total))
+    st.dataframe(
+        [{"Expected": f"~{c.date:%a %d %b} (estimate)", "Subscription": c.name, "Amount": _fmt(c.amount)}
+         for c in _upcoming.charges],
+        hide_index=True, width="stretch")
+    st.caption("Dates are estimates: the last payment plus one period (7, 14, 30 or 365 days).")
+else:
+    st.info("Nothing expected in the next 30 days.")
+if _upcoming.undated:
+    st.caption("No payment found yet, so no date can be worked out for: " + ", ".join(_upcoming.undated) + ".")
+
+st.divider()
+
 # ── KPI cards ──────────────────────────────────────────────────────────────
 active_subs = [s for s in subs if s["active"]]
-monthly_cost = sum(s["amount"] * FREQ_MONTHLY[s["frequency"]] for s in active_subs)
+monthly_cost = sum(float(s["amount"]) * FREQ_MONTHLY[s["frequency"]] for s in active_subs)
 annual_cost = monthly_cost * 12
 
 kpi_color = "rgba(127, 140, 141, 0.16)"
@@ -116,7 +143,7 @@ if subs:
     price_percent = float(app_settings.get(AS.SUB_PRICE_PERCENT))
     # Active first, so what you're paying for is at the top.
     for s in sorted(subs, key=lambda s: (not s["active"], s["name"].lower())):
-        mc = s["amount"] * FREQ_MONTHLY[s["frequency"]]
+        mc = float(s["amount"]) * FREQ_MONTHLY[s["frequency"]]
         confirm_key = f"confirm_del_sub_{s['id']}"
         if confirm_key not in st.session_state:
             st.session_state[confirm_key] = False
