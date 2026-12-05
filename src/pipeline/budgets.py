@@ -284,7 +284,8 @@ def subscription_payments(today: date | None = None, con=None) -> tuple[list[dic
     """The active subscriptions and each one's payments up to today: what fixed_costs works from. A page that
     needs several months reads this once and hands it to month_budgets as `fixed`."""
     con = con or get_con()
-    subs = _rows(con, "SELECT id, name, merchant_name, amount, frequency, active FROM subscriptions WHERE active")
+    subs = _rows(con, """SELECT id, name, merchant_name, amount, frequency, active, match_field, match_type
+                        FROM subscriptions WHERE active""")
     return subs, outgoings.read_subscription_payments(subs, today or today_london(), con)
 
 

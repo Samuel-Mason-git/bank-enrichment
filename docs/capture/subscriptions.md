@@ -5,7 +5,7 @@
 Recurring payments are spotted automatically and listed on the dashboard's
 [Subscriptions](../money/dashboard.md) page, with what each costs per month and per year.
 
-- Matching is by merchant name *or* counterparty name, since many direct debits only populate the latter.
+- Suggestions group payments by merchant name, or payee when there is none, since many direct debits only populate the latter.
 - A fast-cadence pattern (weekly or fortnightly) needs more supporting occurrences before it's suggested.
 - A pattern whose last occurrence is stale relative to its cadence is ignored.
 - A confirmed subscription auto-deactivates if no matching transaction has landed in the last 2 months.
@@ -16,8 +16,12 @@ Confirmed, active subscriptions are what the dashboard expects next ("Next 30 da
 what [budgets](../money/budgets.md) treat as fixed costs. Add rent and other set payments here too, with the
 payee as the merchant.
 
-- **Which payments count.** The payee must match and the amount be within 35% of the stored one (or £1, if
-  more), one payment per period. So an ordinary order from the same shop isn't taken for the subscription.
+- **Finding the payments.** Like a [rule](rules.md), each subscription says where to look (**merchant, payee or
+  description** by default, or just one of them), how (**is exactly** by default, **contains** or **regex**, case
+  ignored) and for what text (its display name if left empty). The page shows the payments it would find as you
+  set it up. **Start from a payment** fills these and the amount from one you pick. Use *contains* for a name that varies, such as a gym that appears under two names.
+- **Which payments count.** Of those, the amount must be within 35% of the stored one (or £1, if more), one
+  payment per period. So an ordinary order from the same shop isn't taken for the subscription.
 - **When the next is expected.** A week or fortnight after the last payment, the usual day of the month, or the
   same date next year. One that hasn't arrived stays expected for 5 days (3 for a weekly one). After two missed
   in a row, nothing more is expected until it is paid again.
@@ -26,7 +30,9 @@ payee as the merchant.
   says **counts in** a category, with **(no budget)** if that has none, or **not in any budget** and why: no
   matching payment, payments not classified yet, or not classified as spending.
 
-The "last paid" line on the page, and the alerts below, match on the payee alone.
+The "last paid" line and the alerts below find payments the same way. A charge of a different amount shortly
+after one of the right amount is passed over, so a second charge from the same company isn't read as a new price.
+The auto switch-off is more forgiving: with *is exactly*, any text containing it keeps the subscription on.
 
 ## Alerts
 

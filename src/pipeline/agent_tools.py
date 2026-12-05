@@ -106,7 +106,8 @@ def find_transactions(args: dict) -> dict:
     return out
 def list_subscriptions(args: dict) -> dict:
     monthly_factor = {"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
-    subs = _q("SELECT name, merchant_name, amount, frequency, active FROM subscriptions ORDER BY active DESC, name")
+    subs = _q("""SELECT name, merchant_name, match_field, match_type, amount, frequency, active FROM subscriptions
+               ORDER BY active DESC, name""")
     for s in subs:
         s["per_month"] = float(s["amount"]) * monthly_factor[s["frequency"]]
     active = [s for s in subs if s["active"]]
@@ -322,7 +323,7 @@ TOOLS = [
             "monzo_category, llm_category (parent category), llm_subcategory, role (spend | income | investment | "
             "saving | transfer | excluded), skipped (BOOLEAN: leave skipped rows out, as the dashboard does). "
             "Totals must follow the role rules in get_totals' description -- never sum transfers into spend. "
-            "The only other tables it can read: subscriptions (name, merchant_name, amount, frequency, active), "
+            "The only other tables it can read: subscriptions (name, merchant_name, match_field, match_type, amount, frequency, active), "
             "parent_categories, subcategories, category_roles and budgets (parent_id, monthly_amount)."
         ),
         "input_schema": {

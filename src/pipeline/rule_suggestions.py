@@ -19,6 +19,7 @@ import alerts
 import llm_calls
 from database_functions import get_con, insert_with_next_id, now
 from llm_labelling import MODEL, _extract_json
+from text_match import text_matches
 
 
 CLAUDE_SECRET = app_config.anthropic_key()
@@ -158,15 +159,9 @@ def _text_matches(value: str, match_type: str, pattern: str) -> bool:
     same tests the server's rules apply. Amount-type conditions never match a
     name."""
     try:
-        if match_type == "exact":
-            return value.lower() == pattern.lower()
-        if match_type == "contains":
-            return pattern.lower() in value.lower()
-        if match_type == "regex":
-            return bool(re.search(pattern, value, re.IGNORECASE))
+        return text_matches(value, match_type, pattern)
     except re.error:
         return False
-    return False
 
 
 def _not_yet_asked(con, candidates: list[dict]) -> list[dict]:

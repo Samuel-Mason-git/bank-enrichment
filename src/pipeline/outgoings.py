@@ -4,8 +4,9 @@ fixed costs inside each monthly budget (budgets.py).
 Pure functions over what the app already stores (subscriptions, and the ledger's income and spend), so
 nothing new is kept. Outgoing means Spend only, as the Overview's Spend card counts it.
 
-Subscriptions: a payment counts for a subscription when the payee matches and the amount is close to the
-stored one, so an ordinary order from the same shop isn't taken for it. The next date is the last such
+Subscriptions: a payment counts for a subscription when its text matches (payee_matches: by default the
+merchant, payee or description is the subscription's, or the field and kind of match chosen for it, as a
+rule has) and the amount is close to the stored one, so an ordinary order from the same shop isn't taken for it. The next date is the last such
 payment plus one period: 7 or 14 days, the usual day of the next month, or the same date next year. Every
 date is an estimate. One that hasn't arrived stays expected for a few days, then moves to the next period;
 after two in a row are missed the subscription isn't expected any more until it is paid again.
@@ -18,10 +19,13 @@ cycles before the change are dropped. With fewer than three complete cycles ther
 
 Kept free of pandas and Streamlit: the pages and, later, the Ask agent can both call it."""
 import calendar
+import re
 import statistics
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, timedelta
+
+from text_match import text_matches
 
 PERIOD_DAYS = {"weekly": 7, "fortnightly": 14, "monthly": 30, "annual": 365}   # monthly and annual: roughly
 LATE_DAYS = 5                  # how long a charge that hasn't arrived stays expected (3 for a weekly one)
@@ -34,6 +38,9 @@ PAY_CHANGE = 0.10
 PAYDAY_DRIFT_DAYS = 4          # how far from the usual day of the month a payday may land and still be regular
 MIN_PAY_MONTHS = 3
 NOT_ENOUGH_HISTORY = "Not enough history yet"
+MATCH_FIELDS = {None: "Merchant, payee or description", "merchant_name": "Merchant",
+                "counterparty_name": "Payee", "description": "Description"}
+MATCH_TYPES = {None: "is exactly", "contains": "contains", "regex": "matches regex"}
 
 
 # ── Which payments are a subscription's ────────────────────────────────────────
@@ -41,11 +48,48 @@ NOT_ENOUGH_HISTORY = "Not enough history yet"
 @dataclass(frozen=True)
 class Payment:
     id: str
-    payee: str
+    merchant: str | None
     date: date                                  # London date
     amount: float                               # the whole payment, positive
     counted: date                               # the day budgets count it on
     spend: tuple[tuple[str | None, float], ...] = ()   # its Spend-role parts: (parent category, positive amount)
+    counterparty: str | None = None
+    description: str | None = None
+
+
+def payee_matches(sub: dict, merchant, counterparty, description, loose: bool = False) -> bool:
+    """Whether a payment's text is this subscription's, judged as a rule judges text (case ignored). The text
+    looked for is its merchant_name, or its name. With no field chosen, any of the three may carry it.
+    `loose` reads an unchosen kind of match as "contains": for the auto switch-off, which should only fire when
+    nothing even resembles the subscription. A broken regex matches nothing."""
+    wanted = sub.get("merchant_name") or sub["name"]
+    kind = sub.get("match_type") or ("contains" if loose else "exact")
+    texts = {"merchant_name": merchant, "counterparty_name": counterparty, "description": description}
+    field = sub.get("match_field")
+    for text in ([texts[field]] if field else texts.values()):
+        if not isinstance(text, str) or not text:
+            continue
+        try:
+            if text_matches(text, kind, wanted):
+                return True
+        except re.error:
+            return False
+    return False
+
+
+def usual_latest(sub: dict, found: list[tuple]) -> int | None:
+    """Which of a subscription's matching payments, as (when, amount paid), is its latest: the newest, unless
+    that one is a different amount and one of about the right amount sits within half a period before it. So a
+    second charge from the same company isn't read as the price changing. None when there are none."""
+    if not found:
+        return None
+    order = sorted(range(len(found)), key=lambda i: found[i][0], reverse=True)
+    newest = order[0]
+    if sub.get("amount") is None or amount_fits(float(sub["amount"]), found[newest][1]):
+        return newest
+    half = PERIOD_DAYS[sub["frequency"]] // 2
+    return next((i for i in order[1:] if amount_fits(float(sub["amount"]), found[i][1])
+                 and (found[newest][0] - found[i][0]).days < half), newest)
 
 
 def amount_fits(stored: float, paid: float) -> bool:
@@ -53,8 +97,7 @@ def amount_fits(stored: float, paid: float) -> bool:
 
 
 def match_payments(subs: list[dict], payments: list[Payment]) -> dict[int, list[Payment]]:
-    """Each active subscription's payments, oldest first. The payee must be its merchant name (its own name
-    when it has none) and the amount close to the stored one. A payment belongs to one subscription only, and
+    """Each active subscription's payments, oldest first. Its text must match (payee_matches) and the amount be close to the stored one. A payment belongs to one subscription only, and
     a subscription takes one per period (at least half a period apart): of two that close together, the one
     nearer its amount."""
     active = [s for s in subs if s["active"]]
@@ -65,7 +108,7 @@ def match_payments(subs: list[dict], payments: list[Payment]) -> dict[int, list[
 
     for p in sorted(payments, key=lambda p: (p.date, p.id)):
         fits = [s for s in active
-                if p.payee == (s["merchant_name"] if s["merchant_name"] is not None else s["name"])
+                if payee_matches(s, p.merchant, p.counterparty, p.description)
                 and amount_fits(float(s["amount"]), p.amount)]
         free = [s for s in fits
                 if not claims[s["id"]] or (p.date - claims[s["id"]][-1].date).days >= PERIOD_DAYS[s["frequency"]] // 2]
@@ -278,24 +321,22 @@ def read_money(since: date) -> tuple[list[tuple[date, float]], list[tuple[date, 
 def read_subscription_payments(subs: list[dict], today: date, con=None) -> dict[int, list[Payment]]:
     """match_payments over the ledger up to `today`. Skipped payments are left out. `con` is the connection
     to use (the Ask agent has its own read-only login)."""
-    names = sorted({s["merchant_name"] if s["merchant_name"] is not None else s["name"] for s in subs if s["active"]})
-    if not names:
-        return match_payments(subs, [])
+    active = [s for s in subs if s["active"]]
+    if not active:
+        return {}
     if con is None:
         from database_functions import get_con
         con = get_con()
     rows = con.execute("""
-        SELECT txn_id, COALESCE(merchant_name, counterparty_name) AS payee,
-               (created_at AT TIME ZONE 'Europe/London')::date AS d, created_at::date AS counted,
-               amount, role, llm_category
+        SELECT txn_id, merchant_name, (created_at AT TIME ZONE 'Europe/London')::date AS d,
+               created_at::date AS counted, amount, role, llm_category, counterparty_name, description
         FROM transaction_lines
-        WHERE NOT skipped AND amount < 0 AND created_at >= %s AND created_at < %s::date + 1
-          AND COALESCE(merchant_name, counterparty_name) = ANY(%s)""",
-        [today - timedelta(days=HISTORY_DAYS), today, names]).fetchall()
+        WHERE NOT skipped AND amount < 0 AND created_at >= %s AND created_at < %s::date + 1""",
+        [today - timedelta(days=HISTORY_DAYS), today]).fetchall()
     parts: dict[str, list] = {}
     for r in rows:
         parts.setdefault(r[0], []).append(r)
     payments = [Payment(txn, p[0][1], p[0][2], round(-sum(float(r[4]) for r in p), 2), p[0][3],
-                        tuple((r[6], -float(r[4])) for r in p if r[5] == "spend"))
-                for txn, p in parts.items()]
+                        tuple((r[6], -float(r[4])) for r in p if r[5] == "spend"), p[0][7], p[0][8])
+                for txn, p in parts.items() if any(payee_matches(s, p[0][1], p[0][7], p[0][8]) for s in active)]
     return match_payments(subs, payments)
