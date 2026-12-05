@@ -834,7 +834,7 @@ BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'bank_enrichment_review') THEN
         GRANT SELECT ON transaction_roles, transaction_lines, subscriptions, parent_categories, subcategories,
                         category_roles, budgets, check_reports, runs, label_events, context_events,
-                        classification_flags, taxonomy_changes
+                        classification_flags, taxonomy_changes, summaries, budget_alerts
             TO bank_enrichment_review;
     END IF;
 END $$;

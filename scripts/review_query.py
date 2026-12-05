@@ -14,25 +14,79 @@ stops a query after 10 seconds.
 """
 import getpass
 import os
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVICE = "bank-enrichment-review"
 
-# Each query is fixed text. Add a query here, in a reviewed change, when a lens needs one.
+# Each query is fixed text. Arguments are checked and passed as parameters, never pasted into the SQL.
+# A month argument is YYYY-MM. Add a query here, in a reviewed change, when a lens needs one.
 QUERIES = {
     "check_reports": (
-        "Latest check reports, newest first.",
-        "SELECT check_name, run_at, status, findings FROM check_reports ORDER BY run_at DESC LIMIT 20",
-        [],
-    ),
+        "Latest check reports, newest first.", [],
+        "SELECT check_name, run_at, status, findings FROM check_reports ORDER BY run_at DESC LIMIT 20"),
     "problem_runs": (
-        "Recent runs that ended with problems.",
-        "SELECT started_at, status FROM runs WHERE status = 'problems' ORDER BY started_at DESC LIMIT 20",
-        [],
-    ),
+        "Recent runs that ended with problems.", [],
+        "SELECT started_at, status FROM runs WHERE status = 'problems' ORDER BY started_at DESC LIMIT 20"),
+    "recent_runs": (
+        "The last 15 runs: start, finish and status (is the worker running on schedule?).", [],
+        "SELECT started_at, finished_at, status FROM runs ORDER BY started_at DESC LIMIT 15"),
+    "data_freshness": (
+        "The newest payment received and the newest payment's date, with the count of payments.", [],
+        "SELECT MAX(received_at) AS newest_received, MAX(created_at) AS newest_payment_date, COUNT(*) AS payments "
+        "FROM transaction_roles"),
+    "month_by_role": (
+        "Payments in one month (YYYY-MM), summed by role: the figures the Overview cards are built from.", ["month"],
+        "SELECT role, ROUND(SUM(amount), 2) AS total, COUNT(*) AS payments FROM transaction_roles "
+        "WHERE created_at >= to_date(%s, 'YYYY-MM') AND created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
+        "GROUP BY role ORDER BY role"),
+    "month_by_parent": (
+        "Payments in one month (YYYY-MM), summed by parent category and role.", ["month"],
+        "SELECT p.name AS parent, t.role, ROUND(SUM(t.amount), 2) AS total, COUNT(*) AS payments "
+        "FROM transaction_roles t LEFT JOIN parent_categories p ON p.id = t.parent_id "
+        "WHERE t.created_at >= to_date(%s, 'YYYY-MM') AND t.created_at < to_date(%s, 'YYYY-MM') + INTERVAL '1 month' "
+        "GROUP BY p.name, t.role ORDER BY p.name, t.role"),
+    "summary_for_month": (
+        "The monthly summary that was sent for one month (YYYY-MM), to compare with the dashboard.", ["month"],
+        "SELECT period_key, total_spend, total_income, net, total_invested, total_saved, sent_at "
+        "FROM summaries WHERE period = 'month' AND period_key = %s"),
+    "budget_alerts_recent": (
+        "The 30 most recent budget alerts sent: category, month, kind and when.", [],
+        "SELECT a.parent_id, p.name AS parent, a.month, a.kind, a.sent_at FROM budget_alerts a "
+        "LEFT JOIN parent_categories p ON p.id = a.parent_id ORDER BY a.sent_at DESC LIMIT 30"),
+    "label_sources_by_month": (
+        "How each classification was made, by month and source (llm, rule, manual, judge and so on).", [],
+        "SELECT date_trunc('month', set_at) AS month, source, COUNT(*) AS labels FROM label_events "
+        "GROUP BY 1, 2 ORDER BY 1 DESC, 2 LIMIT 80"),
+    "flags_by_reason": (
+        "Classification flags, counted by reason and by the source of the flagged label.", [],
+        "SELECT f.reason, l.source, COUNT(*) AS flags FROM classification_flags f "
+        "JOIN label_events l ON l.event_id = f.label_event_id GROUP BY f.reason, l.source ORDER BY 1, 2"),
+    "taxonomy_use": (
+        "Each active subcategory with how many payments it holds now (zero means nothing is filed there).", [],
+        "SELECT p.name AS parent, s.name AS subcategory, COUNT(t.id) AS payments FROM subcategories s "
+        "JOIN parent_categories p ON p.id = s.parent_id "
+        "LEFT JOIN transaction_roles t ON t.subcategory_id = s.id "
+        "WHERE s.archived_at IS NULL GROUP BY p.name, s.name ORDER BY payments, p.name, s.name"),
+    "active_subscriptions": (
+        "Active subscriptions with their amount and frequency.", [],
+        "SELECT name, merchant_name, amount, frequency FROM subscriptions WHERE active ORDER BY name"),
 }
+
+
+def check_args(name, arg_names, argv, sql):
+    """Check the arguments and return them in the order the SQL's %s placeholders take them."""
+    if len(argv) != len(arg_names):
+        sys.exit(f"'{name}' takes {len(arg_names)} argument(s): {', '.join(arg_names) or 'none'}.")
+    for arg_name, value in zip(arg_names, argv):
+        if arg_name == "month" and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value):
+            sys.exit("The month must look like 2026-11.")
+    # A month query that compares a range uses its month twice; a key lookup uses it once.
+    if arg_names == ["month"] and sql.count("%s") == 2:
+        return argv * 2
+    return list(argv)
 
 
 def read_settings():
@@ -80,8 +134,9 @@ def connect():
 
 def main(argv):
     if not argv or argv[0] == "list":
-        for name, (description, _, _) in QUERIES.items():
-            print(f"{name}: {description}")
+        for name, (description, arg_names, _) in QUERIES.items():
+            args = (" " + " ".join(f"<{a}>" for a in arg_names)) if arg_names else ""
+            print(f"{name}{args}: {description}")
         return 0
     if argv[0] == "store":
         store_password()
@@ -90,11 +145,12 @@ def main(argv):
     if name not in QUERIES:
         print(f"Unknown query '{name}'. Run with 'list' to see the named queries.")
         return 2
-    _, sql, _ = QUERIES[name]
+    _, arg_names, sql = QUERIES[name]
+    params = check_args(name, arg_names, argv[1:], sql)
     try:
         con = connect()
         with con.cursor() as cur:
-            cur.execute(sql)
+            cur.execute(sql, params or None)
             cols = [c.name for c in cur.description]
             rows = cur.fetchall()
         con.close()
