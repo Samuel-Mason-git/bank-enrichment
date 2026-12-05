@@ -48,27 +48,27 @@ if switched_off:
     )
 
 # ── Next 30 days ───────────────────────────────────────────────────────────
-# Each active subscription's next charge: its last payment plus one period. The dates are inferred, never
+# Each active subscription's next charge: its last payment plus one period (outgoings.py). The dates are inferred, never
 # read off a schedule, so every one is marked as an estimate. Annual ones show only if they fall inside.
 st.subheader("Next 30 days")
-_last_paid = {}
-for _s in subs:
-    if _s["active"]:
-        _latest = latest_payment(df, _s)
-        if _latest is not None:
-            _last_paid[_s["id"]] = _latest[1].date()
-_upcoming = outgoings.upcoming_charges(subs, _last_paid, bg.today_london(), days=30)
+_today = bg.today_london()
+_last_paid, _usual_days = outgoings.schedule(outgoings.read_subscription_payments(subs, _today))
+_upcoming = outgoings.upcoming_charges(subs, _last_paid, _today, days=30, usual_days=_usual_days)
 if _upcoming.charges:
     st.metric("Expected in the next 30 days", _fmt(_upcoming.total))
     st.dataframe(
-        [{"Expected": f"~{c.date:%a %d %b} (estimate)", "Subscription": c.name, "Amount": _fmt(c.amount)}
+        [{"Expected": f"~{c.date:%a %d %b} ({'not in yet, ' if c.date < _today else ''}estimate)", "Subscription": c.name, "Amount": _fmt(c.amount)}
          for c in _upcoming.charges],
         hide_index=True, width="stretch")
-    st.caption("Dates are estimates: the last payment plus one period (7, 14, 30 or 365 days).")
+    st.caption("Dates are estimates: a week or fortnight after the last payment, the usual day of the next month, "
+               "or a year on. A payment counts when its payee matches and its amount is close to the stored one.")
 else:
     st.info("Nothing expected in the next 30 days.")
 if _upcoming.undated:
-    st.caption("No payment found yet, so no date can be worked out for: " + ", ".join(_upcoming.undated) + ".")
+    st.caption("No payment of about that amount found, so no date can be worked out for: "
+               + ", ".join(_upcoming.undated) + ".")
+if _upcoming.lapsed:
+    st.caption("Nothing expected, as the last two payments never arrived: " + ", ".join(_upcoming.lapsed) + ".")
 
 st.divider()
 

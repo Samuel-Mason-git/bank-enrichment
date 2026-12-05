@@ -6,10 +6,19 @@ A budget is a monthly amount for one spending category, for example Food & Drink
 
 **What counts.** A category's spending is its outgoing spend-role money, the same way the Overview counts it. Transfers, pot moves and refunds never use up a budget. Skipped transactions are left out. An unclassified payment counts once it's classified.
 
+**Fixed costs.** Payments to your confirmed [subscriptions](dashboard.md) (add rent there if it isn't one) are known in advance, so a budget keeps them apart:
+- **Still due** is what is expected before the month ends. **Free to spend** is the budget minus spent and still due.
+- **Heading for** counts fixed costs once each, and only carries your other spending on at its rate so far.
+- **Over** means spent plus still due is more than the budget.
+- **Nearly used up**, **halfway** and **off pace** are judged on your other spending against what the budget leaves after fixed costs, so rent on the 1st doesn't set them off.
+- A payment counts for a subscription when the payee matches and the amount is within 35% of the stored one (or £1, if more). If a price moves further than that, update the subscription.
+- The next date is a week or fortnight after the last payment, the usual day of the month, or the same date next year. A charge that hasn't arrived stays due for 5 days (3 for a weekly one). After two missed in a row it is no longer expected.
+- A charge goes in the category of the subscription's latest classified payment.
+
 **The Budget page** (top bar, beside Ask):
 - Set a monthly amount per category. Categories without one get a suggestion: the average of your last three full months, rounded up to £10. Setting a budget to 0 removes it.
 - Summary cards: budgeted, spent, left, and where the month is heading at its current rate.
-- A bar per category on a fixed 0–100% scale, so they compare directly. A category that's over its budget fills to the line in red and is labelled with how far over and by how much. The solid dark line is where spending would be by now if spread evenly through the month. The dashed line is the budget.
+- A bar per category on a fixed 0–100% scale, so they compare directly. Fixed costs come first: solid slate once paid, hatched while still due. Other spending follows. A category that is, or will be, over its budget is red and labelled with by how much. The solid line is where you'd be if your other spending were spread evenly through the month. The dashed line is the budget. Telegram draws the same bars.
 - A six-month chart of spending against your current budgets.
 
 **Telegram messages.** Set in Settings → Budgets (the Budget page links there):
