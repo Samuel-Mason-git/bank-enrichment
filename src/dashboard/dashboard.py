@@ -191,7 +191,10 @@ st.sidebar.divider()
 st.sidebar.markdown("#### 🔎 Search & Display")
 search = st.sidebar.text_input("Search", placeholder="merchant, description, context...")
 show_skipped = st.sidebar.checkbox("Show skipped", value=False)
-show_unclassified = st.sidebar.checkbox("Show unclassified", value=True)
+show_unclassified = st.sidebar.checkbox(
+    "Show unclassified", value=True,
+    help="Hides payments with no category from the transaction lists and the CSV only. "
+         "Every total counts them either way, as the sent summaries do.")
 
 st.sidebar.divider()
 st.sidebar.markdown("#### 🚫 Exclude")
@@ -226,8 +229,6 @@ def _apply_filters(frame, start, end):
     out = frame[(frame["created_at"].dt.date >= start) & (frame["created_at"].dt.date <= end)].copy()
     if not show_skipped:
         out = out[out["skipped"] != True]
-    if not show_unclassified:
-        out = out[out["llm_category"].notna()]
     if selected_parents:
         out = out[out["llm_category"].isin(selected_parents)]
     if selected_subs:
@@ -252,11 +253,19 @@ def _apply_filters(frame, start, end):
 
 filtered = _apply_filters(df, date_from, date_to)
 
+
+def _listed(frame):
+    """What the lists and the CSV show: the toggle hides unclassified rows here only. Totals use `frame`."""
+    return frame if show_unclassified else frame[frame["llm_category"].notna()]
+
+
+listed = _listed(filtered)
+
 # ── Export (sidebar, after filters applied) ───────────────────────────────────
 
 _export_cols = ["created_at", "merchant_name", "counterparty_name", "description",
                 "amount", "llm_category", "llm_subcategory", "user_context"]
-_export_df = filtered[[c for c in _export_cols if c in filtered.columns]].copy()
+_export_df = listed[[c for c in _export_cols if c in listed.columns]].copy()
 _export_df["created_at"] = _export_df["created_at"].dt.strftime("%Y-%m-%d %H:%M")
 st.sidebar.divider()
 st.sidebar.download_button(
@@ -282,6 +291,7 @@ prev_filtered_lines = _apply_filters(df_parts, _prev_from, _prev_to)
 # ── Pages ──────────────────────────────────────────────────────────────────────
 
 share(df=df, filtered=filtered, prev_filtered=prev_filtered, filtered_lines=filtered_lines,
+      listed=listed, listed_lines=_listed(filtered_lines),
       prev_filtered_lines=prev_filtered_lines, all_lines=df_parts, all_parents=all_parents, all_subs=all_subs,
       subs_by_parent=subs_by_parent, date_from=date_from, date_to=date_to)
 
