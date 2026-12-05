@@ -72,9 +72,6 @@ def _time_chart_pair(key_prefix: str, metric: str, sign: str):
         return
     monthly = _every_month(role_breakdown(
         metric_time, ROLE_METRICS[metric], "llm_category", by_month=True, sign=sign), "Category")
-    if _current_month in set(filtered["month"]):
-        st.caption(f"{_current_month} (so far) is the current month and is not finished, "
-                   "so its points on these charts are not a full month.")
     available_cats = sorted(metric_time[metric_time["llm_category"].notna()]["llm_category"].unique())
     # With one category (Income is all "Income") its chart would be a
     # single line, and picking which category's subcategories to see no
@@ -215,9 +212,6 @@ if not filtered.empty:
 
     st.divider()
     st.subheader("Savings rate, investment rate and net over time")
-    if _current_month in set(monthly_totals_raw["Month"]):
-        st.caption(f"{_current_month} (so far) is the current month and is not finished, "
-                   "so its points on these charts are not a full month.")
 
     sr_chart = monthly_totals_raw[monthly_totals_raw["Income"] > 0].copy()
     sr_chart["Month"] = sr_chart["Month"].map(lambda m: label_so_far(m, _current_month))
