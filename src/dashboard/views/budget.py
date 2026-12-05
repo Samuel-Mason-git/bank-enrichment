@@ -223,7 +223,7 @@ def _alert_history() -> None:
 
 st.header("Budget")
 st.caption("A monthly spending budget per category. Spent counts as the Overview counts spend, so pot moves, "
-           "transfers and refunds never use one up; unclassified spending counts once it's classified.")
+           "transfers and refunds never use one up. Unclassified spending is counted too, as on the Overview.")
 
 today = bg.today_london()
 months = [bg.add_months(bg.month_start(today), -i) for i in range(12)]
@@ -251,7 +251,10 @@ if mb.statuses:
             [{"Category": s.category, "Budget": _fmt(s.budget), "Spent": _fmt(s.spent), "Left": _fmt(s.left),
               "Used": f"{s.used:.0%}", "Status": STATE_LABEL[s.state], "": s.note} for s in mb.statuses],
             hide_index=True, width="stretch")
-else:
+st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the Spend figure on the Overview. "
+           f"{_fmt(mb.outside_budgets)} of it is outside the budgeted categories "
+           "(categories without a budget, unclassified payments, or spend filed under a non-spending category).")
+if not mb.statuses:
     st.info("No budgets yet. Set some below: the suggestions are a good start. You can also ask on the Ask page or "
             "with /ask on Telegram, and confirm what the agent proposes.")
 

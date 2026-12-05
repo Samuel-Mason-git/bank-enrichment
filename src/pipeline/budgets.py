@@ -134,12 +134,13 @@ def spend_categories(con=None) -> list[dict]:
 
 def spent_by_category(first: date, last: date, con=None) -> dict[str, float]:
     """Outgoing spend-role money per parent category in [first, last], as the
-    Overview counts it (skipped transactions left out)."""
+    Overview's Actual Spend counts it: every spend-role row, classified or not (an unclassified
+    payment is under the key None), skipped transactions left out."""
     rows = _rows(con or get_con(), """
         SELECT llm_category AS category,
                COALESCE(-SUM(amount) FILTER (WHERE role = 'spend' AND amount < 0), 0) AS spent
         FROM transaction_lines
-        WHERE NOT skipped AND llm_category IS NOT NULL
+        WHERE NOT skipped
           AND created_at >= %s AND created_at < %s::date + 1
         GROUP BY 1""", [first, last])
     return {r["category"]: float(r["spent"]) for r in rows}
@@ -154,7 +155,7 @@ def spend_by_month(first: date, last: date, con=None) -> dict[tuple[date, str], 
         SELECT date_trunc('month', created_at)::date AS m, llm_category AS category,
                COALESCE(-SUM(amount) FILTER (WHERE role = 'spend' AND amount < 0), 0) AS spent
         FROM transaction_lines
-        WHERE NOT skipped AND llm_category IS NOT NULL
+        WHERE NOT skipped
           AND created_at >= %s AND created_at < %s::date + 1
         GROUP BY 1, 2""", [first, last])
     return {(r["m"], r["category"]): r["spent"] for r in rows}
@@ -215,6 +216,7 @@ class MonthBudgets:
     current: bool                    # this month (pace and alerts only make sense for it)
     statuses: list[BudgetStatus] = field(default_factory=list)
     unbudgeted: list[dict] = field(default_factory=list)   # spend categories with no budget: spent, suggested
+    all_spend: float = 0.0           # every spend-role payment in the month: the Overview's Actual Spend
 
     @property
     def budgeted(self) -> float:
@@ -223,6 +225,12 @@ class MonthBudgets:
     @property
     def spent(self) -> float:
         return round(sum(s.spent for s in self.statuses), 2)
+
+    @property
+    def outside_budgets(self) -> float:
+        """Spend in the month that no budget covers: unbudgeted categories, unclassified payments, and
+        spend-role payments under a parent that is not a spending category."""
+        return round(self.all_spend - self.spent, 2)
 
     @property
     def projected(self) -> float:
@@ -280,7 +288,8 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     spent = _spent_in(spend, first, last)
     th = thresholds()
 
-    mb = MonthBudgets(month=first, day=day, days=days, current=current)
+    mb = MonthBudgets(month=first, day=day, days=days, current=current,
+                      all_spend=round(sum(spent.values()), 2))
     for pid, name in sorted(categories.items(), key=lambda kv: kv[1]):
         s = round(spent.get(name, 0.0), 2)
         if pid in budgets:

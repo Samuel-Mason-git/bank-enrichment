@@ -58,7 +58,18 @@ def test_a_budget_has_to_be_a_sensible_amount(shop, amount):
 def test_spent_counts_as_the_overview_does(shop):
     # October: Food & Drink 50 (the skipped 999 left out); savings and transfers never count.
     assert bg.spent_by_category(date(2026, 10, 1), date(2026, 10, 31)) == {
-        "Food & Drink": 50.0, "Shopping": 60.0, "Income": 0.0, "Transfers": 0.0, "Savings": 0.0}
+        "Food & Drink": 50.0, "Shopping": 60.0, "Income": 0.0, "Transfers": 0.0, "Savings": 0.0,
+        None: 7.0}                                           # the unclassified 7 counts, as on the Overview
+
+
+def test_budget_spend_for_a_month_equals_the_overview_spend(shop):
+    # Spend card for October = 57 (money) + 60 (Shopping) with the unclassified 7 included.
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)            # Shopping has no budget
+    mb = bg.month_budgets(month=date(2026, 10, 1), today=MID_OCT)
+    assert mb.all_spend == 117.0
+    assert mb.spent == 50.0
+    assert mb.outside_budgets == 67.0                         # Shopping 60 + unclassified 7
+    assert mb.spent + mb.outside_budgets == mb.all_spend
 
 
 def test_one_shared_read_gives_the_same_history_and_standings(shop):
