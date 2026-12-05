@@ -1449,3 +1449,44 @@ def test_subscription_shows_its_last_payment_and_flags_a_price_that_differs(db):
     assert not at.exception
     gym = next(md.value for md in at.markdown if "last paid" in md.value and "18.39" in md.value)
     assert "differs" not in gym
+
+
+def _seed_payment_on(txn_id: str, when: datetime):
+    stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
+    write_to_db([{"id": txn_id, "payload": {"data": {
+        "amount": -1500, "currency": "GBP", "description": "Lunch",
+        "category": "eating_out", "merchant": {"name": "Pret"},
+        "counterparty": {"name": ""}, "is_load": False,
+        "created": stamp + "Z", "settled": stamp + "Z",
+    }}, "user_context": "lunch", "skipped": False,
+     "received_at": stamp, "enriched_at": stamp}])
+    update_classification(txn_id, "Food", "Eating Out", 1.0, "test")
+
+
+def test_current_month_is_labelled_so_far_when_the_range_ends_today(db):
+    """DONE test for UI plan item 1: a range ending today labels the current month
+    "so far" in Over Time's Monthly Totals and Overview's Monthly breakdown, and the
+    Averages caption says it is counted."""
+    database_functions._seed_taxonomy()
+    now = datetime.now().replace(microsecond=0)
+    this_month = now.strftime("%Y-%m")
+    _seed_payment_on("tx_today", now)
+    over_time = _app("over_time")
+    frame = next(d for d in over_time.dataframe if "Put aside" in d.value.columns)
+    assert f"{this_month} (so far)" in list(frame.value["Month"])
+    assert any("(so far)" in c.value and "not finished" in c.value for c in over_time.caption)
+    overview = _app()
+    frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
+    assert f"{this_month} (so far)" in list(frame.value["Month"])
+
+
+def test_no_so_far_label_when_the_range_ends_in_a_past_month(db):
+    """A range that ends at a past month shows no "so far" label anywhere."""
+    _seed(db)  # one payment on 2026-01-15, so "All time" ends then
+    over_time = _app("over_time")
+    frame = next(d for d in over_time.dataframe if "Put aside" in d.value.columns)
+    assert not any("so far" in m for m in frame.value["Month"])
+    assert not any("so far" in c.value for c in over_time.caption)
+    overview = _app()
+    frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
+    assert not any("so far" in m for m in frame.value["Month"])
