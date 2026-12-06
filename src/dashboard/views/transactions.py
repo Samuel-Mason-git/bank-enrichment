@@ -9,7 +9,7 @@ from subcategory_profiles import upsert_parent, upsert_subcategory
 from ui import _fmt, _card_rows
 from page_context import shared
 
-filtered, all_parents, subs_by_parent, parts = shared('filtered', 'all_parents', 'subs_by_parent', 'filtered_lines')
+filtered, all_parents, subs_by_parent, parts = shared('listed', 'all_parents', 'subs_by_parent', 'listed_lines')
 # A split payment has one row per part here, not one row for the payment: its categories are its parts', so the
 # payment row can't be edited. Split payments are listed read-only, part by part, above the editable table.
 split_parts = parts[parts['line_no'] > 0].sort_values(['created_at', 'id', 'line_no'])

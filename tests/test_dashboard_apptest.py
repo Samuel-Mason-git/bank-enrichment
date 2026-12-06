@@ -540,6 +540,26 @@ def test_overview_links_to_queue_while_payments_are_unclassified(db):
     assert any("0 unclassified" in c.value for c in at.caption)
 
 
+def test_show_unclassified_off_hides_rows_from_the_list_but_not_from_the_cards(db):
+    """The toggle only hides unclassified rows from lists; the Spend card counts every payment, as the sent summary does."""
+    database_functions._seed_taxonomy()
+    con = database_functions.get_con()
+    insert_transaction(con, "tx_sorted", amount=-10.0, created_at="2026-01-15T10:00:00", merchant_name="Corner Shop")
+    insert_transaction(con, "tx_unsorted", amount=-40.0, created_at="2026-01-16T10:00:00", merchant_name="Market Stall")
+    update_classification("tx_sorted", "Groceries", "Supermarket", 0.9, "test")
+
+    for page in ("overview", "transactions"):
+        at = _app(page)
+        at.sidebar.checkbox[[c.label for c in at.sidebar.checkbox].index("Show unclassified")].uncheck().run()
+        if page == "overview":
+            assert _has_card(at, "Spend", "£50.00"), "the card must count the unclassified payment with the toggle off"
+        else:
+            assert _txn_count(at) == "1 transactions", "the table must hide the unclassified payment"
+
+    at = _app("transactions")
+    assert _txn_count(at) == "2 transactions"
+
+
 def test_category_drilldown_shows_invested_not_spend_for_investments(db):
     """Regression test: Category Drill-Down used to compute Total Spend/Total
     Income purely from amount sign, so drilling into "Investments" (a negative
