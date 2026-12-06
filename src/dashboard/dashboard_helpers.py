@@ -10,6 +10,8 @@ import pandas as pd
 # src/server: matching is the server's own check_rules, so the Rules page and the
 # webhook can never disagree about what a rule catches.
 from check_rules import conditions_match, payload_field
+from outgoings import payee_matches, usual_latest
+from budgets import add_months
 
 FREQ_MONTHLY ={"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
 
@@ -303,36 +305,32 @@ def sanitize_classification_edit(new_category: str | None, new_subcategory: str 
     return new_category, subcategory
 
 
+def _payments_of(sub: dict, df: pd.DataFrame, loose: bool = False) -> pd.DataFrame:
+    """The money-out rows whose text is this subscription's (outgoings.payee_matches)."""
+    out = df[df["amount"] < 0]
+    blank = [None] * len(out)
+    columns = [out[c] if c in out.columns else blank for c in ("merchant_name", "counterparty_name", "description")]
+    mine = [payee_matches(sub, m, c, d, loose=loose) for m, c, d in zip(*columns)]
+    return out[pd.Series(mine, index=out.index, dtype=bool)]   # a bare empty list would pick no columns
+
+
 def should_deactivate_subscription(sub: dict, df: pd.DataFrame, cutoff: pd.Timestamp) -> bool:
-    """A subscription auto-deactivates if no matching spend transaction has
-    landed since `cutoff`. Matches by literal substring — NOT regex, since
-    merchant/subscription names are free text and may contain characters
-    (parentheses, periods, etc.) that would otherwise be misinterpreted as
-    regex syntax or silently produce wrong matches. Matches against
-    merchant_name OR counterparty_name (see merchant_display_name) -- a real,
-    still-active subscription paid via a counterparty-only transaction would
-    otherwise never find a match and get auto-deactivated every render."""
-    match_name = sub["merchant_name"] or sub["name"]
-    display = merchant_display_name(df)
-    last_txn = df[
-        display.str.contains(match_name, case=False, na=False, regex=False) &
-        (df["amount"] < 0)
-    ]["created_at"].max()
+    """A subscription auto-deactivates if no matching spend transaction has landed since `cutoff`. Matched as
+    its payments are (merchant, payee or description, or what was chosen for it), but loosely when no kind of
+    match was chosen: text containing it is enough to keep it on. Never regex unless that was chosen, as
+    names are free text."""
+    last_txn = _payments_of(sub, df, loose=True)["created_at"].max()
     return pd.isna(last_txn) or last_txn < cutoff
 
 
 def latest_payment(df: pd.DataFrame, sub: dict) -> tuple[float, pd.Timestamp] | None:
-    """The newest payment to a subscription's merchant, matched as the price alert matches it: the payee
-    (merchant name, else counterparty name) equal to the subscription's merchant name, or its name when it
-    has none. Skipped payments and money in are left out. Returns (amount paid, when), or None when no
+    """The latest payment to a subscription, found as the price alert finds it (outgoings.payee_matches and
+    usual_latest). Skipped payments and money in are left out. Returns (amount paid, when), or None when no
     payment has been seen."""
-    target = sub["merchant_name"] if sub["merchant_name"] is not None else sub["name"]
-    payee = df["merchant_name"].fillna(df["counterparty_name"])
-    paid = df[(df["amount"] < 0) & (df["skipped"] != True) & (payee == target)]
-    if paid.empty:
-        return None
-    latest = paid.loc[paid["created_at"].idxmax()]
-    return -float(latest["amount"]), latest["created_at"]
+    paid = _payments_of(sub, df[df["skipped"] != True])
+    found = [(when, -float(amount)) for when, amount in zip(paid["created_at"], paid["amount"])]
+    at = usual_latest(sub, found)
+    return None if at is None else (found[at][1], found[at][0])
 
 
 # ── Rules ─────────────────────────────────────────────────────────────────────
@@ -480,3 +478,45 @@ def expand_split_rows(payments: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFra
         columns=["amount", "llm_category", "llm_subcategory", "role", "line_no"])
     expanded = base.merge(parts, on="id", how="inner")
     return pd.concat([unsplit, expanded], ignore_index=True)
+
+
+def clamp_date(day: date, low: date, high: date) -> date:
+    """`day` moved into [low, high] on BOTH ends: "This month"/"YTD" come from today's real date, which drifts past the
+    latest payment on record whenever the calendar rolls into a new month or year before that month's first payment
+    lands, and a date_input rejects a value outside its own min/max."""
+    return min(max(day, low), high)
+
+
+def date_presets(today: date, first_payment: date, last_payment: date) -> dict[str, tuple[date, date]]:
+    """The sidebar's quick periods, as (start, end) before clamping. "3 months" is whole calendar months: this month
+    (so far) and the two before it, so it starts on the 1st."""
+    this_month = today.replace(day=1)
+    last_month_end = this_month - timedelta(days=1)
+    return {
+        "All time":   (first_payment, last_payment),
+        "YTD":        (date(today.year, 1, 1), today),
+        "12 months":  (add_months(this_month, -11), today),
+        "6 months":   (add_months(this_month, -5), today),
+        "3 months":   (add_months(this_month, -2), today),
+        "This month": (this_month, today),
+        "Last month": (last_month_end.replace(day=1), last_month_end),
+    }
+
+
+def step_month(range_end: date, delta: int, first_payment: date, last_payment: date) -> tuple[date, date]:
+    """The whole calendar month `delta` months from the month the range ends in, clamped to the payments on record."""
+    first = add_months(range_end.replace(day=1), delta)
+    return (clamp_date(first, first_payment, last_payment),
+            clamp_date(add_months(first, 1) - timedelta(days=1), first_payment, last_payment))
+
+
+EXPORT_COLUMNS = ["created_at", "merchant_name", "counterparty_name", "description",
+                  "amount", "llm_category", "llm_subcategory", "user_context"]
+
+
+def export_csv(rows: pd.DataFrame) -> str:
+    """The Transactions page's CSV. `rows` is what the page lists: one row per payment, and one per part of a split
+    payment (each with its own amount and category), as expand_split_rows gives them."""
+    out = rows[[c for c in EXPORT_COLUMNS if c in rows.columns]].copy()
+    out["created_at"] = out["created_at"].dt.strftime("%Y-%m-%d %H:%M")
+    return out.to_csv(index=False)

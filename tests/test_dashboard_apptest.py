@@ -540,6 +540,26 @@ def test_overview_links_to_queue_while_payments_are_unclassified(db):
     assert any("0 unclassified" in c.value for c in at.caption)
 
 
+def test_show_unclassified_off_hides_rows_from_the_list_but_not_from_the_cards(db):
+    """The toggle only hides unclassified rows from lists; the Spend card counts every payment, as the sent summary does."""
+    database_functions._seed_taxonomy()
+    con = database_functions.get_con()
+    insert_transaction(con, "tx_sorted", amount=-10.0, created_at="2026-01-15T10:00:00", merchant_name="Corner Shop")
+    insert_transaction(con, "tx_unsorted", amount=-40.0, created_at="2026-01-16T10:00:00", merchant_name="Market Stall")
+    update_classification("tx_sorted", "Groceries", "Supermarket", 0.9, "test")
+
+    for page in ("overview", "transactions"):
+        at = _app(page)
+        at.sidebar.checkbox[[c.label for c in at.sidebar.checkbox].index("Show unclassified")].uncheck().run()
+        if page == "overview":
+            assert _has_card(at, "Spend", "£50.00"), "the card must count the unclassified payment with the toggle off"
+        else:
+            assert _txn_count(at) == "1 transactions", "the table must hide the unclassified payment"
+
+    at = _app("transactions")
+    assert _txn_count(at) == "2 transactions"
+
+
 def test_category_drilldown_shows_invested_not_spend_for_investments(db):
     """Regression test: Category Drill-Down used to compute Total Spend/Total
     Income purely from amount sign, so drilling into "Investments" (a negative
@@ -1399,26 +1419,93 @@ def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
     assert not any("break even" in spec for spec in chart_specs)
 
 
-_NOTE =("This page ignores the date, category, search and exclude filters below. "
-         "Export CSV still uses them.")
-
-
-@pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",
+@pytest.mark.parametrize("page", ["ask", "budget", "subscriptions", "settings", "queue", "payment",
                                   "rules", "activity", "ai"])
-def test_sidebar_says_when_a_page_ignores_its_filters(db, page):
-    """Pages that take no sidebar filters say so under the sidebar's heading."""
+def test_sidebar_is_left_out_of_pages_that_ignore_its_filters(db, page):
+    """A page that takes no filters gets the full width: nothing is drawn in the sidebar."""
     _seed(db)
     at = _app(page)
     assert not at.exception
-    assert [c.value for c in at.sidebar.caption].count(_NOTE) == 1, [c.value for c in at.sidebar.caption]
+    assert not (at.sidebar.radio or at.sidebar.button or at.sidebar.date_input or at.sidebar.text_input)
 
 
 @pytest.mark.parametrize("page", ["overview", "over_time", "transactions", "drill_down", "merchants"])
-def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
+def test_sidebar_is_drawn_on_pages_that_use_the_filters(db, page):
     _seed(db)
     at = _app(page)
     assert not at.exception
-    assert _NOTE not in [c.value for c in at.sidebar.caption]
+    assert at.sidebar.radio(key="date_preset") is not None
+    assert at.sidebar.date_input(key="date_from") is not None
+
+
+def test_filters_survive_a_visit_to_a_page_without_the_sidebar(db):
+    """Visiting Budget draws no filters; coming back must find the period as it was."""
+    _seed_date_spread(db)
+    at = _app("transactions")
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 2, 1)).run()
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 8, 1)).run()
+    assert _txn_count(at) == "2 transactions"
+
+    at.switch_page("views/budget.py").run()
+    assert not at.exception
+    at.switch_page("views/transactions.py").run()
+
+    assert not at.exception
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 2, 1)
+    assert _txn_count(at) == "2 transactions"
+
+
+def _stepper(at, name):
+    return next(b for b in at.sidebar.button if b.key == name)
+
+
+def test_month_stepper_walks_one_calendar_month_at_a_time(db):
+    _seed_date_spread(db)                              # payments from 2026-01-05 to 2026-09-25
+    at = _app("transactions")
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 9, 25)
+    assert _stepper(at, "month_later").disabled        # nothing after the latest month
+
+    _stepper(at, "month_earlier").click().run()
+    assert not at.exception
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 8, 1)
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 8, 31)
+
+    _stepper(at, "month_later").click().run()
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 9, 1)
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 9, 25)   # clamped to the last payment
+
+
+def test_month_stepper_stops_at_the_first_month_on_record(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    for _ in range(8):
+        _stepper(at, "month_earlier").click().run()
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 1, 5)    # clamped to the first payment
+    assert _stepper(at, "month_earlier").disabled
+
+
+def test_reset_button_only_appears_once_the_dates_differ_from_the_preset(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    assert not [b for b in at.sidebar.button if b.label == "Reset date range"]
+    _stepper(at, "month_earlier").click().run()
+    assert [b for b in at.sidebar.button if b.label == "Reset date range"]
+
+
+def test_refresh_data_is_on_every_page_and_not_in_the_sidebar(db):
+    _seed(db)
+    for page in ("overview", "budget", "settings"):
+        at = _app(page)
+        assert not at.exception
+        assert [b for b in at.main.button if b.label == "Refresh data"], page
+        assert not [b for b in at.sidebar.button if b.label == "Refresh data"], page
+
+
+def test_export_csv_is_on_the_transactions_page_not_in_the_sidebar(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    assert not at.sidebar.get("download_button")
+    assert at.get("download_button")
 
 
 class TestInvestmentRateMatchesOverTime:
@@ -1538,3 +1625,61 @@ def test_no_so_far_label_when_the_range_ends_in_a_past_month(db):
     overview = _app()
     frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
     assert not any("so far" in m for m in frame.value["Month"])
+
+
+def test_budget_page_names_all_spend_including_unclassified_spend(db):
+    """The Budget page's all-spend line is the Overview's Spend for the month, unclassified payments included."""
+    database_functions._seed_taxonomy()
+    month = datetime.now().replace(day=1, hour=12, minute=0, second=0, microsecond=0)
+    when = month.strftime("%Y-%m-%d %H:%M:%S")
+    insert_transaction(db, "bg_classified", amount=-40, created_at=when, merchant_name="Tesco",
+                       llm_category="Food & Drink", llm_subcategory="Groceries")
+    insert_transaction(db, "bg_unclassified", amount=-7, created_at=when, merchant_name="Corner Shop")
+    at = _app("budget")
+    assert not at.exception
+    captions = [c.value for c in at.caption]
+    assert any(c.startswith(f"All spend in {month:%B}: £47.00") and "of which unclassified £7.00" in c
+               and "£47.00 of it is outside" in c
+               and "same as the Overview's Spend" in c for c in captions), captions
+
+def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
+    """DONE test for UI plan item 1: with a range that includes the current month, every Over Time
+    chart that shows it labels it "(so far)" on x, never the bare year-month; past months stay plain."""
+    database_functions._seed_taxonomy()
+    now = datetime.now().replace(microsecond=0)
+    this_month = now.strftime("%Y-%m")
+    last = (now.replace(day=1) - timedelta(days=1)).replace(day=1, hour=10)
+    for tx_id, when, amount, category in [
+        ("tx_last_pay", last, 200000, "Salary"), ("tx_last_shop", last, -6000, "Groceries"),
+        ("tx_now_pay", now, 200000, "Salary"), ("tx_now_shop", now, -3000, "Groceries"),
+    ]:
+        stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
+        write_to_db([{"id": tx_id, "payload": {"data": {
+            "amount": amount, "currency": "GBP", "description": category,
+            "category": "salary" if category == "Salary" else "groceries",
+            "merchant": {"name": "Tesco"}, "counterparty": {"name": ""}, "is_load": False,
+            "created": stamp + "Z", "settled": stamp + "Z"}},
+            "user_context": category.lower(), "skipped": False,
+            "received_at": stamp, "enriched_at": stamp}])
+        if category == "Salary":
+            update_classification(tx_id, "Income", "Salary", 1.0, "test")
+        else:
+            update_classification(tx_id, "Food & Drink", "Groceries", 1.0, "test")
+    over_time = _app("over_time")
+    assert not over_time.exception
+    specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    showing = [s for s in specs if this_month in s]
+    # Every chart that plots the current month carries the labelled form and not the bare one.
+    for spec in showing:
+        assert f"{this_month} (so far)" in spec
+        assert f"'{this_month}'" not in spec and f'"{this_month}"' not in spec
+    assert len(showing) >= 3, "expected the category, subcategory and savings rate charts"
+    assert any("Savings Rate" in s for s in showing)
+    assert not any(f"{last.strftime('%Y-%m')} (so far)" in s for s in specs)
+
+
+def test_over_time_chart_x_labels_have_no_so_far_for_a_past_range(db):
+    _seed(db)  # one payment on 2026-01-15, so "All time" ends then
+    over_time = _app("over_time")
+    assert not over_time.exception
+    assert not any("so far" in str(el.proto.spec) for el in over_time.get("plotly_chart"))

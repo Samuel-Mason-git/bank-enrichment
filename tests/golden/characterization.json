@@ -1310,6 +1310,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -3202,6 +3204,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -4916,6 +4920,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -6645,6 +6651,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -8660,6 +8668,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -10696,6 +10706,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -12292,6 +12304,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -14307,6 +14321,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    },
@@ -14316,6 +14332,8 @@
     "created_at": "<now>",
     "frequency": "monthly",
     "id": 3.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": null,
     "name": "Gym"
    }
@@ -16481,6 +16499,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -18546,6 +18566,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    }
@@ -21375,6 +21397,8 @@
     "created_at": "2026-09-12 00:00:00+00:00",
     "frequency": "monthly",
     "id": 1.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": "Netflix",
     "name": "Netflix"
    },
@@ -21384,6 +21408,8 @@
     "created_at": "<now>",
     "frequency": "monthly",
     "id": 3.0,
+    "match_field": null,
+    "match_type": null,
     "merchant_name": null,
     "name": "Gym"
    }
@@ -25679,6 +25705,8 @@
    "created_at": "2026-09-12 00:00:00+00:00",
    "frequency": "monthly",
    "id": 1.0,
+   "match_field": null,
+   "match_type": null,
    "merchant_name": "Netflix",
    "name": "Netflix"
   }
@@ -28015,6 +28043,8 @@
    "created_at": "<now>",
    "frequency": "monthly",
    "id": 3.0,
+   "match_field": null,
+   "match_type": null,
    "merchant_name": null,
    "name": "Gym"
   },
@@ -28024,6 +28054,8 @@
    "created_at": "2026-09-12 00:00:00+00:00",
    "frequency": "monthly",
    "id": 1.0,
+   "match_field": null,
+   "match_type": null,
    "merchant_name": "Netflix",
    "name": "Netflix"
   }

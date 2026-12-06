@@ -317,3 +317,39 @@ with st.expander("Sent summaries, checked against this page", expanded=False):
             column_config={col: st.column_config.NumberColumn(col, format="£%,.2f")
                            for col in _sent_table.columns if col.endswith((" sent", " now"))},
         )
+
+
+def _read_problems():
+    """Runs with a failed step in the last 7 days, and the latest monthly check that is not ok. Read only."""
+    try:
+        runs = _query("SELECT COUNT(*) AS n FROM runs WHERE status = 'problems' "
+                      "AND started_at >= now() - INTERVAL '7 days'")[0]["n"]
+        checks = _query("SELECT check_name, status FROM (SELECT DISTINCT ON (check_name) check_name, status "
+                        "FROM check_reports ORDER BY check_name, run_at DESC) latest WHERE status IN ('warn', 'fail') "
+                        "ORDER BY check_name")
+    except psycopg.errors.UndefinedTable:  # an older database without these tables yet
+        return 0, []
+    return runs, [c["check_name"] for c in checks]
+
+
+_read_problems = cached_read(_read_problems)
+
+_failed_runs, _bad_checks = _read_problems()
+if _failed_runs or _bad_checks:
+    st.divider()
+    _parts = []
+    if _failed_runs:
+        _parts.append(f"{_failed_runs} run{'s' if _failed_runs != 1 else ''} in the last 7 days had a failed step")
+    if _bad_checks:
+        _names = " and ".join([", ".join(_bad_checks[:-1]), _bad_checks[-1]] if len(_bad_checks) > 1 else _bad_checks)
+        _parts.append(f"the {_names} check{'s' if len(_bad_checks) != 1 else ''} "
+                      f"need{'' if len(_bad_checks) != 1 else 's'} a look")
+    st.warning("Needs a look: " + "; ".join(_parts) + ".")
+    # The two links sit together under the message, not at opposite ends of the page.
+    _links = st.columns([1.4, 1, 6])
+    for _col, _key, _label in ((_links[0], "settings_page", "Settings → Checks"), (_links[1], "activity_page", "Activity →")):
+        _target = st.session_state.get(_key)
+        if _target is None:
+            _col.caption(_label)
+        else:
+            _col.page_link(_target, label=_label)
