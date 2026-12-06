@@ -29,8 +29,9 @@ import requests
 log = logging.getLogger(__name__)
 
 
-def send_telegram(text: str) -> bool:
-    """One HTML message to you on Telegram. Never raises: a message that can't
+def send_telegram(text: str, buttons: list[tuple[str, str]] | None = None) -> bool:
+    """One HTML message to you on Telegram, with a row of buttons if given as (label, callback data); the
+    server answers the taps. Never raises: a message that can't
     be sent is logged and dropped. True if Telegram accepted it."""
     token, chat_id = app_config.telegram_token(), os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
@@ -39,7 +40,10 @@ def send_telegram(text: str) -> bool:
     try:
         response = requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
-            json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"}, timeout=15,
+            json={"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+                  **({"reply_markup": {"inline_keyboard": [[{"text": label, "callback_data": data}
+                                                           for label, data in buttons]]}} if buttons else {})},
+            timeout=15,
         )
     except Exception as e:
         log.warning(f"Could not reach Telegram: {type(e).__name__}")

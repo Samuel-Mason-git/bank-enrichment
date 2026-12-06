@@ -10,7 +10,7 @@ The bot talks only to your own chat (`TELEGRAM_CHAT_ID`). Anyone else who messag
 |---|---|
 | `/ask <question>` | Asks the Ask agent about your money, e.g. `/ask how much did I spend this week?`. A follow-up within the chat timeout carries on the conversation. See [Ask](../money/ask.md). |
 | `/ask` on its own | Starts a fresh chat. |
-| `/budget` | This month's budgets: the text, and a chart of the bars in one message when the text fits a photo caption (1,024 characters). Otherwise the chart comes first, then the text. See [Budgets](../money/budgets.md). |
+| `/budget` | This month's budgets, including subscriptions still due and what's free to spend: the text, and a chart of the bars in one message when the text fits a photo caption (1,024 characters). Otherwise the chart comes first, then the text. See [Budgets](../money/budgets.md). |
 | `/health` | Is the app working: the server answers, the database is reachable, when the last Monzo payment arrived, how the last worker run went, and whether the Claude key is set. It never calls Claude or Monzo, so it costs nothing. A line starts with ⚠️ when something needs a look. |
 | `/help` | The commands, and what a plain message does. |
 
