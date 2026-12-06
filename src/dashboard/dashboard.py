@@ -303,6 +303,8 @@ settings_page = st.Page(_views / "settings.py", title="Settings")
 st.session_state["settings_page"] = settings_page
 queue_page = st.Page(_views / "queue.py", title="Queue")
 st.session_state["queue_page"] = queue_page
+activity_page = st.Page(_views / "activity.py", title="Activity")
+st.session_state["activity_page"] = activity_page
 page = st.navigation({
     "": [
         st.Page(_views / "ask.py", title="Ask", icon="💬"),
@@ -323,7 +325,7 @@ page = st.navigation({
         settings_page,
     ],
     "Behind the scenes": [
-        st.Page(_views / "activity.py", title="Activity"),
+        activity_page,
         st.Page(_views / "ai.py", title="AI usage"),
     ],
 }, position="top")
