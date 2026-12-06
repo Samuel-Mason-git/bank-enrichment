@@ -3,7 +3,7 @@ agent (src/pipeline/finance_agent.py) from your own data.
 
 Every answer has its workings underneath -- each tool the agent used, what it
 asked for and what came back -- so any figure can be checked. The agent reads
-through its own read-only database login and ignores the sidebar's filters:
+through its own read-only database login and takes no filters from the dashboard:
 the dates come from the question. A chat lasts as long as the browser tab."""
 import agent_tools
 import agent_sql
@@ -149,7 +149,7 @@ question = st.chat_input("Ask about your money…") or st.session_state.pop("ask
 
 intro, reset = st.columns([5, 1])
 intro.caption("Ask anything about your spending, income, savings or subscriptions. Answers come from your own "
-              "data, through a read-only login, and ignore the sidebar's filters — say the dates in the question.")
+              "data, through a read-only login, and use no dashboard filters — say the dates in the question.")
 if (history or question) and reset.button("New chat", width="stretch"):
     _new_chat()
     st.rerun()
