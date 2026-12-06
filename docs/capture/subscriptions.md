@@ -36,12 +36,16 @@ The auto switch-off is more forgiving: with *is exactly*, any text containing it
 
 ## Alerts
 
-Two things get a Telegram message, each once. Each can be switched off, and tuned, on the Settings
+Three things get a Telegram message, each once. Each can be switched off, and tuned, on the Settings
 page's **Alerts** tab:
 
 - **A new price.** When the newest payment to a subscription's merchant differs from the amount stored
   for it, you're told the new amount. By default that's at least 50p and 5%. Update the subscription on
   this page if it's the new price.
+- **A price that has repeated.** When the last 3 payments (2 to 6, your choice) have all been the same new
+  amount, about a period apart, you're asked whether to change the stored amount to it, with **Update** and
+  **Keep** buttons. Nothing changes without a tap. **Keep** also stops the price messages about that amount.
+  Bills that vary don't trigger it, and nor does a second charge from the same company.
 - **A missed payment.** When the last payment is older than the subscription's period plus a grace
   period, you're told. The grace is 7 days by default, for every frequency. A later payment ends that
   gap. A gap is reported only in the two weeks after it becomes one, so an old or cancelled subscription

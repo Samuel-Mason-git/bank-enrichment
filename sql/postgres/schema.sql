@@ -276,6 +276,11 @@ CREATE TABLE IF NOT EXISTS subscription_alerts (
     sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (sub_id, kind, ref)
 );
+-- 'reprice': asked whether to take on a price that has repeated; 'kept': the answer was no. Both keyed by
+-- "old pence>new pence". Added as the check above is made again: every row already passes the wider one.
+ALTER TABLE subscription_alerts DROP CONSTRAINT IF EXISTS subscription_alerts_kind_check;
+ALTER TABLE subscription_alerts ADD CONSTRAINT subscription_alerts_kind_check
+    CHECK (kind IN ('price', 'missed', 'reprice', 'kept'));
 
 -- A payment that was far above its merchant's usual amount, once it's been
 -- sent on Telegram (unusual_payments.py). Keeps it from alerting twice.

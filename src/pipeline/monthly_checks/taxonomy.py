@@ -1,5 +1,5 @@
 """The monthly taxonomy check: the shape of the category tree, read as a whole. Income that's really money back,
-spend that's really money in, categories nothing uses, categories that are near-duplicates of each other, and
+spend that's really money in, categories that are near-duplicates of each other, and
 categories with no subcategories. The taxonomy review proposes single changes; this looks at the tree between them.
 It reports only, and changes nothing."""
 import re
@@ -8,19 +8,6 @@ import taxonomy_review as tr
 from monthly_checks.report import OK, WARN, Report
 
 SIMILAR_AT = 0.6   # Jaccard overlap of the words in two names; at this, they're usually one category written two ways
-LISTED = 15        # names shown in one finding before the rest are counted
-
-
-def _unused(con) -> list[str]:
-    rows = con.execute(
-        """SELECT p.name, s.name FROM subcategories s
-           JOIN parent_categories p ON p.id = s.parent_id
-           WHERE s.archived_at IS NULL AND p.archived_at IS NULL
-             AND NOT EXISTS (SELECT 1 FROM transaction_lines l
-                             WHERE l.llm_category = p.name AND l.llm_subcategory = s.name)
-             AND NOT EXISTS (SELECT 1 FROM rules r WHERE r.subcategory_id = s.id AND r.enabled)
-           ORDER BY p.name, s.name""").fetchall()
-    return [f"{parent} › {sub}" for parent, sub in rows]
 
 
 def _empty_parents(con) -> list[str]:
@@ -59,12 +46,6 @@ def run(con) -> Report:
         report.add(WARN, finding)
     for parent in _empty_parents(con):
         report.add(WARN, f"{parent} has no subcategories", "An empty category can't hold anything; archive it or add one.")
-    unused = _unused(con)
-    if unused:
-        shown = ", ".join(unused[:LISTED])
-        more = f" and {len(unused) - LISTED} more" if len(unused) > LISTED else ""
-        report.add(WARN, f"{len(unused)} subcategor{'y' if len(unused) == 1 else 'ies'} with nothing in them",
-                   f"Nothing is filed there and no rule points at it: {shown}{more}.")
     for a, b in _alike(con):
         report.add(WARN, f"{a} and {b} look like the same thing",
                    "Two names this close usually mean one category. Merging them keeps the figures tidy.")
