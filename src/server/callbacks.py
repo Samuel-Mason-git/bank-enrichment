@@ -9,6 +9,7 @@ import logging
 
 from server_db import get_con, insert_with_next_id, now, payload, record_context, subcategory, subcategory_id
 import split_flow
+import subscription_alerts  # in src/pipeline
 
 log = logging.getLogger("server")
 _sessions: dict = {}       # chat -> the enrich session in progress
@@ -285,6 +286,16 @@ def handle(cq, bot, con, ask_chats) -> None:
         # budgetprop:set|no:<token> -- a budget the /ask agent proposed (ask_tg.py).
         _, action, token = cq.data.split(":", 2)
         bot.send_message(chat_id, ask_chats.resolve(chat_id, token, action))
+
+    elif cq.data and cq.data.startswith("subprice:"):
+        # subprice:set|keep:<sub id>:<old pence>:<new pence> -- a price that has repeated (subscription_alerts.py).
+        _, action, sub_id, old, new = cq.data.split(":")
+        try:
+            reply = subscription_alerts.answer_price(con, int(sub_id), action, int(old), int(new))
+        except Exception as e:
+            log.error(f"Failed to answer a subscription price question: {e}", exc_info=True)
+            reply = "Something went wrong. Try again."
+        bot.send_message(chat_id, reply)
 
     elif cq.data == "skip_cancel":
         if chat_id in _pending_skips:
