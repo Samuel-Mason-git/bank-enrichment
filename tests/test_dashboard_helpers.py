@@ -530,3 +530,68 @@ class TestAllMoneyInAndOutAndActual:
         assert row["Income now"] == 100.0 and row["Income sent"] == 100.0
         assert pd.isna(row["Invested sent"])  # not recorded when it was sent: nothing to compare
 
+
+
+# ── The sidebar's periods, month stepper and CSV (fixed dates, so a year boundary is covered) ──
+
+from datetime import date as _date
+
+from dashboard_helpers import clamp_date, date_presets, expand_split_rows, export_csv, step_month
+
+_FIRST, _LAST = _date(2025, 1, 5), _date(2026, 12, 20)
+
+
+def test_month_presets_are_whole_calendar_months_ending_today():
+    p = date_presets(_date(2026, 12, 6), _FIRST, _LAST)
+    assert p["3 months"] == (_date(2026, 10, 1), _date(2026, 12, 6))
+    assert p["6 months"] == (_date(2026, 7, 1), _date(2026, 12, 6))
+    assert p["12 months"] == (_date(2026, 1, 1), _date(2026, 12, 6))
+    assert p["This month"] == (_date(2026, 12, 1), _date(2026, 12, 6))
+    assert p["Last month"] == (_date(2026, 11, 1), _date(2026, 11, 30))
+
+
+def test_month_presets_cross_the_year_boundary():
+    p = date_presets(_date(2027, 1, 15), _FIRST, _LAST)
+    assert p["3 months"] == (_date(2026, 11, 1), _date(2027, 1, 15))
+    assert p["12 months"] == (_date(2026, 2, 1), _date(2027, 1, 15))
+    assert p["Last month"] == (_date(2026, 12, 1), _date(2026, 12, 31))
+    assert p["YTD"] == (_date(2027, 1, 1), _date(2027, 1, 15))
+
+
+def test_clamp_date_moves_a_date_into_the_payments_on_record():
+    assert clamp_date(_date(2024, 1, 1), _FIRST, _LAST) == _FIRST
+    assert clamp_date(_date(2027, 1, 1), _FIRST, _LAST) == _LAST
+    assert clamp_date(_date(2026, 3, 3), _FIRST, _LAST) == _date(2026, 3, 3)
+
+
+def test_stepping_back_from_january_lands_on_december_of_the_year_before():
+    assert step_month(_date(2026, 1, 20), -1, _FIRST, _LAST) == (_date(2025, 12, 1), _date(2025, 12, 31))
+
+
+def test_stepping_on_from_december_lands_on_january():
+    assert step_month(_date(2025, 12, 31), 1, _FIRST, _LAST) == (_date(2026, 1, 1), _date(2026, 1, 31))
+
+
+def test_stepping_clamps_to_the_first_and_last_payment():
+    assert step_month(_date(2025, 2, 10), -1, _FIRST, _LAST) == (_FIRST, _date(2025, 1, 31))
+    assert step_month(_date(2026, 11, 10), 1, _FIRST, _LAST) == (_date(2026, 12, 1), _LAST)
+
+
+def test_the_csv_lists_a_split_payment_by_part_not_as_one_whole_payment():
+    payments = pd.DataFrame([
+        {"id": "plain", "created_at": pd.Timestamp("2026-12-01 10:00"), "merchant_name": "Pret", "counterparty_name": None,
+         "description": "lunch", "amount": -4.0, "llm_category": "Food & Drink", "llm_subcategory": "Groceries",
+         "user_context": "", "role": "spend"},
+        {"id": "split", "created_at": pd.Timestamp("2026-12-02 10:00"), "merchant_name": "Sainsbury's", "counterparty_name": None,
+         "description": "shop", "amount": -8.7, "llm_category": None, "llm_subcategory": None,
+         "user_context": "", "role": "spend"},
+    ])
+    parts = pd.DataFrame([
+        {"id": "split", "line_no": 1, "amount": -5.0, "llm_category": "Food & Drink", "llm_subcategory": "Groceries", "role": "spend"},
+        {"id": "split", "line_no": 2, "amount": -3.7, "llm_category": "Food & Drink", "llm_subcategory": "Coffee Shops", "role": "spend"},
+    ])
+    csv = export_csv(expand_split_rows(payments, parts))
+    rows = [line.split(",") for line in csv.strip().splitlines()[1:]]
+    assert len(rows) == 3                                            # the payment, then the two parts
+    assert sorted(float(r[4]) for r in rows) == [-5.0, -4.0, -3.7]   # no -8.7 whole-payment row
+    assert "Coffee Shops" in csv

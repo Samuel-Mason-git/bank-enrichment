@@ -26,9 +26,9 @@ import app_config  # noqa: F401  (loads config/.env)
 os.environ.setdefault("DB_APP_NAME", "dashboard")
 
 from database_functions import init_db, get_con, with_retry_on_drop
-from dashboard_helpers import expand_split_rows, merchant_display_name, refresh_due
+from dashboard_helpers import (clamp_date, date_presets, expand_split_rows, merchant_display_name, refresh_due,
+                               step_month)
 from page_context import share
-from budgets import add_months
 
 st.set_page_config(
     page_title="Bank Enrichment",
@@ -167,34 +167,17 @@ else:
     min_date = date.today() - timedelta(days=365)
     max_date = date.today()
 
-today = date.today()
-_last_month_end = today.replace(day=1) - timedelta(days=1)
-_last_month_start = _last_month_end.replace(day=1)
-presets = {
-    "All time":   (min_date, max_date),
-    "YTD":        (date(today.year, 1, 1), today),
-    # Whole calendar months, the current one (so far) included: "3 months" is this month and the two before it.
-    "12 months":  (add_months(today.replace(day=1), -11), today),
-    "6 months":   (add_months(today.replace(day=1), -5), today),
-    "3 months":   (add_months(today.replace(day=1), -2), today),
-    "This month": (today.replace(day=1), today),
-    "Last month": (_last_month_start, _last_month_end),
-}
+presets = date_presets(date.today(), min_date, max_date)
 
 
 def _clamped(day):
-    """A date moved into [min_date, max_date] on BOTH ends: "This month"/"YTD" come from today's real date, which
-    drifts past max_date (the latest payment on record) whenever the calendar rolls into a new month or year before
-    that month's first payment lands, and date_input rejects a value outside its own min/max."""
-    return min(max(day, min_date), max_date)
+    return clamp_date(day, min_date, max_date)
 
 
 def _step_month(delta):
     """‹ / ›: the whole calendar month before or after the month the range ends in."""
     shown_to = max(st.session_state["date_from"], st.session_state["date_to"])
-    first = add_months(shown_to.replace(day=1), delta)
-    st.session_state["date_from"] = _clamped(first)
-    st.session_state["date_to"] = _clamped(add_months(first, 1) - timedelta(days=1))
+    st.session_state["date_from"], st.session_state["date_to"] = step_month(shown_to, delta, min_date, max_date)
 
 
 def _reset_dates(first, last):
@@ -292,10 +275,6 @@ if page.title in _PAGES_USING_FILTERS:
             "Show unclassified", key="show_unclassified",
             help="Hides payments with no category from the transaction lists and the CSV only. "
                  "Every total counts them either way, as the sent summaries do.")
-
-    if st.sidebar.button("Refresh data", use_container_width=True):
-        st.cache_data.clear()
-        st.rerun()
 else:
     # A widget that isn't drawn on a run loses its state; writing the value back keeps it for the way back.
     for _key in _FILTER_KEYS:
@@ -374,6 +353,10 @@ share(df=df, filtered=filtered, prev_filtered=prev_filtered, filtered_lines=filt
       prev_filtered_lines=prev_filtered_lines, all_lines=df_parts, all_parents=all_parents, all_subs=all_subs,
       subs_by_parent=subs_by_parent, date_from=date_from, date_to=date_to)
 
-st.title("💳 Bank Enrichment")
+_heading, _refresh = st.columns([6, 1], vertical_alignment="center")
+_heading.title("💳 Bank Enrichment")
+if _refresh.button("Refresh data", use_container_width=True, help="Read the payments again now."):
+    st.cache_data.clear()
+    st.rerun()
 _keep_transactions_warm()
 page.run()

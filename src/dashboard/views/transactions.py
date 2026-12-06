@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 from datetime import datetime
-from dashboard_helpers import merchant_display_name, sanitize_classification_edit
+from dashboard_helpers import export_csv, merchant_display_name, sanitize_classification_edit
 from classification_flags import NotFlaggable, flag_classification
 from payment_store import update_classification, update_transaction_details
 from subcategory_profiles import upsert_parent, upsert_subcategory
@@ -111,16 +111,12 @@ if not split_parts.empty:
             st.success(f"Saved {saved} part categor{'y' if saved == 1 else 'ies'}.")
             st.rerun()
 
-_export_cols = ["created_at", "merchant_name", "counterparty_name", "description",
-                "amount", "llm_category", "llm_subcategory", "user_context"]
-_export = filtered[[c for c in _export_cols if c in filtered.columns]].copy()
-_export["created_at"] = _export["created_at"].dt.strftime("%Y-%m-%d %H:%M")
 _title, _download = st.columns([4, 1], vertical_alignment="bottom")
 _title.subheader(f"Edit transactions ({len(filtered_unsplit)})")
 _download.download_button(
-    "Export CSV", data=_export.to_csv(index=False), file_name=f"transactions_{date_from}_{date_to}.csv",
+    "Export CSV", data=export_csv(parts), file_name=f"transactions_{date_from}_{date_to}.csv",
     mime="text/csv", use_container_width=True,
-    help="Download the payments listed here, with the sidebar's filters applied, as a CSV.")
+    help="Download what is listed here as a CSV: each payment, and each part of a split payment.")
 st.caption(
     "Pick Category/Subcategory from your existing taxonomy to fix a misclassification. "
     "To add a brand-new category or subcategory, use the Settings page first."

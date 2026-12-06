@@ -23,7 +23,7 @@ so it gets the full width. The filters are kept while you visit those pages.
   the CSV only, never from a total.
 
 Exclusions apply to the current period and the previous period it's compared against, so every figure
-stays consistent. The CSV export is on the Transactions page and lists what that page lists. Filters last for the browser session only and are never written to the database —
+stays consistent. The CSV export is on the Transactions page and lists each payment, and each part of a split payment on its own row with its own amount and category. A **Refresh data** button beside the page title, on every page, reads the payments again. Filters last for the browser session only and are never written to the database —
 excluding something hides it from view, it does not delete or reclassify it.
 
 | Tab | Description |

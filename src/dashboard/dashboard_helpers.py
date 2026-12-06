@@ -11,6 +11,7 @@ import pandas as pd
 # webhook can never disagree about what a rule catches.
 from check_rules import conditions_match, payload_field
 from outgoings import payee_matches, usual_latest
+from budgets import add_months
 
 FREQ_MONTHLY ={"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
 
@@ -477,3 +478,45 @@ def expand_split_rows(payments: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFra
         columns=["amount", "llm_category", "llm_subcategory", "role", "line_no"])
     expanded = base.merge(parts, on="id", how="inner")
     return pd.concat([unsplit, expanded], ignore_index=True)
+
+
+def clamp_date(day: date, low: date, high: date) -> date:
+    """`day` moved into [low, high] on BOTH ends: "This month"/"YTD" come from today's real date, which drifts past the
+    latest payment on record whenever the calendar rolls into a new month or year before that month's first payment
+    lands, and a date_input rejects a value outside its own min/max."""
+    return min(max(day, low), high)
+
+
+def date_presets(today: date, first_payment: date, last_payment: date) -> dict[str, tuple[date, date]]:
+    """The sidebar's quick periods, as (start, end) before clamping. "3 months" is whole calendar months: this month
+    (so far) and the two before it, so it starts on the 1st."""
+    this_month = today.replace(day=1)
+    last_month_end = this_month - timedelta(days=1)
+    return {
+        "All time":   (first_payment, last_payment),
+        "YTD":        (date(today.year, 1, 1), today),
+        "12 months":  (add_months(this_month, -11), today),
+        "6 months":   (add_months(this_month, -5), today),
+        "3 months":   (add_months(this_month, -2), today),
+        "This month": (this_month, today),
+        "Last month": (last_month_end.replace(day=1), last_month_end),
+    }
+
+
+def step_month(range_end: date, delta: int, first_payment: date, last_payment: date) -> tuple[date, date]:
+    """The whole calendar month `delta` months from the month the range ends in, clamped to the payments on record."""
+    first = add_months(range_end.replace(day=1), delta)
+    return (clamp_date(first, first_payment, last_payment),
+            clamp_date(add_months(first, 1) - timedelta(days=1), first_payment, last_payment))
+
+
+EXPORT_COLUMNS = ["created_at", "merchant_name", "counterparty_name", "description",
+                  "amount", "llm_category", "llm_subcategory", "user_context"]
+
+
+def export_csv(rows: pd.DataFrame) -> str:
+    """The Transactions page's CSV. `rows` is what the page lists: one row per payment, and one per part of a split
+    payment (each with its own amount and category), as expand_split_rows gives them."""
+    out = rows[[c for c in EXPORT_COLUMNS if c in rows.columns]].copy()
+    out["created_at"] = out["created_at"].dt.strftime("%Y-%m-%d %H:%M")
+    return out.to_csv(index=False)
