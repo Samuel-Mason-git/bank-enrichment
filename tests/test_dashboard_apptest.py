@@ -1410,26 +1410,84 @@ def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
     assert not any("break even" in spec for spec in chart_specs)
 
 
-_NOTE =("This page ignores the date, category, search and exclude filters below. "
-         "Export CSV still uses them.")
-
-
-@pytest.mark.parametrize("page", ["budget", "subscriptions", "settings", "queue", "payment",
+@pytest.mark.parametrize("page", ["ask", "budget", "subscriptions", "settings", "queue", "payment",
                                   "rules", "activity", "ai"])
-def test_sidebar_says_when_a_page_ignores_its_filters(db, page):
-    """Pages that take no sidebar filters say so under the sidebar's heading."""
+def test_sidebar_is_left_out_of_pages_that_ignore_its_filters(db, page):
+    """A page that takes no filters gets the full width: nothing is drawn in the sidebar."""
     _seed(db)
     at = _app(page)
     assert not at.exception
-    assert [c.value for c in at.sidebar.caption].count(_NOTE) == 1, [c.value for c in at.sidebar.caption]
+    assert not (at.sidebar.radio or at.sidebar.button or at.sidebar.date_input or at.sidebar.text_input)
 
 
 @pytest.mark.parametrize("page", ["overview", "over_time", "transactions", "drill_down", "merchants"])
-def test_sidebar_has_no_ignore_note_on_pages_that_use_the_filters(db, page):
+def test_sidebar_is_drawn_on_pages_that_use_the_filters(db, page):
     _seed(db)
     at = _app(page)
     assert not at.exception
-    assert _NOTE not in [c.value for c in at.sidebar.caption]
+    assert at.sidebar.radio(key="date_preset") is not None
+    assert at.sidebar.date_input(key="date_from") is not None
+
+
+def test_filters_survive_a_visit_to_a_page_without_the_sidebar(db):
+    """Visiting Budget draws no filters; coming back must find the period as it was."""
+    _seed_date_spread(db)
+    at = _app("transactions")
+    at.sidebar.date_input(key="date_from").set_value(date(2026, 2, 1)).run()
+    at.sidebar.date_input(key="date_to").set_value(date(2026, 8, 1)).run()
+    assert _txn_count(at) == "2 transactions"
+
+    at.switch_page("views/budget.py").run()
+    assert not at.exception
+    at.switch_page("views/transactions.py").run()
+
+    assert not at.exception
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 2, 1)
+    assert _txn_count(at) == "2 transactions"
+
+
+def _stepper(at, name):
+    return next(b for b in at.sidebar.button if b.key == name)
+
+
+def test_month_stepper_walks_one_calendar_month_at_a_time(db):
+    _seed_date_spread(db)                              # payments from 2026-01-05 to 2026-09-25
+    at = _app("transactions")
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 9, 25)
+    assert _stepper(at, "month_later").disabled        # nothing after the latest month
+
+    _stepper(at, "month_earlier").click().run()
+    assert not at.exception
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 8, 1)
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 8, 31)
+
+    _stepper(at, "month_later").click().run()
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 9, 1)
+    assert at.sidebar.date_input(key="date_to").value == date(2026, 9, 25)   # clamped to the last payment
+
+
+def test_month_stepper_stops_at_the_first_month_on_record(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    for _ in range(8):
+        _stepper(at, "month_earlier").click().run()
+    assert at.sidebar.date_input(key="date_from").value == date(2026, 1, 5)    # clamped to the first payment
+    assert _stepper(at, "month_earlier").disabled
+
+
+def test_reset_button_only_appears_once_the_dates_differ_from_the_preset(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    assert not [b for b in at.sidebar.button if b.label == "Reset date range"]
+    _stepper(at, "month_earlier").click().run()
+    assert [b for b in at.sidebar.button if b.label == "Reset date range"]
+
+
+def test_export_csv_is_on_the_transactions_page_not_in_the_sidebar(db):
+    _seed_date_spread(db)
+    at = _app("transactions")
+    assert not at.sidebar.get("download_button")
+    assert at.get("download_button")
 
 
 class TestInvestmentRateMatchesOverTime:

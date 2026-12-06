@@ -9,12 +9,21 @@ Everything you see and manage is in the Streamlit dashboard on your own machine 
 The pages are grouped in the top bar: **Ask** and **Budget** on their own, then three menus: **Your money** (overview, trends, transactions, drill-downs, merchants, subscriptions), **Manage** (queue, payment details, rules, settings) and **Behind the scenes** (activity, AI usage).
 
 A Streamlit dashboard runs on your machine and reads the shared database directly, over a private connection.
-Most tabs respect a shared sidebar (Ask ignores it, and Budget works on its own month): a quick date-range preset or custom range, parent/subcategory
-filters, a text search across merchant/description/context, toggles for skipped/unclassified
-transactions, and an **Exclude** block for hiding noise — pick merchants/counterparties from a
-dropdown, or paste transaction IDs for one-offs that have no name to match on. Exclusions apply to
-the current period, the previous period it's compared against, and the CSV export, so every figure
-stays consistent. They last for the browser session only and are never written to the database —
+The sidebar holds the filters shared by Overview, Over Time, Transactions, Category Drill-Down and Top Merchants.
+Every other page works on its own (Budget on its own month, Ask on the dates in the question) and has no sidebar,
+so it gets the full width. The filters are kept while you visit those pages.
+
+- **Period**: a quick preset (This month, Last month and so on), and a month stepper (‹ November 2026 ›) that walks
+  one calendar month at a time. "Custom dates" holds the start and end boxes; "Reset date range" appears
+  once they differ from the preset.
+- **Find**: a text search across merchant, payee, description and context, and an **Exclude** list for hiding noise:
+  pick merchants/counterparties from a dropdown.
+- **More filters** (folded away): parent and subcategory, paste transaction IDs to exclude one-offs that have no name
+  to match on, and the toggles for skipped and unclassified payments. Show unclassified hides them from the lists and
+  the CSV only, never from a total.
+
+Exclusions apply to the current period and the previous period it's compared against, so every figure
+stays consistent. The CSV export is on the Transactions page and lists what that page lists. Filters last for the browser session only and are never written to the database —
 excluding something hides it from view, it does not delete or reclassify it.
 
 | Tab | Description |

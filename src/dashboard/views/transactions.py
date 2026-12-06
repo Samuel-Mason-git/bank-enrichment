@@ -9,7 +9,8 @@ from subcategory_profiles import upsert_parent, upsert_subcategory
 from ui import _fmt, _card_rows
 from page_context import shared
 
-filtered, all_parents, subs_by_parent, parts = shared('listed', 'all_parents', 'subs_by_parent', 'listed_lines')
+filtered, all_parents, subs_by_parent, parts, date_from, date_to = shared(
+    'listed', 'all_parents', 'subs_by_parent', 'listed_lines', 'date_from', 'date_to')
 # A split payment has one row per part here, not one row for the payment: its categories are its parts', so the
 # payment row can't be edited. Split payments are listed read-only, part by part, above the editable table.
 split_parts = parts[parts['line_no'] > 0].sort_values(['created_at', 'id', 'line_no'])
@@ -110,7 +111,16 @@ if not split_parts.empty:
             st.success(f"Saved {saved} part categor{'y' if saved == 1 else 'ies'}.")
             st.rerun()
 
-st.subheader(f"Edit transactions ({len(filtered_unsplit)})")
+_export_cols = ["created_at", "merchant_name", "counterparty_name", "description",
+                "amount", "llm_category", "llm_subcategory", "user_context"]
+_export = filtered[[c for c in _export_cols if c in filtered.columns]].copy()
+_export["created_at"] = _export["created_at"].dt.strftime("%Y-%m-%d %H:%M")
+_title, _download = st.columns([4, 1], vertical_alignment="bottom")
+_title.subheader(f"Edit transactions ({len(filtered_unsplit)})")
+_download.download_button(
+    "Export CSV", data=_export.to_csv(index=False), file_name=f"transactions_{date_from}_{date_to}.csv",
+    mime="text/csv", use_container_width=True,
+    help="Download the payments listed here, with the sidebar's filters applied, as a CSV.")
 st.caption(
     "Pick Category/Subcategory from your existing taxonomy to fix a misclassification. "
     "To add a brand-new category or subcategory, use the Settings page first."
