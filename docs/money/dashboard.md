@@ -9,18 +9,27 @@ Everything you see and manage is in the Streamlit dashboard on your own machine 
 The pages are grouped in the top bar: **Ask** and **Budget** on their own, then three menus: **Your money** (overview, trends, transactions, drill-downs, merchants, subscriptions), **Manage** (queue, payment details, rules, settings) and **Behind the scenes** (activity, AI usage).
 
 A Streamlit dashboard runs on your machine and reads the shared database directly, over a private connection.
-Most tabs respect a shared sidebar (Ask ignores it, and Budget works on its own month): a quick date-range preset or custom range, parent/subcategory
-filters, a text search across merchant/description/context, toggles for skipped/unclassified
-transactions, and an **Exclude** block for hiding noise — pick merchants/counterparties from a
-dropdown, or paste transaction IDs for one-offs that have no name to match on. Exclusions apply to
-the current period, the previous period it's compared against, and the CSV export, so every figure
-stays consistent. They last for the browser session only and are never written to the database —
+The sidebar holds the filters shared by Overview, Over Time, Transactions, Category Drill-Down and Top Merchants.
+Every other page works on its own (Budget on its own month, Ask on the dates in the question) and has no sidebar,
+so it gets the full width. The filters are kept while you visit those pages.
+
+- **Period**: a quick preset (This month, Last month, and 3, 6 or 12 months, which are whole calendar months ending with this month), and a month stepper (‹ November 2026 ›) that walks
+  one calendar month at a time. "Custom dates" holds the start and end boxes; "Reset date range" appears
+  once they differ from the preset.
+- **Find**: a text search across merchant, payee, description and context, and an **Exclude** list for hiding noise:
+  pick merchants/counterparties from a dropdown.
+- **More filters** (folded away): parent and subcategory, paste transaction IDs to exclude one-offs that have no name
+  to match on, and the toggles for skipped and unclassified payments. Show unclassified hides them from the lists and
+  the CSV only, never from a total.
+
+Exclusions apply to the current period and the previous period it's compared against, so every figure
+stays consistent. The CSV export is on the Transactions page and lists each payment, and each part of a split payment on its own row with its own amount and category. A **Refresh data** button beside the page title, on every page, reads the payments again. Filters last for the browser session only and are never written to the database —
 excluding something hides it from view, it does not delete or reclassify it.
 
 | Tab | Description |
 |-----|-------------|
 | Overview | Actual metric cards first (Income, Spend, Net, Net % (Net divided by Income), Invested, Saved, then Excluded out and Excluded in, which show the transfers and excluded payments in each direction), the headline figures, then an "All money in and out" section (All money in, All money out, All net, All Net %) counted by amount sign alone. Each card has a colored delta badge vs the previous period (direction-aware — e.g. a rise in Spend reads as unfavorable, a rise in Income as favorable). Outgoings/Incomings breakdown charts with a metric selector and Category/Subcategory toggle. At the foot, a collapsed "Sent summaries" list checks each Telegram weekly and monthly summary against the Actual figures for its period, and names any figure that differs. Below that, a warning appears only when a monthly check is a warning or has failed, or a run in the last 7 days had a failed step; it links to Settings and Activity, and shows nothing when all is well. |
-| Ask | Questions about your money in plain English, answered from your own data by an agent (see [Ask](ask.md)). Ignores the sidebar: the dates come from the question. |
+| Ask | Questions about your money in plain English, answered from your own data by an agent (see [Ask](ask.md)). Takes no dashboard filters: the dates come from the question. |
 | Budget | Monthly budgets per spending category, with Spent on the Actual basis (every outgoing spend-role payment, unclassified ones included, as the Overview's Spend counts it; a line under the table gives all spend for the month, the unclassified part, and what no budget covers): a fixed 0–100% bar for each, with subscriptions shown first as fixed costs (paid, and hatched while still due), categories that are or will be over in red and labelled, a pace line, a "Before payday" section (what is still expected to go out before the next payday, from the median of your last three pay cycles, with the subscriptions due; "Not enough history yet" until three complete cycles exist), suggestions for categories without one, a six-month chart, and the Telegram settings (see [Budgets](budgets.md)). |
 | Over Time | Average-per-period stat cards; a Savings & Investing chart (Net %, Investment Rate %, and Net £ together); standalone Invested and Saved trend charts; Spending Over Time / Income Over Time sections with per-category and per-subcategory monthly trend lines (each with a Total line and a 3-month rolling average overlaid); a Monthly Totals table (collapsed by default; Saved is the £ figure and Saved % is Saved divided by Income, like Invested and Investment Rate) with a tooltip on every column header. The current month, while it is unfinished, is marked "(so far)" in the Monthly Totals table and the Overview monthly breakdown, and the Averages caption says whether it is counted. |
 | Transactions | Full filterable table with a few "fun fact" stat cards up top (unique merchants, biggest transaction, busiest day, etc). Category and Subcategory are edited via dropdowns restricted to your existing taxonomy, so labels stay consistent; Date and Context are also editable; Merchant and Description are read-only. |
