@@ -55,3 +55,12 @@ def test_the_checks_tab_shows_the_failed_run_count_and_the_latest_findings(db):
     assert not at.exception
     assert any("failed step" in w.value for w in at.warning)
     assert any("says money back" in m.value for m in at.markdown)
+
+
+def test_the_footer_names_two_warning_checks_in_plain_english(db):
+    _seed(db)
+    db.execute("INSERT INTO check_reports (check_name, run_at, status, findings) VALUES ('health', now(), 'warn', '[]'::jsonb)")
+    at = AppTest.from_file(DASHBOARD, default_timeout=60).run()
+    assert not at.exception
+    (line,) = _footer(at)
+    assert "the health and taxonomy checks need a look" in line
