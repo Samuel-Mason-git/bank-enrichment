@@ -341,13 +341,15 @@ if _failed_runs or _bad_checks:
     if _failed_runs:
         _parts.append(f"{_failed_runs} run{'s' if _failed_runs != 1 else ''} in the last 7 days had a failed step")
     if _bad_checks:
-        _parts.append(f"the {', '.join(_bad_checks)} check{'s' if len(_bad_checks) != 1 else ''} "
+        _names = " and ".join([", ".join(_bad_checks[:-1]), _bad_checks[-1]] if len(_bad_checks) > 1 else _bad_checks)
+        _parts.append(f"the {_names} check{'s' if len(_bad_checks) != 1 else ''} "
                       f"need{'' if len(_bad_checks) != 1 else 's'} a look")
     st.warning("Needs a look: " + "; ".join(_parts) + ".")
-    _links = st.columns(2)
-    for _col, _key, _label in ((_links[0], "settings_page", "Settings → Checks"), (_links[1], "activity_page", "Activity")):
+    # The two links sit together under the message, not at opposite ends of the page.
+    _links = st.columns([1.4, 1, 6])
+    for _col, _key, _label in ((_links[0], "settings_page", "Settings → Checks"), (_links[1], "activity_page", "Activity →")):
         _target = st.session_state.get(_key)
         if _target is None:
             _col.caption(_label)
         else:
-            _col.page_link(_target, label=_label, icon="⚠️")
+            _col.page_link(_target, label=_label)
