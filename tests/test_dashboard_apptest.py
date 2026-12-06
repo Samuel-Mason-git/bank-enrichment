@@ -1300,25 +1300,47 @@ def test_last_month_is_the_whole_of_the_previous_calendar_month(db):
     assert _txn_count(at) == "1 transactions"
 
 
-def test_overview_card_figures_fit_their_card_and_other_pages_keep_1_6rem(db):
-    """Overview card figures size to their own card (container units), so a
-    long figure such as "-£28,906.31" shrinks instead of being cut off. Other
-    pages keep the 1.6rem figure. Whether the width fits on screen is checked
-    by eye, not here (see docs/ui/suggestions/2026-12-03-card-width.md)."""
+def test_card_figures_on_every_page_size_to_their_card(db):
+    """Card figures size to their own card (container units), so a long figure
+    such as "-£28,906.31" shrinks instead of being cut off. This holds on
+    Overview, Over Time, Transactions, Drill-Down and Top Merchants alike (the Budget page is checked in test_budget_page.py). Whether the width
+    fits on screen is checked by eye, not here."""
     _seed(db)
-    overview = _app("overview")
-    assert not overview.exception
-    figures = [md.value for md in overview.markdown if "font-variant-numeric:tabular-nums" in md.value]
-    assert figures, "expected Overview card figures in the page's markdown"
-    assert all("font-size:clamp(0.8rem,16cqw,1.6rem)" in value for value in figures)
-    assert all("container-type:inline-size" in value for value in figures)
+    update_classification("tx_001", "Food & Drink", "Groceries", 1.0, "test")
+    for page in ("overview", "over_time", "transactions", "drill_down", "merchants"):
+        at = _app(page)
+        assert not at.exception, page
+        figures = [md.value for md in at.markdown if "font-variant-numeric:tabular-nums" in md.value]
+        assert figures, f"expected card figures on {page}"
+        assert all("font-size:clamp(0.8rem,16cqw,1.6rem)" in value for value in figures), page
+        assert all("container-type:inline-size" in value for value in figures), page
 
-    transactions = _app("transactions")
-    assert not transactions.exception
-    other = [md.value for md in transactions.markdown if "font-variant-numeric:tabular-nums" in md.value]
-    assert other, "expected card figures on the Transactions page"
-    assert all("font-size:1.6rem" in value for value in other)
-    assert not any("cqw" in value or "container-type" in value for value in other)
+
+def test_bar_charts_on_overview_drill_down_and_top_merchants_grow_their_label_axis(db):
+    """Long category, subcategory and merchant names must not be clipped: each chart's
+    category axis has automargin on, so the plot makes room for the labels."""
+    _seed(db)
+    update_classification("tx_001", "Food & Drink", "Groceries", 1.0, "test")
+    for page in ("overview", "drill_down", "merchants"):
+        at = _app(page)
+        assert not at.exception, page
+        charts = [json.loads(c.proto.spec) for c in at.get("plotly_chart")]
+        assert charts, f"expected a chart on {page}"
+        assert all(c["layout"]["yaxis"].get("automargin") is True for c in charts), page
+
+
+def test_overview_section_definitions_open_in_a_popover_not_a_hover_title(db):
+    """The Actual and All money headings each have an ⓘ that opens on tap (st.popover),
+    the same control the cards use, with the full definition in its body."""
+    _seed(db)
+    at = _app("overview")
+    assert not at.exception
+    for heading in ("Actual", "All money in and out"):
+        md = next(m.value for m in at.markdown if f">{heading}</span>" in m.value)
+        assert "title=" not in md and "ⓘ" not in md, heading
+    bodies = [m.value for m in at.markdown]
+    assert any(b.startswith("Each category has a role") for b in bodies)
+    assert any(b.startswith("Every payment, whatever its category or role") for b in bodies)
 
 
 def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_the_card(db):

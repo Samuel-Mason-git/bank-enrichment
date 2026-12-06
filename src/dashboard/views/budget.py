@@ -110,7 +110,7 @@ def _fill_chart(mb: bg.MonthBudgets) -> None:
     while due), then other spending in the status colour; an over-budget bar is labelled past the line with
     how far over and by how much. Same design as the Telegram chart."""
     rows = list(reversed(mb.statuses))
-    labels = [f"{s.category}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})"
+    labels = [f"{s.category}  ·  {STATE_LABEL[s.state]}  ·  {_fmt(s.spent)} of {_fmt(s.budget)} ({s.used:.0%})"
               + (f"  ·  {_fmt(s.due)} due" if s.due else "") for s in rows]
     hover = [_hover(s) for s in rows]
     fig = go.Figure()
@@ -154,7 +154,7 @@ def _fill_chart(mb: bg.MonthBudgets) -> None:
                       legend={"orientation": "h", "yanchor": "top", "y": -0.12, "xanchor": "left", "x": 0},
                       xaxis={"range": [0, 1.42], "tickvals": [0, 0.25, 0.5, 0.75, 1.0],
                              "ticktext": ["0%", "25%", "50%", "75%", "100%"], "showgrid": False},
-                      yaxis={"showgrid": False})
+                      yaxis={"showgrid": False, "automargin": True})
     # Added, not set through update_layout, which would replace the over-budget labels.
     fig.add_annotation(x=1.0, y=1.0, xref="x", yref="paper", text="budget", showarrow=False, yanchor="bottom",
                        font={"color": MUTED})
