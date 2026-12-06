@@ -8,6 +8,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 import budgets as bg
+import subscriptions
 import streamlit as st
 from tests.test_budgets import MID_OCT, _pid, shop  # noqa: F401  (shop is a fixture)
 from tests.test_finance_agent import agent_db, money  # noqa: F401  (fixtures the shop fixture needs)
@@ -84,8 +85,9 @@ def test_the_six_month_chart_says_its_budget_line_is_todays(shop, monkeypatch):
 
 
 def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
-    """The page reads the payment ledger once for all its months: one read on a cold load, and none when
-    the month changes or the page is rerun for the same month."""
+    """The page reads the payment ledger once for all its months, and once for the subscriptions' payments:
+    two reads on a cold load, and none when the month changes or the page is rerun for the same month."""
+    subscriptions.upsert_subscription("Zara", 60, "monthly", "Zara")
     _set_shopping_budget(shop, 50)
     reads = []
 
@@ -98,11 +100,11 @@ def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):
     monkeypatch.setattr(bg, "get_con", lambda: Counting())
     st.cache_data.clear()
     at = _budget_page(monkeypatch)
-    assert len(reads) == 1
+    assert len(reads) == 2
     at.selectbox(key="budget_month").set_value(date(2026, 9, 1)).run()
-    assert not at.exception and len(reads) == 1
+    assert not at.exception and len(reads) == 2
     at.run()                                    # a second rerun with the same month
-    assert not at.exception and len(reads) == 1
+    assert not at.exception and len(reads) == 2
 
 
 def test_the_alert_history_lists_every_alert_by_month_with_none_cut_off(shop, monkeypatch):
@@ -149,3 +151,19 @@ def test_the_history_bars_and_pace_marker_use_a_colour_that_shows_on_the_dark_th
     assert all("#1f3a5f" not in c for c in charts)
     assert "#3498db" in charts[-1]        # the history bars
     assert "#3498db" in charts[0]         # the pace marker and its legend entry
+
+
+def test_the_bars_label_an_over_budget_category_as_well_as_the_budget_line(shop, monkeypatch):
+    _set_shopping_budget(shop, 50)                          # £60 spent: over
+    spec = _budget_page(monkeypatch).get("plotly_chart")[0].proto.spec
+    assert "+20% over" in spec and '"text":"budget"' in spec
+
+
+
+def test_budget_card_figures_size_to_their_card(shop, monkeypatch):
+    """Budget cards use the same fit-to-card figure as the other pages, so a long figure is not cut off."""
+    _set_shopping_budget(shop, 50)
+    at = _budget_page(monkeypatch)
+    figures = [md.value for md in at.markdown if "font-variant-numeric:tabular-nums" in md.value]
+    assert figures, "expected card figures on the Budget page"
+    assert all("font-size:clamp(0.8rem,16cqw,1.6rem)" in v and "container-type:inline-size" in v for v in figures)

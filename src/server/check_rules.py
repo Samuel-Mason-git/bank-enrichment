@@ -1,7 +1,8 @@
 from server_db import get_con
 from typing import NamedTuple
 import logging
-import re
+
+from text_match import text_matches  # in src/pipeline, which every caller has on its path
 
 log = logging.getLogger(__name__)
 
@@ -49,12 +50,8 @@ def _extract_field(data, match_field: str):
 
 
 def _matches(field_value, match_type: str, match_value: str) -> bool:
-    if match_type == "exact":
-        return str(field_value).lower() == match_value.lower()
-    if match_type == "contains":
-        return match_value.lower() in str(field_value).lower()
-    if match_type == "regex":
-        return bool(re.search(match_value, str(field_value), re.IGNORECASE))
+    if match_type in ("exact", "contains", "regex"):
+        return text_matches(str(field_value), match_type, match_value)
     if match_type == "amount_range":
         low, high = match_value.split("-")
         return round(float(low) * 100) <= abs(int(field_value)) <= round(float(high) * 100)
