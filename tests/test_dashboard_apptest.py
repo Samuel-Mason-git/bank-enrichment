@@ -1551,6 +1551,21 @@ def test_no_so_far_label_when_the_range_ends_in_a_past_month(db):
     assert not any("so far" in m for m in frame.value["Month"])
 
 
+def test_budget_page_names_all_spend_including_unclassified_spend(db):
+    """The Budget page's all-spend line is the Overview's Spend for the month, unclassified payments included."""
+    database_functions._seed_taxonomy()
+    month = datetime.now().replace(day=1, hour=12, minute=0, second=0, microsecond=0)
+    when = month.strftime("%Y-%m-%d %H:%M:%S")
+    insert_transaction(db, "bg_classified", amount=-40, created_at=when, merchant_name="Tesco",
+                       llm_category="Food & Drink", llm_subcategory="Groceries")
+    insert_transaction(db, "bg_unclassified", amount=-7, created_at=when, merchant_name="Corner Shop")
+    at = _app("budget")
+    assert not at.exception
+    captions = [c.value for c in at.caption]
+    assert any(c.startswith(f"All spend in {month:%B}: £47.00") and "of which unclassified £7.00" in c
+               and "£47.00 of it is outside" in c
+               and "same as the Overview's Spend" in c for c in captions), captions
+
 def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
     """DONE test for UI plan item 1: with a range that includes the current month, every Over Time
     chart that shows it labels it "(so far)" on x, never the bare year-month; past months stay plain."""

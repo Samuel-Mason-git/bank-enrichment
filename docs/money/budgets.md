@@ -4,7 +4,7 @@
 
 A budget is a monthly amount for one spending category, for example Food & Drink £500. Only spending categories can have one. Income, savings, investments and transfers can't.
 
-**What counts.** A category's spending is its outgoing spend-role money, the same way the Overview counts it. Transfers, pot moves and refunds never use up a budget. Skipped transactions are left out. An unclassified payment counts once it's classified.
+**What counts.** A category's spending is its outgoing spend-role money, the same way the Overview counts it. Transfers, pot moves and refunds never use up a budget. Skipped transactions are left out. An unclassified payment is counted in the month's all-spend figure, which is the Overview's Spend; it counts against a category's budget once it's classified. The Budget page names the all-spend figure, how much of it is unclassified, and how much sits outside the budgeted categories.
 
 **Fixed costs.** Payments to your confirmed [subscriptions](dashboard.md) (add rent there if it isn't one) are known in advance, so a budget keeps them apart:
 - **Still due** is what is expected before the month ends. **Free to spend** is the budget minus spent and still due.
