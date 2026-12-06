@@ -106,7 +106,8 @@ def find_transactions(args: dict) -> dict:
     return out
 def list_subscriptions(args: dict) -> dict:
     monthly_factor = {"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
-    subs = _q("SELECT name, merchant_name, amount, frequency, active FROM subscriptions ORDER BY active DESC, name")
+    subs = _q("""SELECT name, merchant_name, match_field, match_type, amount, frequency, active FROM subscriptions
+               ORDER BY active DESC, name""")
     for s in subs:
         s["per_month"] = float(s["amount"]) * monthly_factor[s["frequency"]]
     active = [s for s in subs if s["active"]]
@@ -210,6 +211,7 @@ def get_budgets(args: dict) -> dict:
            "share_of_month_gone": round(mb.pace, 2),
            "budgets": [{"category": st.category, "budget": st.budget, "spent": st.spent, "left": st.left,
                         "used": f"{st.used:.0%}", "projected_month_end": st.projected,
+                        "fixed_costs_paid": st.fixed_paid, "still_due": st.due, "free_after_due": st.free,
                         "status": st.state, "note": st.note} for st in mb.statuses],
            "no_budget": [_clean({"category": u["category"], "spent": u["spent"], "suggested": u["suggested"]})
                          for u in mb.unbudgeted]}
@@ -321,7 +323,7 @@ TOOLS = [
             "monzo_category, llm_category (parent category), llm_subcategory, role (spend | income | investment | "
             "saving | transfer | excluded), skipped (BOOLEAN: leave skipped rows out, as the dashboard does). "
             "Totals must follow the role rules in get_totals' description -- never sum transfers into spend. "
-            "The only other tables it can read: subscriptions (name, merchant_name, amount, frequency, active), "
+            "The only other tables it can read: subscriptions (name, merchant_name, match_field, match_type, amount, frequency, active), "
             "parent_categories, subcategories, category_roles and budgets (parent_id, monthly_amount)."
         ),
         "input_schema": {
@@ -337,7 +339,8 @@ BUDGET_TOOLS = [
         "description": (
             "The user's monthly budgets (one per spending parent category) for a month, default this one: each "
             "budget, spent so far, left, used %, where it's heading by month end at the rate so far, and a status "
-            "(ok, pace = heading more than 10% over, near = 80% used, over). Spent counts as the dashboard counts "
+            "(ok, pace = heading more than 10% over, near = 80% used, over = spent plus subscriptions still due "
+            "exceeds it; near and pace are judged on what is left after fixed costs). Spent counts as the dashboard counts "
             "spend. Also lists spending categories with no budget, with a suggested amount (the average of the last "
             "three full months). Use it for 'am I on track', 'what's left for…', 'how are my budgets'."
         ),

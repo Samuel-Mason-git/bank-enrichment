@@ -40,12 +40,21 @@ def render(ctx: dict) -> dict:
     p_pounds = st.number_input(
         "A price change counts from (£)", min_value=float(AS.SUB_PRICE_POUNDS.low),
         max_value=float(AS.SUB_PRICE_POUNDS.high), value=float(read_setting(AS.SUB_PRICE_POUNDS)), step=0.10,
-        format="%.2f", key="sub_price_pounds", disabled=not p_on,
+        format="%.2f", key="sub_price_pounds",
     )
     p_percent = st.number_input(
         "…and from (% of the amount)", min_value=float(AS.SUB_PRICE_PERCENT.low),
         max_value=float(AS.SUB_PRICE_PERCENT.high), value=float(read_setting(AS.SUB_PRICE_PERCENT)), step=1.0,
-        format="%.1f", key="sub_price_percent", disabled=not p_on,
+        format="%.1f", key="sub_price_percent",
+    )
+    r_on = st.toggle("Ask me to update a price that has repeated", value=bool(read_setting(AS.SUB_REPRICE_ON)),
+                     key="sub_reprice_on",
+                     help="A Telegram question with Update and Keep buttons. Nothing changes without a tap. It uses "
+                          "the two price-change amounts above.")
+    r_count = st.number_input(
+        "Payments in a row at the new price before asking", min_value=int(AS.SUB_REPRICE_COUNT.low),
+        max_value=int(AS.SUB_REPRICE_COUNT.high), value=int(read_setting(AS.SUB_REPRICE_COUNT)), step=1,
+        key="sub_reprice_count", disabled=not r_on,
     )
     m_on = st.toggle("Tell me when a payment is missed", value=bool(read_setting(AS.SUB_MISSED_ON)), key="sub_missed_on")
     m_grace = st.number_input(
@@ -63,6 +72,8 @@ def render(ctx: dict) -> dict:
             app_settings.save(AS.SUB_PRICE_ON, bool(p_on))
             app_settings.save(AS.SUB_PRICE_POUNDS, float(p_pounds))
             app_settings.save(AS.SUB_PRICE_PERCENT, float(p_percent))
+            app_settings.save(AS.SUB_REPRICE_ON, bool(r_on))
+            app_settings.save(AS.SUB_REPRICE_COUNT, int(r_count))
             app_settings.save(AS.SUB_MISSED_ON, bool(m_on))
             app_settings.save(AS.SUB_MISSED_GRACE, int(m_grace))
         except ValueError as e:

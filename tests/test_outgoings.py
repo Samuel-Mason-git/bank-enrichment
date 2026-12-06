@@ -23,7 +23,7 @@ def _sub(id, name, amount, frequency, active=True):
 
 # ── Next 30 days (pure) ────────────────────────────────────────────────────────
 
-def test_a_monthly_charge_is_last_paid_plus_thirty_days():
+def test_a_monthly_charge_is_the_same_day_next_month():
     up = og.upcoming_charges([_sub(1, "Netflix", 10.99, "monthly")], {1: date(2026, 11, 20)}, TODAY)
     assert [(c.name, c.date, c.amount, c.estimated) for c in up.charges] == [
         ("Netflix", date(2026, 12, 20), 10.99, True)]
@@ -56,8 +56,8 @@ def test_an_inactive_subscription_is_left_out():
 
 def test_a_date_already_past_moves_on_and_a_subscription_never_paid_has_no_date():
     up = og.upcoming_charges([_sub(1, "Late", 10, "monthly"), _sub(2, "New", 9, "monthly")],
-                             {1: date(2026, 10, 1)}, TODAY)        # due 31 Oct, then 30 Nov, then 30 Dec
-    assert [c.date for c in up.charges] == [date(2026, 12, 30)]
+                             {1: date(2026, 10, 1)}, TODAY)        # 1 Nov is long gone; 1 Dec is 4 days late
+    assert [c.date for c in up.charges] == [date(2026, 12, 1), date(2027, 1, 1)]
     assert up.undated == ["New"]
 
 
