@@ -190,7 +190,7 @@ def _clamped(day):
 
 
 def _step_month(delta):
-    """◀ / ▶: the whole calendar month before or after the month the range ends in."""
+    """‹ / ›: the whole calendar month before or after the month the range ends in."""
     shown_to = max(st.session_state["date_from"], st.session_state["date_to"])
     first = add_months(shown_to.replace(day=1), delta)
     st.session_state["date_from"] = _clamped(first)
