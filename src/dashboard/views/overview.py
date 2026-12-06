@@ -66,25 +66,25 @@ actual_sr_d = (
 
 delta_direction = {
     "Income": "normal", "Spend": "inverse", "Net": "normal",
-    "Savings Rate": "normal", "Invested": "normal", "Saved": "normal",
+    "Net %": "normal", "Invested": "normal", "Saved": "normal",
     "Transferred / Excluded": "neutral",
 }
 all_tooltips = {
     "All money in": "Every payment with a positive amount, whatever its category or role. Savings, investments and transfers coming in are in it too.",
     "All money out": "Every payment with a negative amount, as a positive figure, whatever its category or role. Savings, investments and transfers going out are in it too.",
     "All net": "All money in minus all money out.",
-    "All savings rate": "All net as a percentage of all money in.",
+    "All Net %": "All net as a percentage of all money in.",
 }
 actual_static_tooltips = {
     "Net": "Actual Income minus Actual Spend.",
-    "Savings Rate": "Actual Net as a percentage of Actual Income.",
+    "Net %": "Actual Net as a percentage of Actual Income.",
 }
 # (card label, colour and direction key, value, change vs previous period, is a percentage)
 all_metrics = [
     ("All money in", "Income", allio["money_in"], allio_d["money_in"], False),
     ("All money out", "Spend", allio["money_out"], allio_d["money_out"], False),
     ("All net", "Net", allio["net"], allio_d["net"], False),
-    ("All savings rate", "Savings Rate", allio["savings_rate"], allio_sr_d, True),
+    ("All Net %", "Net %", allio["savings_rate"], allio_sr_d, True),
 ]
 
 # Transferred/Excluded only shows its outgoing side by default -- but it
@@ -104,7 +104,7 @@ actual_rows = [
     ("Income", "Income", actual["income"], actual_d["income"], income_mask, False),
     ("Spend", "Spend", actual["spend"], actual_d["spend"], spend_mask, False),
     ("Net", "Net", actual["net"], actual_d["net"], None, False),
-    ("Savings Rate", "Savings Rate", actual["savings_rate"], actual_sr_d, None, True),
+    ("Net %", "Net %", actual["savings_rate"], actual_sr_d, None, True),
     ("Invested", "Invested", actual["invested"], actual_d["invested"], invest_mask, False),
     ("Saved", "Saved", actual["saved"], actual_d["saved"], saving_mask, False),
     (excluded_label, "Transferred / Excluded", actual["excluded"], actual_d["excluded"], excluded_mask, False),
@@ -140,7 +140,7 @@ if not _range_empty:
         "it counts as — e.g. refunds and transfers don't count as Income here.",
         "counted by category role",
     )
-    # Income/Spend/Net/Savings Rate first; where the money went besides spending on the row below.
+    # Income/Spend/Net/Net % first; where the money went besides spending on the row below.
     _card_rows([
         (label, _fmt(act_val, is_pct), row_colors[color_key],
          _categories_for(mask) if mask is not None else actual_static_tooltips[color_key],
@@ -258,8 +258,8 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
         )
         _monthly["Net"] = (_monthly["_income"] - _monthly["_spend"]).round(2)
         _per_income = _monthly["_income"].where(_monthly["_income"] > 0)
-        _monthly["Savings Rate"] = _monthly["Net"] / _per_income * 100
-        _monthly["Put aside"] = _monthly["_saved"] / _per_income * 100
+        _monthly["Net %"] = _monthly["Net"] / _per_income * 100
+        _monthly["Saved %"] = _monthly["_saved"] / _per_income * 100
         _monthly["Investment Rate"] = _monthly["_invested"] / _per_income * 100
         _monthly = _monthly.rename(columns={
             "_month": "Month", "_income": "Income",
@@ -271,20 +271,20 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
         _monthly["Month"] = _monthly["Month"].map(lambda m: label_so_far(m, _so_far))
         _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
         st.caption("Actual basis: Income and Spend count by category role, as the Actual cards do. "
-                   "Net and Savings Rate follow from them.")
+                   "Net and Net % follow from them.")
         st.dataframe(
             _monthly[["Month", "Income", "Spend", "Invested", "Saved",
-                      "Net", "Savings Rate", "Put aside", "Investment Rate"]],
+                      "Net", "Net %", "Saved %", "Investment Rate"]],
             hide_index=True, width="stretch",
             column_config={
                 "Income": _money("Income"), "Spend": _money("Spend"),
                 "Invested": _money("Invested", "Net into investments; negative = taken back out."),
                 "Saved": _money("Saved", "Net into savings pots; negative = taken back out."),
                 "Net": _money("Net", "Income minus Spend."),
-                "Savings Rate": st.column_config.NumberColumn(
-                    "Savings Rate", format="%.1f%%", help="Net as a share of Income."),
-                "Put aside": st.column_config.NumberColumn(
-                    "Put aside", format="%.1f%%",
+                "Net %": st.column_config.NumberColumn(
+                    "Net %", format="%.1f%%", help="Net as a share of Income."),
+                "Saved %": st.column_config.NumberColumn(
+                    "Saved %", format="%.1f%%",
                     help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Investment Rate": st.column_config.NumberColumn(
                     "Investment Rate", format="%.1f%%", help="Invested as a share of Income."),
