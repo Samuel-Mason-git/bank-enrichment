@@ -13,7 +13,7 @@ The sidebar holds the filters shared by Overview, Over Time, Transactions, Categ
 Every other page works on its own (Budget on its own month, Ask on the dates in the question) and has no sidebar,
 so it gets the full width. The filters are kept while you visit those pages.
 
-- **Period**: a quick preset (This month, Last month and so on), and a month stepper (‹ November 2026 ›) that walks
+- **Period**: a quick preset (This month, Last month, and 3, 6 or 12 months, which are whole calendar months ending with this month), and a month stepper (‹ November 2026 ›) that walks
   one calendar month at a time. "Custom dates" holds the start and end boxes; "Reset date range" appears
   once they differ from the preset.
 - **Find**: a text search across merchant, payee, description and context, and an **Exclude** list for hiding noise:

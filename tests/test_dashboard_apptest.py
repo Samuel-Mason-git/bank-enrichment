@@ -1483,6 +1483,19 @@ def test_reset_button_only_appears_once_the_dates_differ_from_the_preset(db):
     assert [b for b in at.sidebar.button if b.label == "Reset date range"]
 
 
+def test_month_presets_start_on_the_first_of_a_calendar_month(db):
+    """"3 months" is this month and the two before it, whole months, not a rolling 91 days."""
+    from budgets import add_months
+    _seed_date_spread(db)
+    at = _app("transactions")
+    for label, back in (("3 months", 2), ("6 months", 5), ("12 months", 11)):
+        at.sidebar.radio(key="date_preset").set_value(label).run()
+        assert not at.exception
+        wanted = add_months(date.today().replace(day=1), -back)
+        # Clamped into the first payment on record (2026-01-05) like every preset.
+        assert at.sidebar.date_input(key="date_from").value == min(max(wanted, date(2026, 1, 5)), date(2026, 9, 25))
+
+
 def test_export_csv_is_on_the_transactions_page_not_in_the_sidebar(db):
     _seed_date_spread(db)
     at = _app("transactions")

@@ -173,9 +173,10 @@ _last_month_start = _last_month_end.replace(day=1)
 presets = {
     "All time":   (min_date, max_date),
     "YTD":        (date(today.year, 1, 1), today),
-    "12 months":  (today - timedelta(days=365), today),
-    "6 months":   (today - timedelta(days=183), today),
-    "3 months":   (today - timedelta(days=91), today),
+    # Whole calendar months, the current one (so far) included: "3 months" is this month and the two before it.
+    "12 months":  (add_months(today.replace(day=1), -11), today),
+    "6 months":   (add_months(today.replace(day=1), -5), today),
+    "3 months":   (add_months(today.replace(day=1), -2), today),
     "This month": (today.replace(day=1), today),
     "Last month": (_last_month_start, _last_month_end),
 }
