@@ -10,6 +10,7 @@ import pandas as pd
 # src/server: matching is the server's own check_rules, so the Rules page and the
 # webhook can never disagree about what a rule catches.
 from check_rules import conditions_match, payload_field
+from outgoings import payee_matches, usual_latest
 
 FREQ_MONTHLY ={"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1, "annual": 1 / 12}
 
@@ -303,36 +304,32 @@ def sanitize_classification_edit(new_category: str | None, new_subcategory: str 
     return new_category, subcategory
 
 
+def _payments_of(sub: dict, df: pd.DataFrame, loose: bool = False) -> pd.DataFrame:
+    """The money-out rows whose text is this subscription's (outgoings.payee_matches)."""
+    out = df[df["amount"] < 0]
+    blank = [None] * len(out)
+    columns = [out[c] if c in out.columns else blank for c in ("merchant_name", "counterparty_name", "description")]
+    mine = [payee_matches(sub, m, c, d, loose=loose) for m, c, d in zip(*columns)]
+    return out[pd.Series(mine, index=out.index, dtype=bool)]   # a bare empty list would pick no columns
+
+
 def should_deactivate_subscription(sub: dict, df: pd.DataFrame, cutoff: pd.Timestamp) -> bool:
-    """A subscription auto-deactivates if no matching spend transaction has
-    landed since `cutoff`. Matches by literal substring — NOT regex, since
-    merchant/subscription names are free text and may contain characters
-    (parentheses, periods, etc.) that would otherwise be misinterpreted as
-    regex syntax or silently produce wrong matches. Matches against
-    merchant_name OR counterparty_name (see merchant_display_name) -- a real,
-    still-active subscription paid via a counterparty-only transaction would
-    otherwise never find a match and get auto-deactivated every render."""
-    match_name = sub["merchant_name"] or sub["name"]
-    display = merchant_display_name(df)
-    last_txn = df[
-        display.str.contains(match_name, case=False, na=False, regex=False) &
-        (df["amount"] < 0)
-    ]["created_at"].max()
+    """A subscription auto-deactivates if no matching spend transaction has landed since `cutoff`. Matched as
+    its payments are (merchant, payee or description, or what was chosen for it), but loosely when no kind of
+    match was chosen: text containing it is enough to keep it on. Never regex unless that was chosen, as
+    names are free text."""
+    last_txn = _payments_of(sub, df, loose=True)["created_at"].max()
     return pd.isna(last_txn) or last_txn < cutoff
 
 
 def latest_payment(df: pd.DataFrame, sub: dict) -> tuple[float, pd.Timestamp] | None:
-    """The newest payment to a subscription's merchant, matched as the price alert matches it: the payee
-    (merchant name, else counterparty name) equal to the subscription's merchant name, or its name when it
-    has none. Skipped payments and money in are left out. Returns (amount paid, when), or None when no
+    """The latest payment to a subscription, found as the price alert finds it (outgoings.payee_matches and
+    usual_latest). Skipped payments and money in are left out. Returns (amount paid, when), or None when no
     payment has been seen."""
-    target = sub["merchant_name"] if sub["merchant_name"] is not None else sub["name"]
-    payee = df["merchant_name"].fillna(df["counterparty_name"])
-    paid = df[(df["amount"] < 0) & (df["skipped"] != True) & (payee == target)]
-    if paid.empty:
-        return None
-    latest = paid.loc[paid["created_at"].idxmax()]
-    return -float(latest["amount"]), latest["created_at"]
+    paid = _payments_of(sub, df[df["skipped"] != True])
+    found = [(when, -float(amount)) for when, amount in zip(paid["created_at"], paid["amount"])]
+    at = usual_latest(sub, found)
+    return None if at is None else (found[at][1], found[at][0])
 
 
 # ── Rules ─────────────────────────────────────────────────────────────────────

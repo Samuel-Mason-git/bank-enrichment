@@ -18,8 +18,11 @@ UNUSUAL_MIN_GAP = Setting("unusual_payments_min_gap", 5.0, 0, 100)
 SUB_PRICE_ON = Setting("subscription_price_on", True)
 SUB_PRICE_POUNDS = Setting("subscription_price_pounds", 0.50, 0, 50)
 SUB_PRICE_PERCENT = Setting("subscription_price_percent", 5.0, 0, 50)
+SUB_REPRICE_ON = Setting("subscription_reprice_on", True)
+SUB_REPRICE_COUNT = Setting("subscription_reprice_payments", 3, 2, 6)
 SUB_MISSED_ON = Setting("subscription_missed_on", True)
 SUB_MISSED_GRACE = Setting("subscription_missed_grace_days", 7, 0, 60)
 
 ALL = [UNUSUAL_ON, UNUSUAL_LEVEL, UNUSUAL_MIN_HISTORY, UNUSUAL_MIN_GAP,
-       SUB_PRICE_ON, SUB_PRICE_POUNDS, SUB_PRICE_PERCENT, SUB_MISSED_ON, SUB_MISSED_GRACE]
+       SUB_PRICE_ON, SUB_PRICE_POUNDS, SUB_PRICE_PERCENT, SUB_REPRICE_ON, SUB_REPRICE_COUNT, SUB_MISSED_ON,
+       SUB_MISSED_GRACE]

@@ -7,20 +7,27 @@ def get_subscriptions() -> list[dict]:
     return _rows("SELECT * FROM subscriptions ORDER BY active DESC, name ASC")
 
 
-def upsert_subscription(name: str, amount: float, frequency: str, merchant_name: str | None = None) -> int:
+def upsert_subscription(name: str, amount: float, frequency: str, merchant_name: str | None = None,
+                        match_field: str | None = None, match_type: str | None = None) -> int:
+    """`merchant_name` is the text its payments are found by (the name, if none); `match_field` and
+    `match_type` say where and how to look (outgoings.MATCH_FIELDS, MATCH_TYPES; None is the default)."""
     con = get_con()
     return insert_with_next_id(
         con,
-        """INSERT INTO subscriptions (id, name, merchant_name, amount, frequency, active, created_at)
-           VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM subscriptions), %s, %s, %s, %s, TRUE, %s) RETURNING id""",
-        [name, merchant_name, amount, frequency, _now()], "subscriptions",
+        """INSERT INTO subscriptions (id, name, merchant_name, amount, frequency, active, created_at,
+                                      match_field, match_type)
+           VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM subscriptions), %s, %s, %s, %s, TRUE, %s, %s, %s)
+           RETURNING id""",
+        [name, merchant_name, amount, frequency, _now(), match_field, match_type], "subscriptions",
     )
 
 
-def update_subscription(sub_id: int, name: str, amount: float, frequency: str, merchant_name: str | None = None) -> None:
+def update_subscription(sub_id: int, name: str, amount: float, frequency: str, merchant_name: str | None = None,
+                        match_field: str | None = None, match_type: str | None = None) -> None:
     get_con().execute(
-        "UPDATE subscriptions SET name = %s, merchant_name = %s, amount = %s, frequency = %s WHERE id = %s",
-        [name, merchant_name, amount, frequency, sub_id]
+        """UPDATE subscriptions SET name = %s, merchant_name = %s, amount = %s, frequency = %s,
+                                    match_field = %s, match_type = %s WHERE id = %s""",
+        [name, merchant_name, amount, frequency, match_field, match_type, sub_id]
     )
 
 

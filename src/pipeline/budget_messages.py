@@ -4,14 +4,14 @@
   bars, daily (each morning) or weekly (Mondays) -- or off -- as chosen on the
   Budget page. The worker's first run of the day is at 08:00, so a daily
   digest is there when you wake up.
-- Alerts, each at most once per category per month: 80% used, over budget,
-  and off pace (from day 7, heading for more than 10% over). Which of them you
-  get is also chosen on the Budget page.
+- Alerts, each at most once per category per month: 80% used, over budget
+  (counting subscriptions still due), and off pace (from day 7, heading for
+  more than 10% over). Which of them you get is also chosen on the Budget page.
 
 Nothing is sent while there are no budgets."""
 import html
 import logging
-from datetime import datetime
+from datetime import date, datetime
 
 import budgets as bg
 import telegram_charts as charts
@@ -20,19 +20,44 @@ from alerts import send_telegram, send_telegram_photo
 log = logging.getLogger(__name__)
 
 ICONS = {"over": "🔴", "near": "🟠", "pace": "🟠", "ok": "🟢"}
+CHARGES_LISTED = 6   # the most "still to come" charges named in the budget message
 
 
 def _e(text: str) -> str:
     return html.escape(str(text), quote=False)
 
 
+def _charges(charges: list, today: date) -> str:
+    """'EE £35 (~12th), Rent £900 (expected 1 Dec, not in yet)'."""
+    out = []
+    for c in charges[:CHARGES_LISTED]:
+        when = f"expected {c.date.day} {c.date:%b}, not in yet" if c.date < today else f"~{bg.ordinal(c.date.day)}"
+        out.append(f"{_e(c.name)} £{c.amount:,.0f} ({when})")
+    rest = charges[CHARGES_LISTED:]
+    if rest:
+        out.append(f"and {len(rest)} more, £{sum(c.amount for c in rest):,.0f}")
+    return ", ".join(out)
+
+
 def digest_text(mb: bg.MonthBudgets) -> str:
     used = mb.spent / mb.budgeted if mb.budgeted else 0
     lines = [f"📊 <b>Budgets, {mb.month:%B}</b> · day {mb.day} of {mb.days}",
              f"£{mb.spent:,.0f} of £{mb.budgeted:,.0f} spent ({used:.0%}), "
-             f"with {mb.pace:.0%} of the month gone.", ""]
+             f"with {mb.pace:.0%} of the month gone."]
+    if mb.due:
+        lines.append(f"£{mb.due:,.0f} still due · " + (f"£{mb.free:,.0f} free to spend" if mb.free >= 0
+                                                      else f"£{-mb.free:,.0f} more than budgeted"))
+    lines.append("")
     for s in mb.statuses:
         lines.append(f"{ICONS[s.state]} <b>{_e(s.category)}</b>: £{s.spent:,.0f} of £{s.budget:,.0f} · {_e(s.note)}")
+    elsewhere = sorted((c for u in mb.unbudgeted for c in u["due_charges"]), key=lambda c: (c.date, c.name.lower()))
+    if mb.due_charges or elsewhere:
+        today = mb.month.replace(day=mb.day)
+        lines.append("")
+        if mb.due_charges:
+            lines.append("Still to come: " + _charges(mb.due_charges, today))
+        if elsewhere:
+            lines.append("Not budgeted, still due: " + _charges(elsewhere, today))
     others = [u for u in mb.unbudgeted if u["spent"] > 0][:3]
     if others:
         lines.append("")
@@ -48,17 +73,28 @@ def week_alert_text(total: float, limit: float, today) -> str:
 def alert_text(s: bg.BudgetStatus, kind: str, mb: bg.MonthBudgets) -> str:
     to_go = mb.days - mb.day
     left = f"{to_go} day{'s' if to_go != 1 else ''} left in {mb.month:%B}"
-    if kind == "early":
-        return (f"🟡 <b>{_e(s.category)} is halfway through its budget</b>\n"
-                f"£{s.spent:,.2f} of £{s.budget:,.0f}: £{s.left:,.2f} left, with {left}.")
+    fixed = s.fixed_paid + s.due
+    due = f" £{s.due:,.2f} is still due." if s.due else ""
+    if kind == "over" and s.spent <= s.budget:
+        return (f"🔴 <b>{_e(s.category)} will go over budget</b>\n"
+                f"£{s.spent:,.2f} spent and £{s.due:,.2f} still due, against £{s.budget:,.0f}: "
+                f"£{-s.free:,.2f} over, with {left}.")
     if kind == "over":
         return (f"🔴 <b>{_e(s.category)} is over budget</b>\n"
-                f"£{s.spent:,.2f} of £{s.budget:,.0f}: £{-s.left:,.2f} over, with {left}.")
-    if kind == "near":
-        return (f"🟠 <b>{_e(s.category)} is at {s.used:.0%} of its budget</b>\n"
-                f"£{s.spent:,.2f} of £{s.budget:,.0f}: £{s.left:,.2f} left, with {left}.")
+                f"£{s.spent:,.2f} of £{s.budget:,.0f}: £{-s.left:,.2f} over, with {left}.{due}")
+    if kind in ("early", "near"):
+        icon = "🟡" if kind == "early" else "🟠"
+        if not fixed:
+            what = "is halfway through its budget" if kind == "early" else f"is at {s.used:.0%} of its budget"
+            return (f"{icon} <b>{_e(s.category)} {what}</b>\n"
+                    f"£{s.spent:,.2f} of £{s.budget:,.0f}: £{s.left:,.2f} left, with {left}.")
+        share = "is halfway through" if kind == "early" else f"has used {s.room_used:.0%} of"
+        return (f"{icon} <b>{_e(s.category)} {share} what's left after fixed costs</b>\n"
+                f"£{s.other:,.2f} of £{s.room:,.2f} (fixed costs take £{fixed:,.2f} of the £{s.budget:,.0f}): "
+                f"£{s.free:,.2f} free, with {left}.{due}")
+    spent = f"£{s.spent:,.2f} of £{s.budget:,.0f}" + (f" (fixed costs, paid and due: £{fixed:,.2f})" if fixed else "")
     return (f"🟠 <b>{_e(s.category)} is spending ahead of pace</b>\n"
-            f"£{s.spent:,.2f} of £{s.budget:,.0f} with {mb.pace:.0%} of {mb.month:%B} gone: at this rate it ends the "
+            f"{spent} with {mb.pace:.0%} of {mb.month:%B} gone: at this rate it ends the "
             f"month around £{s.projected:,.0f}, £{s.projected - s.budget:,.0f} over.")
 
 

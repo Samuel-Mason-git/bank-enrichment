@@ -8,6 +8,8 @@ from ui import _fmt, _card_rows, row_colors, so_far_month, label_so_far
 from page_context import shared
 
 filtered, date_from, date_to = shared('filtered_lines', 'date_from', 'date_to')
+# The unfinished current month, marked on every chart's x axis as well as the table.
+_current_month = so_far_month(date_to)
 
 
 st.caption(
@@ -47,8 +49,10 @@ def _every_month(monthly: pd.DataFrame, group: str) -> pd.DataFrame:
         return monthly
     months = sorted(filtered["month"].unique())
     grid = pd.MultiIndex.from_product([months, monthly[group].unique()], names=["Month", group])
-    return (monthly.set_index(["Month", group])["Amount"]
-            .reindex(grid, fill_value=0).reset_index())
+    out = (monthly.set_index(["Month", group])["Amount"]
+           .reindex(grid, fill_value=0).reset_index())
+    out["Month"] = out["Month"].map(lambda m: label_so_far(m, _current_month))
+    return out
 
 def _time_chart_pair(key_prefix: str, metric: str, sign: str):
     """Monthly category + subcategory trend lines for one metric, restricted
@@ -170,7 +174,7 @@ if not filtered.empty:
     )
 
     st.subheader("Averages")
-    _so_far = so_far_month(date_to)
+    _so_far = _current_month
     _caption = f"Mean across the {len(monthly_totals_raw)} month(s) in range."
     if _so_far in set(monthly_totals_raw["Month"]):
         _name = pd.to_datetime(_so_far, format="%Y-%m").strftime("%B %Y")
@@ -210,6 +214,7 @@ if not filtered.empty:
     st.subheader("Net %, investment rate and net over time")
 
     sr_chart = monthly_totals_raw[monthly_totals_raw["Income"] > 0].copy()
+    sr_chart["Month"] = sr_chart["Month"].map(lambda m: label_so_far(m, _current_month))
     if len(sr_chart) > 1:
         sr_chart["Actual Savings"] = sr_chart["Income"] - sr_chart["Spend"]
         fig_sr = px.line(sr_chart, x="Month", y="Net %",
@@ -253,7 +258,8 @@ if not filtered.empty:
             return
         values = monthly_totals_raw[column]
         fig = go.Figure(go.Bar(
-            x=monthly_totals_raw["Month"], y=values, name=column,
+            x=monthly_totals_raw["Month"].map(lambda m: label_so_far(m, _current_month)),
+            y=values, name=column,
             marker_color=[color if v >= 0 else "#e67e22" for v in values],
             hovertemplate="%{x}: £%{y:,.2f}<extra></extra>",
         ))
