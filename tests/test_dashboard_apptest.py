@@ -1529,3 +1529,46 @@ def test_no_so_far_label_when_the_range_ends_in_a_past_month(db):
     overview = _app()
     frame = next(d for d in overview.dataframe if "Put aside" in d.value.columns)
     assert not any("so far" in m for m in frame.value["Month"])
+
+
+def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
+    """DONE test for UI plan item 1: with a range that includes the current month, every Over Time
+    chart that shows it labels it "(so far)" on x, never the bare year-month; past months stay plain."""
+    database_functions._seed_taxonomy()
+    now = datetime.now().replace(microsecond=0)
+    this_month = now.strftime("%Y-%m")
+    last = (now.replace(day=1) - timedelta(days=1)).replace(day=1, hour=10)
+    for tx_id, when, amount, category in [
+        ("tx_last_pay", last, 200000, "Salary"), ("tx_last_shop", last, -6000, "Groceries"),
+        ("tx_now_pay", now, 200000, "Salary"), ("tx_now_shop", now, -3000, "Groceries"),
+    ]:
+        stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
+        write_to_db([{"id": tx_id, "payload": {"data": {
+            "amount": amount, "currency": "GBP", "description": category,
+            "category": "salary" if category == "Salary" else "groceries",
+            "merchant": {"name": "Tesco"}, "counterparty": {"name": ""}, "is_load": False,
+            "created": stamp + "Z", "settled": stamp + "Z"}},
+            "user_context": category.lower(), "skipped": False,
+            "received_at": stamp, "enriched_at": stamp}])
+        if category == "Salary":
+            update_classification(tx_id, "Income", "Salary", 1.0, "test")
+        else:
+            update_classification(tx_id, "Food & Drink", "Groceries", 1.0, "test")
+    over_time = _app("over_time")
+    assert not over_time.exception
+    specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    showing = [s for s in specs if this_month in s]
+    # Every chart that plots the current month carries the labelled form and not the bare one.
+    for spec in showing:
+        assert f"{this_month} (so far)" in spec
+        assert f"'{this_month}'" not in spec and f'"{this_month}"' not in spec
+    assert len(showing) >= 3, "expected the category, subcategory and savings rate charts"
+    assert any("Savings Rate" in s for s in showing)
+    assert not any(f"{last.strftime('%Y-%m')} (so far)" in s for s in specs)
+
+
+def test_over_time_chart_x_labels_have_no_so_far_for_a_past_range(db):
+    _seed(db)  # one payment on 2026-01-15, so "All time" ends then
+    over_time = _app("over_time")
+    assert not over_time.exception
+    assert not any("so far" in str(el.proto.spec) for el in over_time.get("plotly_chart"))
