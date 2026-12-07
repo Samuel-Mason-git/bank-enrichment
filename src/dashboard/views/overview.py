@@ -260,6 +260,48 @@ def _monthly_frame():
     return monthly
 
 
+def _payday_forecast(today):
+    """What's expected to go out before the next payday (outgoings.before_payday), from a year of the ledger.
+    The Budget page shows the same forecast in full. Read only."""
+    income, spend = outgoings.read_money(today - timedelta(days=366))
+    return outgoings.before_payday(income, spend, today)
+
+
+_payday_forecast = cached_read(_payday_forecast)
+
+
+# ── This month ─────────────────────────────────────────────────────────────────
+# Where you stand now, whatever range the sidebar shows: the cards above look back, this looks ahead.
+st.divider()
+_section("This month", "Where you stand today, whatever range is picked in the sidebar. Spend only, as the Actual "
+         "Spend card counts it. Payday is found from your regular income, so its date is an estimate.",
+         "from today, whatever the range")
+_today = bg.today_london()
+_month_cards = []
+try:
+    _f = _payday_forecast(_today)
+except Exception:
+    _f = None
+    st.caption("💷 The payday forecast couldn't be worked out just now.")
+if _f is not None and _f.status == "ok":
+    _days_to_pay = (_f.next_payday - _today).days
+    _month_cards += [
+        ("Still to go before payday", _fmt(_f.still_to_go), row_colors["Spend"],
+         f"Your usual spend in a pay cycle ({_fmt(_f.cycle_spend)}, the median of your last {_f.cycles_used}) minus "
+         f"the {_fmt(_f.spent_so_far)} spent since payday on {_f.last_payday:%d %b}.", ""),
+        ("Next payday", f"{_f.next_payday:%d %b}", row_colors["Income"],
+         f"{_days_to_pay} day{'s' if _days_to_pay != 1 else ''} away (an estimate, from the usual day your pay "
+         f"arrives). Last pay: {_fmt(_f.last_pay)}.", ""),
+    ]
+elif _f is not None and _f.status == "not_enough":
+    st.caption(f"💷 Payday forecast: {outgoings.NOT_ENOUGH_HISTORY.lower()} ({_f.cycles_used} of "
+               f"{outgoings.CYCLES_NEEDED} pay cycles at your current pay).")
+elif _f is not None:
+    st.caption("💷 No regular payday found yet, so there's no forecast to payday.")
+if _month_cards:
+    _card_rows(_month_cards, fit_width=True)
+_page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
+
 # ── Needs you ──────────────────────────────────────────────────────────────────
 # Only what's waiting on the owner, each line going to where it's sorted. "All clear" when nothing is.
 st.divider()
