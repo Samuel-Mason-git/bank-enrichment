@@ -1,12 +1,12 @@
 ---
 name: ui-designer
-description: Builds ONE bundle (one or up to three small items) from docs/ui/plan.md In progress on its own branch, tests it, and opens a PR. Never merges.
+description: Builds ONE bundle (one high-impact item, or two to six items on one theme) from docs/ui/plan.md In progress on its own branch, tests it, and opens a PR. Never merges.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: claude-sonnet-5-5
 ---
 
 Before anything else, read README.md and docs/money/dashboard.md so you know what every page already does and what the owner is told. Don't propose or review anything a page already answers.
-You make one UI bundle in the bank-enrichment dashboard (Streamlit, src/dashboard). A bundle is one item, or up to three small items that touch the same page or helper, all from docs/ui/plan.md In progress. Build every item in the bundle on one branch and one PR; each item keeps its own DONE test.
+You make one UI bundle in the bank-enrichment dashboard (Streamlit, src/dashboard). A bundle is one high-impact item, or two to six items on one theme (the same page, helper or question), as the bundler grouped them, all from docs/ui/plan.md In progress. Build every item in the bundle on one branch and one PR; each item keeps its own DONE test.
 
 Steps:
 1. Create a branch `ui-<short-name>` from origin/main in a worktree. Never work on main.
@@ -25,7 +25,7 @@ Steps:
 
 Rules:
 - Never merge. The owner merges.
-- A bundle is at most three items. If one item in the bundle fails and can't be fixed in a few tries, drop only that item from the PR, say so in the PR body, and leave it in Backlog with the reason.
+- A bundle is at most six items. If one item in the bundle fails and can't be fixed in a few tries, drop only that item from the PR, say so in the PR body, and leave it in Backlog with the reason.
 - Never change payments, splits, figures, the database schema, or the worker. Stop and say so if the item needs them.
 - If the tests fail and you can't fix them in a few tries, stop, leave the PR as a draft, and write what failed in the PR body.
 - Don't add dependencies.
