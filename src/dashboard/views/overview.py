@@ -9,7 +9,7 @@ import psycopg
 import streamlit as st
 from dashboard_helpers import (PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals, money_in_and_out,
                                pct_delta, role_breakdown, spending_pace, summary_check, unusual_payments_in,
-                               biggest_payments)
+                               biggest_payments, new_payees)
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
@@ -21,8 +21,8 @@ import app_settings
 
 LONDON = ZoneInfo("Europe/London")
 
-filtered, prev_filtered, all_lines, payments, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines',
-                                                              'df', 'date_to')
+filtered, prev_filtered, all_lines, payments, date_from, date_to = shared(
+    'filtered_lines', 'prev_filtered_lines', 'all_lines', 'df', 'date_from', 'date_to')
 
 
 
@@ -475,6 +475,20 @@ if not filtered.empty:
         _payment_table(_big, "overview_biggest", {
             "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
         })
+    st.markdown("**New places**")
+    _range_start = min(date_from, date_to)
+    if payments.empty or payments["created_at"].min().date() >= _range_start:
+        st.caption("This range starts with your history, so every payee in it is new. Pick a later range to see "
+                   "who you paid for the first time.")
+    else:
+        _new = new_payees(payments, set(filtered["id"]), _range_start)
+        if _new.empty:
+            st.caption("No one new: everyone you paid in this range, you'd paid before.")
+        else:
+            _payment_table(_new, "overview_new_payees", {
+                "Amount": st.column_config.NumberColumn("First payment", format="£%,.2f"),
+                "Times": st.column_config.NumberColumn("Payments", help="Payments to them since, in this range or after."),
+            })
 
 # ── Where did it go? ───────────────────────────────────────────────────────────
 # One question, one chart: the biggest categories of spending, each with its share and its change on the period

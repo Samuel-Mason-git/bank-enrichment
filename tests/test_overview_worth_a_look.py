@@ -87,3 +87,30 @@ def test_the_overview_lists_the_biggest_payments_with_their_share(db):
     assert any("The top 3 are 100% of this range's spending." in c.value for c in at.caption)
     table = next(df.value for df in at.dataframe if "Category" in df.value.columns and "Payee" in df.value.columns)
     assert list(table["Payee"]) == ["Shop 0", "Shop 1", "Shop 2"]
+
+
+def test_new_payees_are_those_first_paid_in_the_range():
+    from datetime import date
+    from dashboard_helpers import new_payees
+    payments = _payments([("old1", "2026-10-01", -5.0, "Pret"), ("old2", "2026-12-03", -6.0, "Pret"),
+                          ("new1", "2026-12-02", -9.99, "Streamify"), ("new2", "2026-12-05", -9.99, "Streamify"),
+                          ("new3", "2026-12-06", -40.0, "Garage")])
+    found = new_payees(payments, {"old2", "new1", "new2", "new3"}, date(2026, 12, 1))
+    assert list(found["Payee"]) == ["Garage", "Streamify"]
+    assert list(found["id"]) == ["new3", "new1"] and list(found["Times"]) == [1, 2]
+
+
+def test_the_overview_lists_a_payee_paid_for_the_first_time(db):
+    database_functions._seed_taxonomy()
+    insert_transaction(db, "old", amount=-5.0, merchant_name="Pret", created_at=_ago(200))
+    insert_transaction(db, "again", amount=-5.0, merchant_name="Pret", created_at=_ago(0))
+    insert_transaction(db, "fresh", amount=-12.0, merchant_name="Streamify", created_at=_ago(0))
+    for txn in ("old", "again", "fresh"):
+        label(db, txn, "Food & Drink", "Groceries")
+    at = _app()
+    assert any("starts with your history" in c.value for c in at.caption)   # All time: everyone is new
+    at.sidebar.radio(key="date_preset").set_value("This month").run()
+    assert not at.exception
+    assert any("New places" in md.value for md in at.markdown)
+    table = next(df.value for df in at.dataframe if "Times" in df.value.columns)
+    assert list(table["Payee"]) == ["Streamify"]
