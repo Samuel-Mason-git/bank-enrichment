@@ -149,18 +149,18 @@ if not filtered.empty:
     for _col in ["Spend", "Income", "Invested", "Saved", "Transferred"]:
         monthly_totals_raw[_col] = monthly_totals_raw[_col].astype(float)
     monthly_totals_raw["Net"] = monthly_totals_raw["Income"] - monthly_totals_raw["Spend"]
-    monthly_totals_raw["Savings Rate"] = (
+    monthly_totals_raw["Net %"] = (
         monthly_totals_raw["Net"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
     ).round(1)
     monthly_totals_raw["Investment Rate"] = (
         monthly_totals_raw["Invested"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
     ).round(1)
-    # Not plotted alongside Savings Rate/Investment Rate on the combined
+    # Not plotted alongside Net %/Investment Rate on the combined
     # chart below (that chart is already three lines on two axes) -- it's
     # still computed and shown in the Monthly Totals table, same as
     # Investment Rate itself only ever appears as a chart line and nowhere
     # else as a number.
-    monthly_totals_raw["Put aside"] = (
+    monthly_totals_raw["Saved %"] = (
         monthly_totals_raw["Saved"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
     ).round(1)
     # A previous month of exactly £0 makes pct_change() produce +inf rather
@@ -185,23 +185,23 @@ if not filtered.empty:
         "Income": (monthly_totals_raw["Income"].mean(), False),
         "Spend": (monthly_totals_raw["Spend"].mean(), False),
         "Net": (monthly_totals_raw["Net"].mean(), False),
-        "Savings Rate": (monthly_totals_raw["Savings Rate"].mean(), True),
+        "Net %": (monthly_totals_raw["Net %"].mean(), True),
         "Invested": (monthly_totals_raw["Invested"].mean(), False),
         "Saved": (monthly_totals_raw["Saved"].mean(), False),
         "Transferred / Excluded": (monthly_totals_raw["Transferred"].mean(), False),
     }
-    # The Savings Rate mean skips months with no income (their rate is blank),
+    # The Net % mean skips months with no income (their rate is blank),
     # so its tooltip names the months it does average.
     sr_month_names = [
         pd.to_datetime(m, format="%Y-%m").strftime("%b %Y")
-        for m in monthly_totals_raw.loc[monthly_totals_raw["Savings Rate"].notna(), "Month"]
+        for m in monthly_totals_raw.loc[monthly_totals_raw["Net %"].notna(), "Month"]
     ]
     if len(sr_month_names) > 1:
         sr_months_text = ", ".join(sr_month_names[:-1]) + " and " + sr_month_names[-1]
     else:
         sr_months_text = "".join(sr_month_names) or "no months"
     avg_tooltips = {
-        "Savings Rate": (f"Mean of the monthly savings rates for {sr_months_text}, the months in range "
+        "Net %": (f"Mean of the monthly Net % figures for {sr_months_text}, the months in range "
                          "that had income. Months with no income are left out."),
     }
     _card_rows([
@@ -211,20 +211,20 @@ if not filtered.empty:
     ])
 
     st.divider()
-    st.subheader("Savings rate, investment rate and net over time")
+    st.subheader("Net %, investment rate and net over time")
 
     sr_chart = monthly_totals_raw[monthly_totals_raw["Income"] > 0].copy()
     sr_chart["Month"] = sr_chart["Month"].map(lambda m: label_so_far(m, _current_month))
     if len(sr_chart) > 1:
         sr_chart["Actual Savings"] = sr_chart["Income"] - sr_chart["Spend"]
-        fig_sr = px.line(sr_chart, x="Month", y="Savings Rate",
-                         labels={"Savings Rate": "Rate (%)"},
+        fig_sr = px.line(sr_chart, x="Month", y="Net %",
+                         labels={"Net %": "Rate (%)"},
                          markers=True)
         fig_sr.add_hline(y=0, line_dash="dash", line_color="red", opacity=0.4,
-                         annotation_text="savings rate 0%", annotation_position="bottom right")
+                         annotation_text="Net % 0%", annotation_position="bottom right")
         # showlegend: px.line leaves a lone line out of the legend, so
         # without it this one was an unlabelled green line.
-        fig_sr.update_traces(name="Savings Rate (%)", line_color="#3498db", marker_color="#3498db",
+        fig_sr.update_traces(name="Net %", line_color="#3498db", marker_color="#3498db",
                              showlegend=True, hovertemplate="%{y:.1f}%")
         fig_sr.add_trace(go.Scatter(
             x=sr_chart["Month"], y=sr_chart["Investment Rate"], name="Investment Rate (%)",
@@ -295,8 +295,8 @@ if not filtered.empty:
             lambda m: label_so_far(m, so_far_month(date_to)))
         st.dataframe(
             monthly_totals[[
-                "Month", "Income", "Spend", "Net", "Savings Rate",
-                "Invested", "Investment Rate", "Saved", "Put aside",
+                "Month", "Income", "Spend", "Net", "Net %",
+                "Invested", "Investment Rate", "Saved", "Saved %",
                 "Transferred", "Income MoM", "Spend MoM",
             ]],
             width="stretch", hide_index=True,
@@ -311,8 +311,8 @@ if not filtered.empty:
                     help="Actual Spend — the outgoing (negative) side of every Spend-role category."),
                 "Net": st.column_config.NumberColumn(
                     "Net", format="£%,.2f", help="Income minus Spend for the month."),
-                "Savings Rate": st.column_config.NumberColumn(
-                    "Savings Rate", format="%.1f%%",
+                "Net %": st.column_config.NumberColumn(
+                    "Net %", format="%.1f%%",
                     help="Net as a percentage of Income. Blank when there was no income that month."),
                 "Invested": st.column_config.NumberColumn(
                     "Invested", format="£%,.2f",
@@ -325,8 +325,8 @@ if not filtered.empty:
                     help="Net money moved into savings categories (deposits minus withdrawals) -- "
                          "mechanically identical to Invested, kept separate so it isn't mixed with "
                          "genuine investing."),
-                "Put aside": st.column_config.NumberColumn(
-                    "Put aside", format="%.1f%%",
+                "Saved %": st.column_config.NumberColumn(
+                    "Saved %", format="%.1f%%",
                     help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
                 "Transferred": st.column_config.NumberColumn(
                     "Transferred / Excluded", format="£%,.2f",

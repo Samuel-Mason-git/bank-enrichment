@@ -48,7 +48,7 @@ def _fmt(v, is_pct=False):
 def _delta_badge(delta_value, suffix, direction: str) -> str:
     """A small colored pill for the vs-prev change -- a card within the
     card. direction picks which way is "good": "normal" = up is good
-    (Income, Net, Savings Rate, Invested), "inverse" = up is bad (Spend --
+    (Income, Net, Net %, Invested), "inverse" = up is bad (Spend --
     spending more is a bad thing, unlike everything else going up),
     "neutral" = no good/bad direction at all (Transferred/Excluded is just
     money moving, not a gain or a loss)."""
@@ -160,7 +160,7 @@ row_colors = {
     "Income": "rgba(46, 204, 113, 0.14)",
     "Spend": "rgba(231, 76, 60, 0.14)",
     "Net": "rgba(52, 152, 219, 0.16)",
-    "Savings Rate": "rgba(52, 152, 219, 0.16)",
+    "Net %": "rgba(52, 152, 219, 0.16)",
     "Invested": "rgba(155, 89, 182, 0.14)",
     "Saved": "rgba(52, 219, 193, 0.14)",
     "Transferred / Excluded": "rgba(149, 165, 166, 0.14)",
