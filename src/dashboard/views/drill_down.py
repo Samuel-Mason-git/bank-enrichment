@@ -1,200 +1,223 @@
-"""Category Drill-Down: one category's subcategories, merchants and payments."""
+"""Category Drill-Down: one category broken down into its subcategories. How much each is and its share, how each
+has moved month by month, and inside any one of them, its merchants and payments.
+
+Every figure is Actual, counted by role as the Overview's cards count it: Spend is money out, Income money in,
+Invested and Saved are net of withdrawals, and Transferred / Excluded shows its two sides apart."""
+import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
-from dashboard_helpers import merchant_display_name, role_breakdown
-from ui import _fmt, _colour_range, _card_rows, row_colors
+
+import trends
+from dashboard_helpers import merchant_display_name, pct_delta
+from ui import _fmt, _card_rows, _colour_range, _delta_badge, _section, row_colors, so_far_month, label_so_far
 from page_context import shared
 
-filtered, = shared('filtered_lines')
+filtered, prev_filtered, date_from, date_to = shared('filtered_lines', 'prev_filtered_lines', 'date_from', 'date_to')
 
+COLOUR = {"Spend": "Spend", "Income": "Income", "Invested": "Invested", "Saved": "Saved",
+          "Excluded out": "Transferred / Excluded", "Excluded in": "Transferred / Excluded"}
+GOOD_WAY = {"Spend": "inverse", "Income": "normal", "Invested": "normal", "Saved": "normal",
+            "Excluded out": "neutral", "Excluded in": "neutral"}
+SCALE = {"Spend": "Reds", "Income": "Greens", "Invested": "Purples", "Saved": "Teal",
+         "Excluded out": "Greys", "Excluded in": "Greys"}
+TOP_MERCHANTS = 10
+PAYMENT_ROWS = 640   # px: the payments table scrolls past this
 
 classified = filtered[filtered["llm_category"].notna()]
-
 if classified.empty:
     st.info("No classified transactions in the selected range.")
-else:
-    st.caption(
-        "All figures are Actual — categorized by the roles set in the Settings "
-        "tab. See Overview for the Standard vs Actual distinction."
-    )
-    selected_cat = st.selectbox(
-        "Select parent category",
-        sorted(classified["llm_category"].unique()),
-        key="drill_selected_category",
-    )
-    cat_df = classified[classified["llm_category"] == selected_cat]
+    st.stop()
 
-    # "saving"/"investment" net their two sides together here too (same
-    # pot/account cycling, matching how Overview computes these same
-    # totals). "transfer"/"excluded" stay direction-restricted (outgoing
-    # only, incoming as its own card below) since that bucket can mix
-    # genuinely unrelated inbound and outbound movements.
-    role_sign = {"income": "positive", "spend": "negative", "investment": "negative",
-                 "saving": "negative", "transfer": "negative", "excluded": "negative"}
-    income_cat = cat_df.loc[(cat_df["role"] == "income") & (cat_df["amount"] > 0), "amount"].sum()
-    spend_cat = abs(cat_df.loc[(cat_df["role"] == "spend") & (cat_df["amount"] < 0), "amount"].sum())
-    invested_cat = -cat_df.loc[cat_df["role"] == "investment", "amount"].sum()
-    saved_cat = -cat_df.loc[cat_df["role"] == "saving", "amount"].sum()
-    excluded_cat = abs(cat_df.loc[cat_df["role"].isin(["transfer", "excluded"]) & (cat_df["amount"] < 0), "amount"].sum())
-    net_cat = income_cat - spend_cat
+st.caption("Every figure here is Actual: counted by each category's role, as the Overview's cards are.")
 
-    # Transferred-Excluded only shows its outgoing side above -- but it
-    # can also carry an incoming side under the same role (e.g. an
-    # inbound transfer/refund), which may be unrelated money rather than
-    # the same pot/account cycling. Surface it as its own card whenever
-    # it's nonzero so the cards never disagree with what the charts are
-    # showing. Invested/Saved don't need this -- they're already netted
-    # above.
-    excluded_in_cat = cat_df.loc[cat_df["role"].isin(["transfer", "excluded"]) & (cat_df["amount"] > 0), "amount"].sum()
 
-    stat_color = "rgba(127, 140, 141, 0.16)"
-    _card_rows([
-        ("Transactions", str(len(cat_df)), stat_color,
-         "Transactions in this category, in the selected range.", ""),
-        ("Subcategories", str(int(cat_df["llm_subcategory"].nunique())), stat_color,
-         "Distinct subcategories used within this category.", ""),
-        ("Net", _fmt(net_cat), row_colors["Net"],
-         "Actual Income minus Actual Spend for this category.", ""),
-    ], per_row=3)
+def _headline(cat: str) -> float:
+    figures = trends.category_figures(classified[classified["llm_category"] == cat])
+    return figures[0]["amount"] if figures else 0.0
 
-    # (display label, color key into row_colors, value, tooltip)
-    excluded_label = "Excluded out"
-    role_cards = [
-        ("Income", "Income", income_cat,
-         "Every transaction in this category whose role is Income (incoming side only)."),
-        ("Spend", "Spend", spend_cat,
-         "Every transaction in this category whose role is Spend (outgoing side only)."),
-        ("Invested", "Invested", invested_cat,
-         "Net money moved into investment categories here (contributions minus withdrawals)."),
-        ("Saved", "Saved", saved_cat,
-         "Net money moved into savings categories here (deposits minus withdrawals)."),
-        (excluded_label, "Transferred / Excluded", excluded_cat,
-         "Money moved to transfer or excluded categories here (outgoing side only)."),
-    ]
-    if excluded_in_cat > 0:
-        role_cards.append(("Excluded in", "Transferred / Excluded", excluded_in_cat,
-            "Money that came in through transfer or excluded categories here (e.g. a refund or an inbound "
-            "transfer) -- kept separate so it can't cancel out the outgoing figure."))
 
-    # Income and Spend always (a category is one or the other, and £0 says
-    # so); the rest only when this category actually has some, rather than
-    # a row of £0.00 cards for roles it doesn't use.
-    role_cards = [c for c in role_cards if c[0] in ("Income", "Spend") or c[2]]
-    _card_rows([(label, _fmt(value), row_colors[color_key], tooltip, "")
-                for label, color_key, value, tooltip in role_cards])
+_cats = sorted(classified["llm_category"].unique(), key=lambda c: -abs(_headline(c)))
+_sizes = {c: _headline(c) for c in _cats}
+cat = st.selectbox("Category", _cats, key="drill_selected_category",
+                   format_func=lambda c: f"{c} · {_fmt(_sizes[c])}")
+lines = classified[classified["llm_category"] == cat]
+before = prev_filtered[prev_filtered["llm_category"] == cat] if not prev_filtered.empty else prev_filtered
+figures = trends.category_figures(lines)
+if not figures:
+    st.info(f"Nothing in {cat} in this range adds up to a figure: its payments cancel out.")
+    st.stop()
+main = figures[0]
+main_lines = trends.figure_lines(lines, main)
+before_figures = {f["label"]: f["amount"] for f in trends.category_figures(before)} if not before.empty else {}
 
-    st.divider()
+so_far = so_far_month(date_to)
+months = trends.months_between(min(date_from, date_to), max(date_from, date_to))
+labels = [label_so_far(m, so_far) for m in months]
+_income = float(filtered.loc[(filtered["role"] == "income") & (filtered["amount"] > 0), "amount"].sum())
+_all_main = float(trends.figure_lines(filtered, main)["value"].sum())
 
-    # Income/Spend are one-directional by definition, but Invested/
-    # Transferred/Excluded can genuinely have both an outgoing and an
-    # incoming subcategory under the same role (e.g. Transfers has both
-    # an Inbound and an Outbound Transfer subcategory) -- checking only
-    # one fixed direction per role would make that other side vanish from
-    # this view entirely. Check both directions and chart whichever
-    # actually has data, labeling which side it is whenever a role could
-    # go either way.
-    role_labels = {"income": "Income", "spend": "Spend", "investment": "Invested",
-                   "saving": "Saved", "transfer": "Transferred", "excluded": "Excluded"}
-    role_colors = {"income": "Greens", "spend": "Reds", "investment": "Purples",
-                   "saving": "Teal", "transfer": "Greys", "excluded": "Greys"}
-    bidirectional = {"income": False, "spend": False, "investment": True,
-                      "saving": True, "transfer": True, "excluded": True}
-    chart_specs = []
-    for role, label in role_labels.items():
-        signs = ["negative", "positive"] if bidirectional[role] else [role_sign[role]]
-        for sign in signs:
-            mask = (cat_df["role"] == role) & (
-                (cat_df["amount"] > 0) if sign == "positive" else (cat_df["amount"] < 0)
-            )
-            if abs(cat_df.loc[mask, "amount"].sum()) > 0:
-                suffix = "" if len(signs) == 1 else (" (Incoming)" if sign == "positive" else " (Outgoing)")
-                chart_specs.append((role, sign, f"{label}{suffix}"))
+# ── The category in one line, and its figures ──────────────────────────────────
+_subs = main_lines.assign(Subcategory=main_lines["llm_subcategory"].fillna("Unclassified"))
+_n_subs = _subs["Subcategory"].nunique()
+_summary = [f"**{_fmt(main['amount'])}** {main['label'].lower()}",
+            f"{_n_subs} subcategor{'ies' if _n_subs != 1 else 'y'}", f"{lines['id'].nunique()} payments"]
+if _income > 0:
+    _summary.insert(1, f"{main['amount'] / _income * 100:.1f}% of income")
+if _all_main:
+    _summary.insert(2, f"{main['amount'] / _all_main * 100:.1f}% of all {main['label'].lower()}")
+st.markdown(" · ".join(_summary))
+_card_rows([
+    (f["label"], _fmt(f["amount"]), row_colors[COLOUR[f["label"]]],
+     {"Spend": "Money out of this category's Spend-role subcategories.",
+      "Income": "Money into this category's Income-role subcategories.",
+      "Invested": "Net money moved into investment subcategories here (contributions minus withdrawals).",
+      "Saved": "Net money moved into savings subcategories here (deposits minus withdrawals).",
+      "Excluded out": "Money out through transfer or excluded subcategories here.",
+      "Excluded in": "Money in through transfer or excluded subcategories here (a refund or an inbound transfer, "
+                     "say), kept apart so it can't cancel out the money going out."}[f["label"]],
+     _delta_badge(pct_delta(f["amount"], before_figures[f["label"]]) if before_figures.get(f["label"]) else None,
+                  "%", GOOD_WAY[f["label"]]))
+    for f in figures
+], per_row=4, reserve_delta=bool(before_figures))
+if len(figures) > 1:
+    st.caption(f"The breakdown below is the {main['label'].lower()}, the biggest of these.")
 
-    # At most two charts side by side, so a category with three or four
-    # roles doesn't squeeze each into a sliver.
-    for start in range(0, len(chart_specs), 2):
-        row = chart_specs[start:start + 2]
-        chart_cols = st.columns(2 if len(chart_specs) > 1 else 1)
-        for col, (role, sign, chart_label) in zip(chart_cols, row):
-            with col:
-                breakdown = role_breakdown(
-                    cat_df, (role,), "llm_subcategory", sign=sign
-                ).sort_values("Amount", ascending=True)
-                fig = px.bar(breakdown, x="Amount", y="Subcategory", orientation="h",
-                             title=f"{chart_label} by Subcategory",
-                             labels={"Amount": f"{chart_label} (£)", "Subcategory": ""},
-                             color="Amount", color_continuous_scale=role_colors[role],
-                             range_color=_colour_range(breakdown["Amount"]))
-                fig.update_traces(hovertemplate="%{y}: £%{x:,.2f}<extra></extra>")
-                fig.update_layout(showlegend=False, coloraxis_showscale=False,
-                                  height=max(250, len(breakdown) * 34 + 80),
-                                  xaxis_tickprefix="£", xaxis_tickformat=",.0f",
-                                  margin=dict(l=0, r=0, t=40, b=0), yaxis_automargin=True)
-                st.plotly_chart(fig, width="stretch", key=f"drill_{selected_cat}_{role}_{sign}_chart")
+# ── Subcategories ──────────────────────────────────────────────────────────────
+st.divider()
+_section("Subcategories", f"Each subcategory's {main['label'].lower()} in this range: its share of {cat}, its share "
+         "of income, and how it compares with the period before, of the same length.", f"how {cat} breaks down")
+_sub_table = (_subs.groupby("Subcategory")
+              .agg(Amount=("value", "sum"), Payments=("id", "nunique"), Last=("created_at", "max"))
+              .sort_values("Amount", ascending=False).reset_index())
+_prev_main = trends.figure_lines(before, main) if not before.empty else before
+_prev_subs = (_prev_main.assign(Subcategory=_prev_main["llm_subcategory"].fillna("Unclassified"))
+              .groupby("Subcategory")["value"].sum() if not _prev_main.empty else pd.Series(dtype=float))
+_sub_table["% of category"] = _sub_table["Amount"] / main["amount"] * 100 if main["amount"] else None
+_sub_table["% of income"] = _sub_table["Amount"] / _income * 100 if _income > 0 else None
+_sub_table["Before"] = _sub_table["Subcategory"].map(_prev_subs)
+_sub_table["vs before"] = [pct_delta(a, b) if pd.notna(b) and b else None
+                           for a, b in zip(_sub_table["Amount"], _sub_table["Before"])]
+_sub_table["Average payment"] = _sub_table["Amount"] / _sub_table["Payments"]
 
-    # "Unclassified" (no subcategory) is included here, same as the charts
-    # above via role_breakdown -- otherwise this table's per-role totals
-    # wouldn't add up to what the charts show for the same category.
-    sub_summary = (
-        cat_df.assign(llm_subcategory=cat_df["llm_subcategory"].fillna("Unclassified"))
-        .groupby("llm_subcategory")
-        .agg(Transactions=("id", "count"))
-        .reset_index()
-        .rename(columns={"llm_subcategory": "Subcategory"})
-    )
-    if not sub_summary.empty and chart_specs:
-        for role, sign, chart_label in chart_specs:
-            bd = role_breakdown(cat_df, (role,), "llm_subcategory", sign=sign)
-            role_sums = bd.set_index("Subcategory")["Amount"]
-            sub_summary[chart_label] = sub_summary["Subcategory"].map(role_sums).fillna(0)
+_bars = _sub_table.iloc[::-1]
+_bar_text = [f"{p:.0f}%" + (f" · {d:+.0f}% on before" if pd.notna(d) else "")
+             for p, d in zip(_bars["% of category"], _bars["vs before"])]
+_lo, _hi = _colour_range(_bars["Amount"])
+_sub_fig = go.Figure(go.Bar(
+    x=_bars["Amount"], y=_bars["Subcategory"], orientation="h", text=_bar_text, textposition="outside",
+    cliponaxis=False, marker=dict(color=_bars["Amount"], colorscale=SCALE[main["label"]], cmin=_lo, cmax=_hi),
+    hovertemplate="%{y}: £%{x:,.2f}<extra></extra>"))
+_sub_fig.update_layout(height=max(220, 40 * len(_bars) + 60), margin=dict(l=0, r=0, t=10, b=0),
+                       xaxis=dict(tickprefix="£", tickformat=",.0f", showgrid=False), yaxis=dict(automargin=True))
+st.plotly_chart(_sub_fig, width="stretch", key="drill_sub_chart")
+st.dataframe(
+    _sub_table[["Subcategory", "Amount", "% of category", "% of income", "Before", "vs before", "Payments",
+                "Average payment", "Last"]],
+    width="stretch", hide_index=True,
+    column_config={
+        "Amount": st.column_config.NumberColumn(main["label"], format="£%,.2f"),
+        "% of category": st.column_config.ProgressColumn("% of category", format="%.1f%%", min_value=0, max_value=100),
+        "% of income": st.column_config.NumberColumn("% of income", format="%.1f%%",
+                                                     help="Its share of all Actual Income in this range."),
+        "Before": st.column_config.NumberColumn("Period before", format="£%,.2f",
+                                                help="The same length of time just before this range."),
+        "vs before": st.column_config.NumberColumn("vs before", format="%+.0f%%"),
+        "Average payment": st.column_config.NumberColumn("Average payment", format="£%,.2f"),
+        "Last": st.column_config.DatetimeColumn("Last payment", format="D MMM YYYY"),
+    })
 
-        # A subcategory's own rows are almost always one direction, so a
-        # plain per-row average/latest-date/share-of-total is a meaningful
-        # "how big, how recent, how much of this category" signal without
-        # needing another sign split like the £ columns above.
-        grouped = cat_df.assign(
-            llm_subcategory=cat_df["llm_subcategory"].fillna("Unclassified")
-        ).groupby("llm_subcategory")
-        avg_amount = grouped["amount"].apply(lambda s: s.astype(float).abs().mean())
-        last_txn = grouped["created_at"].max()
-        sub_summary["Avg Transaction"] = sub_summary["Subcategory"].map(avg_amount)
-        sub_summary["Last Transaction"] = sub_summary["Subcategory"].map(last_txn)
+# ── Subcategories over time ────────────────────────────────────────────────────
+st.divider()
+_section("Subcategories over time", f"Each subcategory's {main['label'].lower()} month by month, on its own scale so "
+         "a small one's trend shows as clearly as a big one's. The dotted line is its average month.",
+         "how each has moved")
+_by_month = trends.grouped_by_month(main_lines, months, "llm_subcategory")
+_done_months = [m for m in months if m != so_far]
+if len(months) < 2:
+    st.caption("Pick a range of two months or more to see the subcategories month by month.")
+elif not _by_month.empty:
+    _long = _by_month.reset_index(names="Subcategory").melt(id_vars="Subcategory", var_name="Month", value_name="Amount")
+    _long["Month"] = _long["Month"].map(lambda m: label_so_far(m, so_far))
+    _wrap = min(3, len(_by_month))
+    _small = px.bar(_long, x="Month", y="Amount", facet_col="Subcategory", facet_col_wrap=_wrap,
+                    facet_row_spacing=0.12, category_orders={"Subcategory": list(_by_month.index), "Month": labels},
+                    labels={"Amount": "", "Month": ""},
+                    color_discrete_sequence=[row_colors[COLOUR[main["label"]]].rsplit(",", 1)[0] + ", 0.9)"])
+    _small.for_each_annotation(lambda a: a.update(text=f"<b>{a.text.split('=', 1)[-1]}</b>"))
+    _small.update_traces(hovertemplate="%{x}: £%{y:,.0f}<extra></extra>")
+    # Each panel's average month (finished months only), as a dotted line across it
+    _order = list(_by_month.index)
+    for _i, _sub in enumerate(_order):
+        _avg = float(_by_month.loc[_sub, _done_months or months].mean())
+        _row = len(_order) // _wrap + (1 if len(_order) % _wrap else 0) - _i // _wrap
+        _small.add_hline(y=_avg, line_dash="dot", line_color="rgba(200,200,200,0.7)", row=_row, col=_i % _wrap + 1)
+    _rows = -(-len(_order) // _wrap)
+    _small.update_layout(height=230 * _rows + 30, margin=dict(l=0, r=0, t=30, b=0), showlegend=False,
+                         bargap=0.25)
+    _small.update_xaxes(type="category", tickangle=-45, showticklabels=True)
+    _small.update_yaxes(tickprefix="£", tickformat=",.0f", matches=None, showticklabels=True, automargin=True,
+                        gridcolor="rgba(128,128,128,0.15)")
+    st.plotly_chart(_small, width="stretch", key="drill_sub_months")
+    if so_far in months:
+        st.caption(f"{label_so_far(so_far, so_far)} is not finished, so its bars are as they stand and it's left "
+                   "out of the averages and the movers.")
+    _moved = trends.movers(_by_month, _done_months)
+    if not _moved.empty:
+        _k = min(trends.TREND_MONTHS, len(_done_months) // 2)
+        st.markdown(f"**Biggest movers** · your last {_k} finished month{'s' if _k != 1 else ''} against the {_k} "
+                    "before, a month on average")
+        _moves = []
+        for _, r in _moved.iterrows():
+            arrow, word = ("▲", "up") if r["Change"] > 0 else ("▼", "down")
+            pct = f" ({r['Change %']:+.0f}%)" if pd.notna(r["Change %"]) else " (new)"
+            _moves.append(f"- {arrow} **{r['Category']}**: {_fmt(r['Lately'])} a month, {word} "
+                          f"{_fmt(abs(r['Change']))}{pct}")
+        st.markdown("\n".join(_moves))
 
-        sort_col = chart_specs[0][2]
-        total_for_share = sub_summary[sort_col].sum()
-        share_label = f"% of {sort_col}"
-        sub_summary[share_label] = (
-            (sub_summary[sort_col] / total_for_share * 100).round(1) if total_for_share > 0 else 0.0
-        )
-
-        sub_summary = sub_summary.sort_values(sort_col, ascending=False).reset_index(drop=True)
-        # Numbers stay numbers (so the columns sort properly), formatted
-        # in the table; a role a subcategory has none of shows blank.
-        summary_columns = {
-            "Avg Transaction": st.column_config.NumberColumn("Avg Transaction", format="£%,.2f"),
-            "Last Transaction": st.column_config.DateColumn("Last Transaction", format="YYYY-MM-DD"),
-            share_label: st.column_config.NumberColumn(share_label, format="%.1f%%"),
-        }
-        for _, _, chart_label in chart_specs:
-            sub_summary[chart_label] = sub_summary[chart_label].where(sub_summary[chart_label] > 0)
-            summary_columns[chart_label] = st.column_config.NumberColumn(chart_label, format="£%,.2f")
-
-        st.subheader("Subcategory Summary")
-        st.dataframe(sub_summary, width="stretch", hide_index=True, column_config=summary_columns)
-
-    st.subheader("Transactions")
-    display_cat = cat_df[["created_at", "amount", "merchant_name", "description",
-                           "user_context", "llm_subcategory"]].copy()
-    # merchant_name is blank for direct debits/bank transfers, which
-    # populate counterparty_name instead -- without the fallback this
-    # column reads empty for every bill paid that way.
-    display_cat["merchant_name"] = merchant_display_name(cat_df)
-    display_cat.columns = ["Date", "Amount", "Merchant / payee", "Description", "Context", "Subcategory"]
+# ── Inside a subcategory ───────────────────────────────────────────────────────
+st.divider()
+_section("Inside a subcategory", "Pick a subcategory to see who it went to and every payment in it. Pick a payment "
+         "to open it.", "its merchants and payments")
+_names = list(_sub_table["Subcategory"])
+_others = sorted(set(lines["llm_subcategory"].fillna("Unclassified")) - set(_names))
+_sub = st.selectbox("Subcategory", _names + _others + ["All of " + cat], key="drill_payment_sub",
+                    label_visibility="collapsed")
+_inside = lines if _sub == "All of " + cat else lines[lines["llm_subcategory"].fillna("Unclassified") == _sub]
+_inside_main = trends.figure_lines(_inside, main)
+_merch_col, _pay_col = st.columns([2, 3])
+with _merch_col:
+    st.markdown("**Who it went to**")
+    _who = _inside_main.assign(Merchant=merchant_display_name(_inside_main).fillna("Unknown"))
+    _merchants = (_who.groupby("Merchant").agg(Amount=("value", "sum"), Payments=("id", "nunique"))
+                  .sort_values("Amount", ascending=False).reset_index())
+    _total_inside = float(_merchants["Amount"].sum())
+    _merchants["Share"] = _merchants["Amount"] / _total_inside * 100 if _total_inside else None
     st.dataframe(
-        display_cat, width="stretch", hide_index=True,
-        height=min(35 * (len(display_cat) + 1) + 2, 640),
+        _merchants.head(TOP_MERCHANTS), width="stretch", hide_index=True,
         column_config={
-            "Date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
-            "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
-        },
-    )
+            "Merchant": st.column_config.Column("Merchant / payee"),
+            "Amount": st.column_config.NumberColumn(main["label"], format="£%,.2f"),
+            "Share": st.column_config.ProgressColumn("Share", format="%.0f%%", min_value=0, max_value=100),
+        })
+    if len(_merchants) > TOP_MERCHANTS:
+        st.caption(f"The top {TOP_MERCHANTS} of {len(_merchants)}.")
+with _pay_col:
+    st.markdown("**Payments**")
+    _shown = _inside.sort_values("created_at", ascending=False).reset_index(drop=True)
+    _table = pd.DataFrame({
+        "Date": _shown["created_at"], "Amount": _shown["amount"], "Merchant / payee": merchant_display_name(_shown),
+        "Subcategory": _shown["llm_subcategory"], "Context": _shown["user_context"],
+    })
+    _event = st.dataframe(
+        _table, width="stretch", hide_index=True, height=min(35 * (len(_table) + 1) + 2, PAYMENT_ROWS),
+        key="drill_payments", on_select="rerun", selection_mode="single-row",
+        column_config={
+            "Date": st.column_config.DatetimeColumn("Date", format="D MMM YYYY"),
+            "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f", help="Money out is negative."),
+        })
+    st.caption(f"{len(_table)} payment line{'s' if len(_table) != 1 else ''}, newest first. Pick one to open it.")
+    _picked = _event.selection.rows if _event is not None and hasattr(_event, "selection") else []
+    if _picked:
+        st.session_state.payment_id = _shown.loc[_picked[0], "id"]
+        st.switch_page("views/payment.py")

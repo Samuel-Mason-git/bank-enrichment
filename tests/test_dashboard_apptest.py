@@ -167,7 +167,7 @@ def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
         ("overview", "All money in", "Every payment with a positive amount, whatever its category or role. "
                                      "Savings, investments and transfers coming in are in it too."),
         ("over_time", "Income", "The median month's income over the months above."),
-        ("drill_down", "Transactions", "Transactions in this category, in the selected range."),
+        ("drill_down", "Spend", "Money out of this category's Spend-role subcategories."),
     ]
     for page, label, definition in cases:
         at = _app(page)
@@ -577,14 +577,10 @@ def test_category_drilldown_shows_invested_not_spend_for_investments(db):
     )
 
     at = _app("drill_down")
-    drill_tab = at
-    cat_select = next(sb for sb in drill_tab.selectbox if sb.label == "Select parent category")
-    cat_select.set_value("Investments").run()
-
-    drill_tab2 = at
+    at.selectbox(key="drill_selected_category").set_value("Investments").run()
     assert not at.exception
-    assert _has_card(drill_tab2, "Invested", "£300.00")
-    assert _has_card(drill_tab2, "Spend", "£0.00")
+    assert _has_card(at, "Invested", "£300.00")
+    assert not any(">Spend</div>" in md.value for md in at.markdown), "an Investments category has no Spend figure"
 
 
 def test_top_merchants_search_filters_results(db):
@@ -642,8 +638,7 @@ def test_inbound_and_outbound_transfers_match_between_overview_and_drilldown(db)
     update_classification("tx_in", "Transfers", "Inbound Transfer", 1.0, "test")
 
     at = _app("drill_down")
-    cat_select = next(sb for sb in at.selectbox if sb.label == "Select parent category")
-    cat_select.set_value("Transfers").run()
+    at.selectbox(key="drill_selected_category").set_value("Transfers").run()
     assert not at.exception
     assert _has_card(at, "Excluded out", "£674.00")
 
