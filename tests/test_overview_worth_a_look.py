@@ -54,3 +54,36 @@ def test_the_overview_lists_an_unusual_payment_in_the_range(db):
     table = at.dataframe[[i for i, df in enumerate(at.dataframe) if "× usual" in df.value.columns
                           or "Times usual" in df.value.columns][0]].value
     assert list(table["Payee"]) == ["Cafe Nero"] and table.loc[0, "Amount"] == 85.0
+
+
+def test_biggest_payments_count_a_split_payments_spend_parts_only():
+    from dashboard_helpers import biggest_payments
+    lines = pd.DataFrame([
+        {"id": "rent", "created_at": pd.Timestamp("2026-12-01"), "amount": -900.0, "role": "spend",
+         "merchant_name": None, "counterparty_name": "Landlord", "llm_category": "Housing"},
+        {"id": "shop", "created_at": pd.Timestamp("2026-12-02"), "amount": -60.0, "role": "spend",
+         "merchant_name": "Tesco", "counterparty_name": None, "llm_category": "Food & Drink"},
+        {"id": "shop", "created_at": pd.Timestamp("2026-12-02"), "amount": -40.0, "role": "spend",
+         "merchant_name": "Tesco", "counterparty_name": None, "llm_category": "Household"},
+        {"id": "shop", "created_at": pd.Timestamp("2026-12-02"), "amount": -500.0, "role": "saving",
+         "merchant_name": "Tesco", "counterparty_name": None, "llm_category": "Savings"},
+        {"id": "pay", "created_at": pd.Timestamp("2026-12-03"), "amount": 2000.0, "role": "income",
+         "merchant_name": None, "counterparty_name": "Employer", "llm_category": "Income"},
+    ])
+    big = biggest_payments(lines)
+    assert list(big["id"]) == ["rent", "shop"]
+    assert big.loc[1, "Amount"] == 100.0 and big.loc[1, "Category"] == "Food & Drink"
+    assert big.loc[0, "Payee"] == "Landlord"
+
+
+def test_the_overview_lists_the_biggest_payments_with_their_share(db):
+    database_functions._seed_taxonomy()
+    for k, amount in enumerate([-300.0, -50.0, -25.0]):
+        insert_transaction(db, f"p{k}", amount=amount, merchant_name=f"Shop {k}", created_at=_ago(0))
+        label(db, f"p{k}", "Food & Drink", "Groceries")
+    at = _app()
+    assert not at.exception
+    assert any("Biggest payments" in md.value for md in at.markdown)
+    assert any("The top 3 are 100% of this range's spending." in c.value for c in at.caption)
+    table = next(df.value for df in at.dataframe if "Category" in df.value.columns and "Payee" in df.value.columns)
+    assert list(table["Payee"]) == ["Shop 0", "Shop 1", "Shop 2"]
