@@ -104,3 +104,61 @@ def movers(table: pd.DataFrame, done_months: list[str], months: int = TREND_MONT
     out["Change %"] = (out["Change"] / out["Before"].where(out["Before"] > 0) * 100).round(0)
     out = out[out["Change"].abs() >= 1]
     return out.reindex(out["Change"].abs().sort_values(ascending=False).index).head(count).reset_index(drop=True)
+
+
+# ── One category (the Drill-Down page) ────────────────────────────────────────
+# How each role's money is counted, as the Overview's cards count it: Spend is money out, Income money in, Invested
+# and Saved are net (a withdrawal comes off), and Transferred / Excluded counts its two sides apart.
+ROLE_FIGURES = {   # role -> [(card label, side)]
+    "spend": [("Spend", "out")], "income": [("Income", "in")],
+    "investment": [("Invested", "net")], "saving": [("Saved", "net")],
+    "transfer": [("Excluded out", "out"), ("Excluded in", "in")],
+    "excluded": [("Excluded out", "out"), ("Excluded in", "in")],
+}
+
+
+def side_amount(lines: pd.DataFrame, side: str) -> pd.Series:
+    """Each line's part in a figure, as a positive number: money out, money in, or net out (a withdrawal negative)."""
+    if side == "out":
+        return (-lines["amount"]).clip(lower=0)
+    if side == "in":
+        return lines["amount"].clip(lower=0)
+    return -lines["amount"]
+
+
+def category_figures(lines: pd.DataFrame) -> list[dict]:
+    """The figures one category's lines make, one per role and side it has (Excluded out and in apart), biggest
+    first: label, role, side and amount. A category is almost always one role; Income can carry an Excluded part."""
+    out = {}
+    for role, figures in ROLE_FIGURES.items():
+        mine = lines[lines["role"] == role]
+        if mine.empty:
+            continue
+        for label, side in figures:
+            amount = float(side_amount(mine, side).sum())
+            if abs(amount) >= 0.005:
+                key = label
+                if key in out:
+                    out[key]["amount"] += amount
+                    out[key]["roles"].append(role)
+                else:
+                    out[key] = {"label": label, "roles": [role], "side": side, "amount": amount}
+    return sorted(out.values(), key=lambda f: abs(f["amount"]), reverse=True)
+
+
+def figure_lines(lines: pd.DataFrame, figure: dict) -> pd.DataFrame:
+    """The lines behind one figure, with its part of each as "value"."""
+    mine = lines[lines["role"].isin(figure["roles"])].copy()
+    mine["value"] = side_amount(mine, figure["side"])
+    return mine[mine["value"] != 0] if figure["side"] != "net" else mine
+
+
+def grouped_by_month(values: pd.DataFrame, months: list[str], group: str) -> pd.DataFrame:
+    """A figure's "value" per group (rows, biggest overall first) per month (every month in range)."""
+    if values.empty:
+        return pd.DataFrame(columns=months, dtype=float)
+    values = values.assign(**{group: values[group].fillna("Unclassified")})
+    table = (values.groupby([group, "month"])["value"].sum().unstack("month")
+             .reindex(columns=months).fillna(0.0).astype(float))
+    table.index.name = None
+    return table.loc[table.sum(axis=1).sort_values(ascending=False).index]
