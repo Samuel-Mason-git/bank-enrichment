@@ -166,7 +166,7 @@ def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
     cases = [
         ("overview", "All money in", "Every payment with a positive amount, whatever its category or role. "
                                      "Savings, investments and transfers coming in are in it too."),
-        ("over_time", "Avg Income", "Average monthly income across the selected range."),
+        ("over_time", "Income", "The median month's income over the months above."),
         ("drill_down", "Transactions", "Transactions in this category, in the selected range."),
     ]
     for page, label, definition in cases:
@@ -1335,27 +1335,25 @@ def test_overview_section_definitions_open_in_a_popover_not_a_hover_title(db):
     assert any(b.startswith("Every payment, whatever its category or role") for b in bodies)
 
 
-def test_over_time_heading_names_its_lines_and_its_transferred_column_matches_the_card(db):
-    """The chart heading names what its lines show (Net %, investment
-    rate, net), and the Monthly Totals column for transfers uses the same
-    name as the Averages card and the Overview."""
+def test_over_time_has_its_sections_and_its_transferred_column_matches_the_overview(db):
+    """The page's sections are there in order, and the Monthly Totals column for transfers uses the Overview's name."""
     _seed_investment_and_saving(db)
     over_time = _app("over_time")
     assert not over_time.exception
 
-    headings = [s.value for s in over_time.subheader]
-    assert "Net %, investment rate and net over time" in headings, headings
-    assert "Savings & Investing Over Time" not in headings, headings
+    text = " ".join(md.value for md in over_time.markdown)
+    found = [text.find(s) for s in ("A typical month", "Kept each month", "Where the money goes", "Track categories",
+                                    "Saving and investing")]
+    assert all(i >= 0 for i in found) and found == sorted(found), found
 
     totals = next(d for d in over_time.dataframe if "Net %" in d.value.columns)
     labels = {key: cfg.get("label", key) for key, cfg in json.loads(totals.proto.columns).items()}
     assert labels["Transferred"] == "Transferred / Excluded", labels
-    assert _has_card(over_time, "Transferred / Excluded", "£0.00")
 
 
 def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
     """A month inside the date range with no transactions is a row at £0 in
-    Monthly Totals, and the averages and their caption count it."""
+    Monthly Totals, and the typical month and its caption count it."""
     database_functions._seed_taxonomy()
     for tx_id, created, amount in [("tx_jan", "2026-01-15T10:00:00Z", -6000),
                                    ("tx_mar", "2026-03-10T10:00:00Z", -3000)]:
@@ -1375,7 +1373,7 @@ def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
     over_time = _app("over_time")
     assert not over_time.exception
 
-    assert "Mean across the 3 month(s) in range." in [c.value for c in over_time.caption]
+    assert "From 3 months: Jan 2026 to Mar 2026." in [c.value for c in over_time.caption]
     totals = next(d.value for d in over_time.dataframe if "Net %" in d.value.columns)
     feb = totals[totals["Month"] == "2026-02"].iloc[0]
     assert feb["Spend"] == 0
@@ -1384,9 +1382,8 @@ def test_over_time_counts_a_quiet_month_as_zero_in_totals_and_averages(db):
 
 
 def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
-    """Avg Net % skips months with no income, and its tooltip says so
-    and how many months it averages. The chart's zero line is labelled for
-    the Net % it sits on, not as a break-even for Net."""
+    """The typical Net % skips months with no income, and its tooltip says so. The Net % chart's zero line is
+    labelled 0%, not as a break-even."""
     database_functions._seed_taxonomy()
     for tx_id, created, amount, category in [
         ("tx_jan_pay", "2026-01-25T10:00:00Z", 200000, "Salary"),
@@ -1413,14 +1410,13 @@ def test_over_time_savings_rate_tooltip_names_the_months_it_averages(db):
     over_time = _app("over_time")
     assert not over_time.exception
 
-    # February has no income, so the mean covers January and March only.
-    tooltip = ("Mean of the monthly Net % figures for Jan 2026 and Mar 2026, the months in range "
-               "that had income. Months with no income are left out.")
+    tooltip = "The median month's Net % over the months above. Months with no income are left out."
     bodies = [md.value for md in over_time.markdown if md.value.strip() == tooltip]
-    assert len(bodies) == 1, [md.value for md in over_time.markdown if "Net % figures" in md.value]
+    assert len(bodies) == 1, [md.value for md in over_time.markdown if "Net %" in md.value]
 
     chart_specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
-    assert any("Net % 0%" in spec for spec in chart_specs)
+    rate = [spec for spec in chart_specs if "Net % of income" in spec]
+    assert len(rate) == 1 and '"0%"' in rate[0]
     assert not any("break even" in spec for spec in chart_specs)
 
 
@@ -1678,15 +1674,15 @@ def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
     for spec in showing:
         assert f"{this_month} (so far)" in spec
         assert f"'{this_month}'" not in spec and f'"{this_month}"' not in spec
-    assert len(showing) >= 3, "expected the category, subcategory and Net % charts"
+    assert len(showing) >= 3, "expected the Net, Net % and category charts"
     assert any("Net %" in s for s in showing)
     assert not any(f"{last.strftime('%Y-%m')} (so far)" in s for s in specs)
 
 
 def test_over_time_invested_and_saved_bar_charts_mark_the_current_month_so_far(db):
-    """The Invested and Saved bar charts (_net_flow_chart) need money put into an investment and a
-    saving category in two months to draw at all, so the test above never reaches them. Seed that, and
-    check both render and label the current month "(so far)" on x, never the bare year-month."""
+    """The Saved and invested chart needs money put into an investment or saving category to draw at all, so the
+    test above never reaches it. Seed that, and check it renders and labels the current month "(so far)" on x,
+    never the bare year-month."""
     database_functions._seed_taxonomy()
     invest_parent = subcategory_profiles.upsert_parent("Investments")
     subcategory_profiles.upsert_subcategory("General Investment Account Contributions", invest_parent)
@@ -1714,12 +1710,11 @@ def test_over_time_invested_and_saved_bar_charts_mark_the_current_month_so_far(d
     over_time = _app("over_time")
     assert not over_time.exception
     specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
-    for title in ("Invested each month", "Saved each month"):
-        bars = [s for s in specs if title in s]
-        assert len(bars) == 1, f"the {title!r} bar chart did not render"
-        assert f"{this_month} (so far)" in bars[0]
-        assert f"'{this_month}'" not in bars[0] and f'"{this_month}"' not in bars[0]
-        assert f"{last.strftime('%Y-%m')} (so far)" not in bars[0]
+    bars = [s for s in specs if "Saved and invested each month" in s]
+    assert len(bars) == 1, "the saved and invested chart did not render"
+    assert f"{this_month} (so far)" in bars[0]
+    assert f"'{this_month}'" not in bars[0] and f'"{this_month}"' not in bars[0]
+    assert f"{last.strftime('%Y-%m')} (so far)" not in bars[0]
 
 
 def test_over_time_chart_x_labels_have_no_so_far_for_a_past_range(db):

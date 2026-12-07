@@ -1,339 +1,285 @@
-"""Over Time: month by month, overall and per category."""
+"""Over Time: how your money is changing, month by month. A typical month and where it's heading, what you kept
+each month, where the money goes by category, the categories you choose to follow, saving and investing, and
+income by source. Every figure is Actual, counted by category role as the Overview's cards are."""
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from dashboard_helpers import ROLE_METRICS, role_breakdown
-from ui import _fmt, _card_rows, row_colors, so_far_month, label_so_far
+
+import trends
+from ui import _fmt, _card_rows, _delta_badge, _section, row_colors, so_far_month, label_so_far
 from page_context import shared
 
 filtered, date_from, date_to = shared('filtered_lines', 'date_from', 'date_to')
-# The unfinished current month, marked on every chart's x axis as well as the table.
-_current_month = so_far_month(date_to)
+
+GREEN, RED, PURPLE, TEAL, BLUE, MUTED = "#2ecc71", "#e74c3c", "#9b59b6", "#2ab0a0", "#3498db", "rgba(170,170,170,0.9)"
+TRACK_DEFAULT = 3   # categories followed when the page opens: the biggest spenders
+TRACK_MAX = 5       # more lines than this on one chart can't be told apart
 
 
-st.caption(
-    "All figures below are Actual — categorized by the roles set in the Settings "
-    "tab (e.g. refunds/transfers excluded from Income). See Overview for the "
-    "Standard vs Actual distinction."
-)
+def _month_name(m: str) -> str:
+    return pd.to_datetime(m, format="%Y-%m").strftime("%b %Y")
 
-def _add_total_and_trend(fig, monthly_df: pd.DataFrame):
-    """Overlay a Total line and its 3-month rolling average -- individual
-    months are noisy (one big one-off purchase can skew a month), and
-    since these are separate per-category/subcategory lines rather than a
-    stack, there's no other line on the chart showing the combined total
-    to read a real trend off of."""
-    totals = monthly_df.groupby("Month")["Amount"].sum().reset_index().sort_values("Month")
-    totals["Rolling Avg"] = totals["Amount"].rolling(3, min_periods=1).mean()
-    fig.add_trace(go.Scatter(
-        x=totals["Month"], y=totals["Amount"], mode="lines", name="Total",
-        # Light, so it stands out on the dark theme (it was a navy that
-        # all but vanished into the background).
-        line=dict(color="rgba(236, 240, 241, 0.85)", width=3),
-    ))
-    fig.add_trace(go.Scatter(
-        x=totals["Month"], y=totals["Rolling Avg"], mode="lines", name="3-mo Avg",
-        line=dict(color="#f39c12", width=3, dash="dash"),
-    ))
-    # Hovering a month lists every line's £ for it, rather than one raw
-    # "Month=… Amount=…" box per point.
-    fig.update_traces(hovertemplate="£%{y:,.2f}")
-    fig.update_layout(hovermode="x unified", yaxis_tickprefix="£", yaxis_tickformat=",.0f")
 
-def _every_month(monthly: pd.DataFrame, group: str) -> pd.DataFrame:
-    """Give each line a point for every month in range: a month a category
-    had nothing in is £0, not missing -- otherwise the line skips it, and a
-    category seen in one month only is a lone dot with no line at all."""
-    if monthly.empty:
-        return monthly
-    months = sorted(filtered["month"].unique())
-    grid = pd.MultiIndex.from_product([months, monthly[group].unique()], names=["Month", group])
-    out = (monthly.set_index(["Month", group])["Amount"]
-           .reindex(grid, fill_value=0).reset_index())
-    out["Month"] = out["Month"].map(lambda m: label_so_far(m, _current_month))
-    return out
+def _layout(fig, height: int = 320, **extra) -> None:
+    """One look for every chart here: months as labels (a month's total, not a day), £ on one axis, hover per month."""
+    fig.update_layout(height=height, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
+                      xaxis=dict(type="category", tickangle=-45, showgrid=False),
+                      yaxis=dict(automargin=True, gridcolor="rgba(128,128,128,0.15)"),
+                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0), **extra)
 
-def _time_chart_pair(key_prefix: str, metric: str, sign: str):
-    """Monthly category + subcategory trend lines for one metric, restricted
-    to one direction of money flow. This is a per-category breakdown (which
-    categories drove deposits vs. withdrawals, which drove inbound vs.
-    outbound transfers), not a summary total -- unlike Overview's single
-    Invested/Saved figure (netted, since a deposit and a later withdrawal
-    are the same pot/account), showing both directions as one netted line
-    per category here would hide which side actually moved, so each
-    direction gets its own chart. Lines (not stacked bars) since a
-    per-category trend is what's being compared here, and a stack makes
-    any one category's own trajectory hard to isolate."""
-    metric_time = filtered[filtered["role"].isin(ROLE_METRICS[metric])]
-    metric_time = metric_time[metric_time["amount"] < 0] if sign == "negative" else metric_time[metric_time["amount"] > 0]
-    if metric_time.empty:
-        st.info(f"No {metric.lower()} in range.")
-        return
-    monthly = _every_month(role_breakdown(
-        metric_time, ROLE_METRICS[metric], "llm_category", by_month=True, sign=sign), "Category")
-    available_cats = sorted(metric_time[metric_time["llm_category"].notna()]["llm_category"].unique())
-    # With one category (Income is all "Income") its chart would be a
-    # single line, and picking which category's subcategories to see no
-    # choice at all: the subcategory chart gets the full width instead.
-    single = monthly["Category"].nunique() <= 1
-    if single:
-        col2 = st.container()
-    else:
-        col1, col2 = st.columns(2)
-        with col1:
-            st.caption("All categories")
-            category_order = monthly.groupby("Category")["Amount"].sum().sort_values(ascending=False).index.tolist()
-            fig = px.line(monthly, x="Month", y="Amount", color="Category", markers=True,
-                          title=f"Monthly {metric} by Category",
-                          labels={"Amount": f"{metric} (£)"},
-                          category_orders={"Category": category_order})
-            _add_total_and_trend(fig, monthly)
-            # "Month" is a monthly bin ("2026-07"), not a specific day -- without
-            # forcing a category axis, Plotly auto-detects it as a date and
-            # snaps every point to the 1st, implying a precision the data
-            # doesn't have (it's a whole month's total, not a day-1 reading).
-            fig.update_layout(xaxis_tickangle=-45, margin=dict(t=40), height=380,
-                              xaxis_type="category", xaxis_categoryorder="category ascending")
-            st.plotly_chart(fig, width="stretch", key=f"{key_prefix}_category_chart")
 
-    with col2:
-        if available_cats:
-            selected_cat = (available_cats[0] if single else
-                            st.selectbox("View subcategories for", available_cats, key=f"{key_prefix}_sub_cat"))
-            sub_data = metric_time[metric_time["llm_category"] == selected_cat]
-            monthly_sub = _every_month(role_breakdown(
-                sub_data, ROLE_METRICS[metric], "llm_subcategory", by_month=True, sign=sign), "Subcategory")
-            if not monthly_sub.empty:
-                sub_order = monthly_sub.groupby("Subcategory")["Amount"].sum().sort_values(ascending=False).index.tolist()
-                fig_sub = px.line(monthly_sub, x="Month", y="Amount", color="Subcategory", markers=True,
-                                  title=f"{selected_cat} — Monthly {metric} by Subcategory",
-                                  labels={"Amount": f"{metric} (£)"},
-                                  category_orders={"Subcategory": sub_order})
-                _add_total_and_trend(fig_sub, monthly_sub)
-                fig_sub.update_layout(xaxis_tickangle=-45, margin=dict(t=40), height=380,
-                                      xaxis_type="category", xaxis_categoryorder="category ascending")
-                st.plotly_chart(fig_sub, width="stretch", key=f"{key_prefix}_subcategory_chart")
-            else:
-                st.info("No subcategory data for this category in the selected range.")
-        else:
-            st.info(f"No classified {metric.lower()} in range.")
+st.caption("Every figure here is Actual: counted by each category's role, as the Overview's cards are.")
 
-# Split by direction for the per-category breakdown charts below --
-# Spend/Invested/Saved/Transferred-Excluded are "money out", Income/
-# Invested/Saved/Transferred-Excluded are "money in".
-time_outgoing_metrics = [m for m in ROLE_METRICS if m != "Income"]
-time_incoming_metrics = [m for m in ROLE_METRICS if m != "Spend"]
-
-if not filtered.empty:
-    monthly_spend = filtered[(filtered["role"] == "spend") & (filtered["amount"] < 0)].groupby("month")["amount"].sum().abs().rename("Spend")
-    monthly_income = filtered[(filtered["role"] == "income") & (filtered["amount"] > 0)].groupby("month")["amount"].sum().rename("Income")
-    monthly_invested = filtered[filtered["role"] == "investment"].groupby("month")["amount"].sum().mul(-1).rename("Invested")
-    monthly_saved = filtered[filtered["role"] == "saving"].groupby("month")["amount"].sum().mul(-1).rename("Saved")
-    monthly_transferred = filtered[filtered["role"].isin(["transfer", "excluded"]) & (filtered["amount"] < 0)].groupby("month")["amount"].sum().abs().rename("Transferred")
-    # Every calendar month in the date range, not only the months that have a
-    # transaction: a quiet month is £0 here, and counts in the averages.
-    all_months = pd.Index(
-        [str(m) for m in pd.period_range(pd.Timestamp(date_from), pd.Timestamp(date_to), freq="M")],
-        name="month")
-    monthly_totals_raw = (
-        pd.concat([monthly_spend, monthly_income, monthly_invested, monthly_saved, monthly_transferred], axis=1)
-        .reindex(all_months).fillna(0).reset_index()
-        .rename(columns={"month": "Month"})
-        .sort_values("Month")
-    )
-    # amount columns come back as Decimal -- pct_change() divides
-    # raw values with no zero-guard, and Decimal division by zero raises
-    # (unlike float, which would just produce inf/nan), so cast to float
-    # before any of the derived-ratio columns below.
-    for _col in ["Spend", "Income", "Invested", "Saved", "Transferred"]:
-        monthly_totals_raw[_col] = monthly_totals_raw[_col].astype(float)
-    monthly_totals_raw["Net"] = monthly_totals_raw["Income"] - monthly_totals_raw["Spend"]
-    monthly_totals_raw["Net %"] = (
-        monthly_totals_raw["Net"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
-    ).round(1)
-    monthly_totals_raw["Investment Rate"] = (
-        monthly_totals_raw["Invested"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
-    ).round(1)
-    # Not plotted alongside Net %/Investment Rate on the combined
-    # chart below (that chart is already three lines on two axes) -- it's
-    # still computed and shown in the Monthly Totals table, same as
-    # Investment Rate itself only ever appears as a chart line and nowhere
-    # else as a number.
-    monthly_totals_raw["Saved %"] = (
-        monthly_totals_raw["Saved"] / monthly_totals_raw["Income"].replace(0, float("nan")) * 100
-    ).round(1)
-    # A previous month of exactly £0 makes pct_change() produce +inf rather
-    # than a crash now that the Decimal cast above is in place -- but
-    # "infinite% increase" is a worse read than just leaving it blank.
-    monthly_totals_raw["Spend MoM"] = (
-        monthly_totals_raw["Spend"].pct_change().mul(100).replace([float("inf"), float("-inf")], float("nan")).round(1)
-    )
-    monthly_totals_raw["Income MoM"] = (
-        monthly_totals_raw["Income"].pct_change().mul(100).replace([float("inf"), float("-inf")], float("nan")).round(1)
-    )
-
-    st.subheader("Averages")
-    _so_far = _current_month
-    _caption = f"Mean across the {len(monthly_totals_raw)} month(s) in range."
-    if _so_far in set(monthly_totals_raw["Month"]):
-        _name = pd.to_datetime(_so_far, format="%Y-%m").strftime("%B %Y")
-        _caption += (f" This includes {_name} (so far), which is not finished, "
-                     "so it is counted as it stands and not as a full month.")
-    st.caption(_caption)
-    avg_values = {
-        "Income": (monthly_totals_raw["Income"].mean(), False),
-        "Spend": (monthly_totals_raw["Spend"].mean(), False),
-        "Net": (monthly_totals_raw["Net"].mean(), False),
-        "Net %": (monthly_totals_raw["Net %"].mean(), True),
-        "Invested": (monthly_totals_raw["Invested"].mean(), False),
-        "Saved": (monthly_totals_raw["Saved"].mean(), False),
-        "Transferred / Excluded": (monthly_totals_raw["Transferred"].mean(), False),
-    }
-    # The Net % mean skips months with no income (their rate is blank),
-    # so its tooltip names the months it does average.
-    sr_month_names = [
-        pd.to_datetime(m, format="%Y-%m").strftime("%b %Y")
-        for m in monthly_totals_raw.loc[monthly_totals_raw["Net %"].notna(), "Month"]
-    ]
-    if len(sr_month_names) > 1:
-        sr_months_text = ", ".join(sr_month_names[:-1]) + " and " + sr_month_names[-1]
-    else:
-        sr_months_text = "".join(sr_month_names) or "no months"
-    avg_tooltips = {
-        "Net %": (f"Mean of the monthly Net % figures for {sr_months_text}, the months in range "
-                         "that had income. Months with no income are left out."),
-    }
-    _card_rows([
-        (f"Avg {label}", _fmt(val, is_pct), row_colors[label],
-         avg_tooltips.get(label, f"Average monthly {label.lower()} across the selected range."), "")
-        for label, (val, is_pct) in avg_values.items()
-    ])
-
-    st.divider()
-    st.subheader("Net %, investment rate and net over time")
-
-    sr_chart = monthly_totals_raw[monthly_totals_raw["Income"] > 0].copy()
-    sr_chart["Month"] = sr_chart["Month"].map(lambda m: label_so_far(m, _current_month))
-    if len(sr_chart) > 1:
-        sr_chart["Actual Savings"] = sr_chart["Income"] - sr_chart["Spend"]
-        fig_sr = px.line(sr_chart, x="Month", y="Net %",
-                         labels={"Net %": "Rate (%)"},
-                         markers=True)
-        fig_sr.add_hline(y=0, line_dash="dash", line_color="red", opacity=0.4,
-                         annotation_text="Net % 0%", annotation_position="bottom right")
-        # showlegend: px.line leaves a lone line out of the legend, so
-        # without it this one was an unlabelled green line.
-        fig_sr.update_traces(name="Net %", line_color="#3498db", marker_color="#3498db",
-                             showlegend=True, hovertemplate="%{y:.1f}%")
-        fig_sr.add_trace(go.Scatter(
-            x=sr_chart["Month"], y=sr_chart["Investment Rate"], name="Investment Rate (%)",
-            mode="lines+markers", line=dict(color="#9b59b6"), hovertemplate="%{y:.1f}%",
-        ))
-        # Income minus Spend -- what the Overview calls Net, so it's called
-        # that here too (it isn't what went into savings pots; that's Saved).
-        fig_sr.add_trace(go.Scatter(
-            x=sr_chart["Month"], y=sr_chart["Actual Savings"], name="Net (£, right axis)",
-            mode="lines+markers", line=dict(color="#3498db", dash="dot"), yaxis="y2",
-            hovertemplate="£%{y:,.2f}",
-        ))
-        fig_sr.update_layout(
-            xaxis_tickangle=-45, margin=dict(t=20, b=0), yaxis_ticksuffix="%",
-            hovermode="x unified",
-            yaxis2=dict(title="Net (£)", overlaying="y", side="right",
-                        tickprefix="£", tickformat=",.0f", showgrid=False),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02),
-            xaxis_type="category", xaxis_categoryorder="category ascending",
-        )
-        st.plotly_chart(fig_sr, width="stretch", key="savings_rate_chart")
-    else:
-        st.info("Need at least two months with income to chart savings.")
-
-    def _net_flow_chart(column: str, color: str, key: str):
-        """Each month's net into savings or investments, every month in
-        range: one that took money back out is a bar below zero, not a
-        month left off the chart. Its own chart rather than a fourth line
-        on the combined one above, which already has three on two axes."""
-        if len(monthly_totals_raw) < 2 or not monthly_totals_raw[column].any():
-            return
-        values = monthly_totals_raw[column]
-        fig = go.Figure(go.Bar(
-            x=monthly_totals_raw["Month"].map(lambda m: label_so_far(m, _current_month)),
-            y=values, name=column,
-            marker_color=[color if v >= 0 else "#e67e22" for v in values],
-            hovertemplate="%{x}: £%{y:,.2f}<extra></extra>",
-        ))
-        fig.add_hline(y=0, line_color="rgba(255,255,255,0.3)")
-        fig.update_layout(
-            title=f"{column} each month (net; below zero = taken back out)",
-            yaxis_title=f"{column} (£)", yaxis_tickprefix="£", xaxis_tickangle=-45,
-            margin=dict(t=40, b=0), height=320,
-            xaxis_type="category", xaxis_categoryorder="category ascending",
-        )
-        st.plotly_chart(fig, width="stretch", key=key)
-
-    _net_flow_chart("Invested", "#9b59b6", "invested_over_time_chart")
-    _net_flow_chart("Saved", "#2ab0a0", "saved_over_time_chart")
-else:
+if filtered.empty:
     st.info("No transactions in the selected range.")
+    st.stop()
 
+so_far = so_far_month(date_to)
+months = trends.months_between(min(date_from, date_to), max(date_from, date_to))
+labels = [label_so_far(m, so_far) for m in months]
+totals = trends.monthly_totals(filtered, months)
+done = trends.complete(totals, so_far)
+basis = done if not done.empty else totals   # a range of only this month has nothing finished to go on
+done_months = list(done["Month"])
+
+# ── A typical month ────────────────────────────────────────────────────────────
+_section("A typical month",
+         "The median month in range, so one unusual month doesn't move it. The badge compares your last "
+         f"{trends.TREND_MONTHS} finished months with the {trends.TREND_MONTHS} before them.",
+         "and where it's heading")
+if len(basis) == 1:
+    _span = _month_name(basis["Month"].iloc[0])
+else:
+    _span = f"{_month_name(basis['Month'].iloc[0])} to {_month_name(basis['Month'].iloc[-1])}"
+_caption = f"From {len(basis)} month{'s' if len(basis) != 1 else ''}: {_span}."
+if so_far in months:
+    if done.empty:
+        _caption += f" {_month_name(so_far)} (so far) is not finished, so it's counted as it stands."
+    else:
+        _caption += (f" {_month_name(so_far)} (so far) is not finished, so it's left out here; the charts show "
+                     "it as it stands.")
+st.caption(_caption)
+_typical = trends.typical_month(basis)
+_direction = {"Income": "normal", "Spend": "inverse", "Net": "normal", "Net %": "normal",
+              "Invested": "normal", "Saved": "normal"}
+_card_rows([
+    (label, _fmt(value, label == "Net %"), row_colors[label],
+     f"The median month's {label if label == 'Net %' else label.lower()} over the months above"
+     + (". Months with no income are left out." if label == "Net %" else "."),
+     _delta_badge(change, "pp" if label == "Net %" else "%", _direction[label]))
+    for label, (value, change) in _typical.items()
+], per_row=3, reserve_delta=True)
+
+# ── Kept each month ────────────────────────────────────────────────────────────
 st.divider()
-st.subheader("Spending Over Time")
-time_outgoing_metric = st.selectbox("Metric", time_outgoing_metrics, key="time_outgoing_metric")
-_time_chart_pair("time_outgoing", time_outgoing_metric, sign="negative")
+_section("Kept each month", "Net is Actual Income minus Actual Spend. Net % is Net as a share of that month's income.",
+         "income minus spend")
+_net_col, _rate_col = st.columns(2)
+with _net_col:
+    _net = go.Figure(go.Bar(
+        x=labels, y=totals["Net"], name="Net",
+        marker_color=[GREEN if v >= 0 else RED for v in totals["Net"]],
+        marker_opacity=[0.45 if m == so_far else 1.0 for m in months],
+        hovertemplate="Net: £%{y:,.0f}<extra></extra>"))
+    _rolling = done.set_index("Month")["Net"].rolling(3, min_periods=1).mean()
+    if len(_rolling) > 1:
+        _net.add_trace(go.Scatter(x=[label_so_far(m, so_far) for m in _rolling.index], y=_rolling.values,
+                                  name="3-month average", mode="lines", line=dict(color=MUTED, width=2, dash="dot"),
+                                  hovertemplate="3-month average: £%{y:,.0f}<extra></extra>"))
+    _layout(_net, title=dict(text="Net (£)", font=dict(size=14)))
+    _net.update_yaxes(tickprefix="£", tickformat=",.0f", zeroline=True, zerolinecolor="rgba(255,255,255,0.3)")
+    st.plotly_chart(_net, width="stretch", key="over_time_net_chart")
+with _rate_col:
+    _rates = totals[totals["Income"] > 0]
+    if len(_rates) < 2:
+        st.info("Net % needs at least two months with income.")
+    else:
+        _rate = go.Figure(go.Scatter(
+            x=[label_so_far(m, so_far) for m in _rates["Month"]], y=_rates["Net %"], name="Net %",
+            mode="lines+markers", line=dict(color=BLUE, width=2), marker=dict(size=8),
+            hovertemplate="Net %: %{y:.1f}%<extra></extra>"))
+        _rate.add_hline(y=0, line_color="rgba(231,76,60,0.6)", line_dash="dash",
+                        annotation_text="0%", annotation_position="bottom right")
+        _avg_rate = done["Net %"].mean()
+        if pd.notna(_avg_rate):
+            _rate.add_hline(y=_avg_rate, line_color=MUTED, line_dash="dot",
+                            annotation_text=f"typical {_avg_rate:.0f}%", annotation_position="top left")
+        _layout(_rate, title=dict(text="Net % of income", font=dict(size=14)))
+        _rate.update_yaxes(ticksuffix="%")
+        st.plotly_chart(_rate, width="stretch", key="over_time_rate_chart")
 
+# ── Where the money goes ───────────────────────────────────────────────────────
 st.divider()
-st.subheader("Income Over Time")
-time_incoming_metric = st.selectbox("Metric", time_incoming_metrics, key="time_incoming_metric")
-_time_chart_pair("time_incoming", time_incoming_metric, sign="positive")
+_section("Where the money goes", "Actual Spend by category, every month in range: darker is more. Switch to "
+         "% of income to see each category as a share of that month's income.", "spend by category, month by month")
+_spend = trends.by_category(filtered, months)
+if _spend.empty:
+    st.info("No spending in this range.")
+else:
+    _mode = st.radio("Show", ["£", "% of income"], horizontal=True, key="over_time_heat_mode",
+                     label_visibility="collapsed")
+    if _mode == "£":
+        _z = _spend
+        _text = _z.map(lambda v: f"£{v:,.0f}" if v else "")
+        _hover = "%{y}, %{x}: £%{z:,.2f}<extra></extra>"
+    else:
+        _income = totals.set_index("Month")["Income"].reindex(months)
+        _z = _spend.div(_income.where(_income > 0), axis=1) * 100
+        _text = _z.map(lambda v: f"{v:.0f}%" if pd.notna(v) and v else "")
+        _hover = "%{y}, %{x}: %{z:.1f}% of income<extra></extra>"
+        st.caption("A month with no income is blank.")
+    _rows = _z.iloc[::-1]   # a heatmap draws its first row at the bottom; the biggest category goes on top
+    _heat = go.Figure(go.Heatmap(
+        z=_rows.values, x=labels, y=list(_rows.index), text=_text.iloc[::-1].values, texttemplate="%{text}",
+        colorscale=[[0, "rgba(231,76,60,0.04)"], [1, "rgba(231,76,60,1)"]], showscale=False,
+        hovertemplate=_hover, xgap=2, ygap=2))
+    _heat.update_layout(height=max(220, 30 * len(_rows) + 90), margin=dict(l=0, r=0, t=10, b=0),
+                        xaxis=dict(type="category", side="top", showgrid=False),
+                        yaxis=dict(automargin=True, showgrid=False))
+    st.plotly_chart(_heat, width="stretch", key="over_time_heatmap")
 
-if not filtered.empty:
+    _moved = trends.movers(_spend, done_months)
+    if not _moved.empty:
+        _k = min(trends.TREND_MONTHS, len(done_months) // 2)
+        st.markdown(f"**Biggest movers** · your last {_k} finished month{'s' if _k != 1 else ''} against the "
+                    f"{_k} before, a month on average")
+        _lines = []
+        for _, r in _moved.iterrows():
+            arrow, word = ("▲", "up") if r["Change"] > 0 else ("▼", "down")
+            pct = f" ({r['Change %']:+.0f}%)" if pd.notna(r["Change %"]) else " (new)"
+            _lines.append(f"- {arrow} **{r['Category']}**: {_fmt(r['Lately'])} a month, {word} "
+                          f"{_fmt(abs(r['Change']))}{pct}")
+        st.markdown("\n".join(_lines))
+
+# ── Track categories ───────────────────────────────────────────────────────────
+st.divider()
+_section("Track categories", f"Pick up to {TRACK_MAX} spending categories to follow. One shows its monthly spend "
+         "with a 3-month average and its subcategories; several are drawn as lines to compare.", "follow what matters")
+if not _spend.empty:
+    _options = list(_spend.index)
+    _picked = st.multiselect("Categories", _options, default=_options[:TRACK_DEFAULT], max_selections=TRACK_MAX,
+                             key="over_time_track", label_visibility="collapsed",
+                             placeholder="Choose categories to follow")
+    if not _picked:
+        st.caption("Choose a category above to see it over time.")
+    elif len(_picked) == 1:
+        _cat = _picked[0]
+        _series = _spend.loc[_cat]
+        _one = go.Figure(go.Bar(x=labels, y=_series.values, name=_cat, marker_color=RED,
+                                marker_opacity=[0.45 if m == so_far else 1.0 for m in months],
+                                hovertemplate=f"{_cat}: £%{{y:,.0f}}<extra></extra>"))
+        _avg = _series[[m for m in months if m in set(done_months)]].rolling(3, min_periods=1).mean()
+        if len(_avg) > 1:
+            _one.add_trace(go.Scatter(x=[label_so_far(m, so_far) for m in _avg.index], y=_avg.values,
+                                      name="3-month average", mode="lines", line=dict(color=MUTED, width=2, dash="dot"),
+                                      hovertemplate="3-month average: £%{y:,.0f}<extra></extra>"))
+        _layout(_one, title=dict(text=f"{_cat} each month", font=dict(size=14)))
+        _one.update_yaxes(tickprefix="£", tickformat=",.0f")
+        st.plotly_chart(_one, width="stretch", key="over_time_track_one")
+        _subs = trends.by_category(filtered[filtered["llm_category"] == _cat], months, group="llm_subcategory")
+        if len(_subs) > 1:
+            _long = (_subs.reset_index(names="Subcategory").melt(id_vars="Subcategory", var_name="Month",
+                                                                 value_name="Amount"))
+            _long["Month"] = _long["Month"].map(lambda m: label_so_far(m, so_far))
+            _wrap = 3
+            _small = px.bar(_long, x="Month", y="Amount", facet_col="Subcategory", facet_col_wrap=_wrap,
+                            category_orders={"Subcategory": list(_subs.index), "Month": labels},
+                            labels={"Amount": "", "Month": ""}, color_discrete_sequence=[RED])
+            _small.for_each_annotation(lambda a: a.update(text=a.text.split("=", 1)[-1]))
+            _small.update_traces(hovertemplate="%{x}: £%{y:,.0f}<extra></extra>")
+            _small.update_layout(height=200 * -(-len(_subs) // _wrap) + 40, margin=dict(l=0, r=0, t=30, b=0),
+                                 showlegend=False)
+            _small.update_xaxes(type="category", showticklabels=False)
+            _small.update_yaxes(tickprefix="£", tickformat=",.0f", matches=None, automargin=True)
+            st.caption(f"{_cat} by subcategory, each on its own scale. Hover for the month.")
+            st.plotly_chart(_small, width="stretch", key="over_time_track_subs")
+    else:
+        _many = go.Figure()
+        for _cat in _picked:
+            _many.add_trace(go.Scatter(x=labels, y=_spend.loc[_cat].values, name=_cat, mode="lines+markers",
+                                       line=dict(width=2), marker=dict(size=7),
+                                       hovertemplate=f"{_cat}: £%{{y:,.0f}}<extra></extra>"))
+        _layout(_many, height=360)
+        _many.update_yaxes(tickprefix="£", tickformat=",.0f", rangemode="tozero")
+        st.plotly_chart(_many, width="stretch", key="over_time_track_many")
+else:
+    st.caption("No spending in this range to follow.")
+
+# ── Saving and investing ───────────────────────────────────────────────────────
+if totals["Saved"].any() or totals["Invested"].any():
     st.divider()
-    with st.expander("Monthly Totals (Actual)"):
-        monthly_totals = monthly_totals_raw.sort_values("Month", ascending=False).copy()
-        monthly_totals["Month"] = monthly_totals["Month"].map(
-            lambda m: label_so_far(m, so_far_month(date_to)))
-        st.dataframe(
-            monthly_totals[[
-                "Month", "Income", "Spend", "Net", "Net %",
-                "Invested", "Investment Rate", "Saved", "Saved %",
-                "Transferred", "Income MoM", "Spend MoM",
-            ]],
-            width="stretch", hide_index=True,
-            column_config={
-                "Month": st.column_config.Column(
-                    "Month", help="Calendar month, based on the selected date range. (so far) marks the current month, which is not finished."),
-                "Income": st.column_config.NumberColumn(
-                    "Income", format="£%,.2f",
-                    help="Actual Income — the incoming (positive) side of every Income-role category."),
-                "Spend": st.column_config.NumberColumn(
-                    "Spend", format="£%,.2f",
-                    help="Actual Spend — the outgoing (negative) side of every Spend-role category."),
-                "Net": st.column_config.NumberColumn(
-                    "Net", format="£%,.2f", help="Income minus Spend for the month."),
-                "Net %": st.column_config.NumberColumn(
-                    "Net %", format="%.1f%%",
-                    help="Net as a percentage of Income. Blank when there was no income that month."),
-                "Invested": st.column_config.NumberColumn(
-                    "Invested", format="£%,.2f",
-                    help="Net money moved into investment categories (contributions minus withdrawals)."),
-                "Investment Rate": st.column_config.NumberColumn(
-                    "Investment Rate", format="%.1f%%",
-                    help="Invested as a percentage of Income. Blank when there was no income that month."),
-                "Saved": st.column_config.NumberColumn(
-                    "Saved", format="£%,.2f",
-                    help="Net money moved into savings categories (deposits minus withdrawals) -- "
-                         "mechanically identical to Invested, kept separate so it isn't mixed with "
-                         "genuine investing."),
-                "Saved %": st.column_config.NumberColumn(
-                    "Saved %", format="%.1f%%",
-                    help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
-                "Transferred": st.column_config.NumberColumn(
-                    "Transferred / Excluded", format="£%,.2f",
-                    help="Money moved to transfer or excluded categories (outgoing side only)."),
-                "Income MoM": st.column_config.NumberColumn(
-                    "Income MoM", format="%+.1f%%", help="Change in Income vs the previous month."),
-                "Spend MoM": st.column_config.NumberColumn(
-                    "Spend MoM", format="%+.1f%%", help="Change in Spend vs the previous month."),
-            },
-        )
+    _section("Saving and investing", "Net money into savings and investment categories each month: below zero is a "
+             "month you took more out than you put in. The line is the running total over the range.",
+             "put away, month by month")
+    _put_away = (totals["Saved"] + totals["Invested"]).cumsum()
+    _total = float(_put_away.iloc[-1])
+    st.caption(f"{_fmt(abs(_total))} {'put away' if _total >= 0 else 'taken out'} over the range: "
+               f"{_fmt(totals['Saved'].sum())} saved and {_fmt(totals['Invested'].sum())} invested.")
+    _pot = go.Figure()
+    _pot.add_trace(go.Bar(x=labels, y=totals["Saved"], name="Saved", marker_color=TEAL,
+                          hovertemplate="Saved: £%{y:,.0f}<extra></extra>"))
+    _pot.add_trace(go.Bar(x=labels, y=totals["Invested"], name="Invested", marker_color=PURPLE,
+                          hovertemplate="Invested: £%{y:,.0f}<extra></extra>"))
+    _pot.add_trace(go.Scatter(x=labels, y=_put_away, name="Put away in total", mode="lines+markers",
+                              line=dict(color=MUTED, width=2), hovertemplate="In total: £%{y:,.0f}<extra></extra>"))
+    _layout(_pot, height=340, barmode="group", title=dict(text="Saved and invested each month", font=dict(size=14)))
+    _pot.update_yaxes(tickprefix="£", tickformat=",.0f", zeroline=True, zerolinecolor="rgba(255,255,255,0.3)")
+    st.plotly_chart(_pot, width="stretch", key="over_time_saving_chart")
+
+# ── Income by source ───────────────────────────────────────────────────────────
+_sources = trends.by_category(filtered, months, metric="Income", group="llm_subcategory")
+if len(_sources) > 1:
+    st.divider()
+    _section("Income by source", "Actual Income each month, split by its subcategory.", "where it comes from")
+    _src = go.Figure()
+    for _name in _sources.index:
+        _src.add_trace(go.Bar(x=labels, y=_sources.loc[_name].values, name=_name,
+                              hovertemplate=f"{_name}: £%{{y:,.0f}}<extra></extra>"))
+    _layout(_src, height=320, barmode="stack")
+    _src.update_yaxes(tickprefix="£", tickformat=",.0f")
+    st.plotly_chart(_src, width="stretch", key="over_time_income_chart")
+
+# ── Monthly totals ─────────────────────────────────────────────────────────────
+st.divider()
+with st.expander("Monthly Totals (Actual)"):
+    _table = totals.sort_values("Month", ascending=False).copy()
+    _table["Month"] = _table["Month"].map(lambda m: label_so_far(m, so_far))
+    st.dataframe(
+        _table[["Month", "Income", "Spend", "Net", "Net %", "Invested", "Investment Rate", "Saved", "Saved %",
+                "Transferred", "Income MoM", "Spend MoM"]],
+        width="stretch", hide_index=True,
+        column_config={
+            "Month": st.column_config.Column(
+                "Month", help="Calendar month, based on the selected date range. (so far) marks the current month, "
+                              "which is not finished."),
+            "Income": st.column_config.NumberColumn(
+                "Income", format="£%,.2f", help="Actual Income: the money in of every Income-role category."),
+            "Spend": st.column_config.NumberColumn(
+                "Spend", format="£%,.2f", help="Actual Spend: the money out of every Spend-role category."),
+            "Net": st.column_config.NumberColumn("Net", format="£%,.2f", help="Income minus Spend for the month."),
+            "Net %": st.column_config.NumberColumn(
+                "Net %", format="%.1f%%", help="Net as a percentage of Income. Blank when there was no income that month."),
+            "Invested": st.column_config.NumberColumn(
+                "Invested", format="£%,.2f",
+                help="Net money moved into investment categories (contributions minus withdrawals)."),
+            "Investment Rate": st.column_config.NumberColumn(
+                "Investment Rate", format="%.1f%%",
+                help="Invested as a percentage of Income. Blank when there was no income that month."),
+            "Saved": st.column_config.NumberColumn(
+                "Saved", format="£%,.2f",
+                help="Net money moved into savings categories (deposits minus withdrawals) -- "
+                     "mechanically identical to Invested, kept separate so it isn't mixed with "
+                     "genuine investing."),
+            "Saved %": st.column_config.NumberColumn(
+                "Saved %", format="%.1f%%",
+                help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
+            "Transferred": st.column_config.NumberColumn(
+                "Transferred / Excluded", format="£%,.2f",
+                help="Money moved to transfer or excluded categories (outgoing side only)."),
+            "Income MoM": st.column_config.NumberColumn(
+                "Income MoM", format="%+.1f%%", help="Change in Income vs the previous month."),
+            "Spend MoM": st.column_config.NumberColumn(
+                "Spend MoM", format="%+.1f%%", help="Change in Spend vs the previous month."),
+        },
+    )
