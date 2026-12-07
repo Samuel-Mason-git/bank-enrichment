@@ -7,8 +7,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 import psycopg
 import streamlit as st
-from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
-                               role_breakdown, summary_check)
+from dashboard_helpers import (PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals, money_in_and_out,
+                               pct_delta, role_breakdown, spending_pace, summary_check)
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
@@ -329,6 +329,39 @@ if _bl is not None:
     ]
 if _month_cards:
     _card_rows(_month_cards, fit_width=True)
+
+# Spending pace: this month's running total against a usual month's, so "am I on track?" has an answer mid-month.
+_pace = spending_pace(all_lines, _today) if not all_lines.empty else None
+if _pace is not None:
+    _now_spent = float(_pace.loc[_pace["Day"] == _today.day, "This month"].iloc[0])
+    _usual_now = float(_pace.loc[_pace["Day"] == _today.day, "Usual"].iloc[0])
+    if _now_spent == 0 and _usual_now == 0:   # nothing spent yet, and a usual month hasn't either: nothing to say
+        _pace = None
+if _pace is not None:
+    _gap = _now_spent - _usual_now
+    _gap_text = ("right on your usual" if abs(_gap) < 1 else
+                 f"{_fmt(abs(_gap))} {'more' if _gap > 0 else 'less'} than usual")
+    st.markdown(f"**Spending pace** · day {_today.day}: {_fmt(_now_spent)} spent, usually {_fmt(_usual_now)} "
+                f"by now, so {_gap_text}.")
+    _pace_fig = go.Figure()
+    _pace_fig.add_trace(go.Scatter(
+        x=_pace["Day"], y=_pace["Usual"], name=f"Usual (last {PACE_MONTHS} months)", mode="lines",
+        line=dict(color="rgba(160,160,160,0.9)", width=2, dash="dot"),
+        hovertemplate="Usual: £%{y:,.0f}<extra></extra>"))
+    _pace_fig.add_trace(go.Scatter(
+        x=_pace["Day"], y=_pace["This month"], name="This month", mode="lines",
+        line=dict(color="#3498db", width=2), hovertemplate="This month: £%{y:,.0f}<extra></extra>"))
+    _pace_fig.add_trace(go.Scatter(   # the point for today, labelled, so the gap reads without hovering
+        x=[_today.day], y=[_now_spent], mode="markers+text", showlegend=False, hoverinfo="skip",
+        marker=dict(color="#3498db", size=9, line=dict(color="rgba(14,17,23,1)", width=2)),
+        text=[_fmt(_now_spent)], textposition="top left"))
+    _pace_fig.update_layout(
+        height=260, margin=dict(l=0, r=0, t=10, b=0), hovermode="x unified",
+        xaxis=dict(title="Day of the month", range=[0.5, len(_pace) + 0.5], dtick=7, showgrid=False),
+        yaxis=dict(tickprefix="£", tickformat=",.0f", gridcolor="rgba(128,128,128,0.15)", rangemode="tozero",
+                   automargin=True),
+        legend=dict(orientation="h", y=1.08, x=0))
+    st.plotly_chart(_pace_fig, width="stretch", key="overview_pace_chart")
 _page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
 
 # ── Needs you ──────────────────────────────────────────────────────────────────
