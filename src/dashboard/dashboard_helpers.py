@@ -612,3 +612,21 @@ def biggest_payments(lines: pd.DataFrame) -> pd.DataFrame:
     out = spend.groupby("id", sort=False).agg(created_at=("created_at", "first"), Payee=("Payee", "first"),
                                               Category=("llm_category", "first"), Amount=("Amount", "sum"))
     return out.reset_index().sort_values("Amount", ascending=False).reset_index(drop=True)[cols]
+
+
+def new_payees(payments: pd.DataFrame, ids: set, since: date) -> pd.DataFrame:
+    """Payees paid for the first time on or after `since`, with that first payment among `ids`: often a new
+    subscription or a one-off worth checking. Newest first: id, created_at, Payee, Amount (the first payment),
+    Times (payments to them since). Money out only, skipped payments left out."""
+    out = payments[(payments["amount"] < 0) & (payments["skipped"] != True)].copy()
+    out["Payee"] = payee(out)
+    out = out[out["Payee"].notna()].sort_values("created_at")
+    cols = ["id", "created_at", "Payee", "Amount", "Times"]
+    first = out.groupby("Payee").head(1)
+    first = first[(first["created_at"].dt.date >= since) & first["id"].isin(ids)].copy()
+    if first.empty:
+        return pd.DataFrame(columns=cols)
+    first["Amount"] = -first["amount"]
+    times = out[out["created_at"].dt.date >= since].groupby("Payee").size()
+    first["Times"] = first["Payee"].map(times).astype(int)
+    return first.sort_values("created_at", ascending=False).reset_index(drop=True)[cols]
