@@ -597,3 +597,18 @@ def unusual_payments_in(payments: pd.DataFrame, ids: set, z: float, min_history:
                               "Usual": round(usual, 2), "Times usual": round(spend / usual, 1)})
     cols = ["id", "created_at", "Payee", "Amount", "Usual", "Times usual"]
     return pd.DataFrame(found, columns=cols).sort_values("Times usual", ascending=False).reset_index(drop=True)
+
+
+def biggest_payments(lines: pd.DataFrame) -> pd.DataFrame:
+    """The range's spending payments, biggest first: id, created_at, Payee, Category, Amount. A split payment
+    counts its Spend parts only, as the Actual Spend card does, and is named by its biggest part's category."""
+    spend = lines[lines["role"].isin(ROLE_METRICS.get("Spend", [])) & (lines["amount"] < 0)].copy()
+    cols = ["id", "created_at", "Payee", "Category", "Amount"]
+    if spend.empty:
+        return pd.DataFrame(columns=cols)
+    spend["Payee"] = payee(spend)
+    spend["Amount"] = -spend["amount"]
+    spend = spend.sort_values("Amount", ascending=False)
+    out = spend.groupby("id", sort=False).agg(created_at=("created_at", "first"), Payee=("Payee", "first"),
+                                              Category=("llm_category", "first"), Amount=("Amount", "sum"))
+    return out.reset_index().sort_values("Amount", ascending=False).reset_index(drop=True)[cols]

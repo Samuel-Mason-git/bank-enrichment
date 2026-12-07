@@ -8,7 +8,8 @@ import plotly.graph_objects as go
 import psycopg
 import streamlit as st
 from dashboard_helpers import (PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals, money_in_and_out,
-                               pct_delta, role_breakdown, spending_pace, summary_check, unusual_payments_in)
+                               pct_delta, role_breakdown, spending_pace, summary_check, unusual_payments_in,
+                               biggest_payments)
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
@@ -463,6 +464,16 @@ if not filtered.empty:
             "Usual": st.column_config.NumberColumn("Usually", format="£%,.2f",
                                                    help="The usual amount to this payee over the year before."),
             "Times usual": st.column_config.NumberColumn("× usual", format="%.1f×"),
+        })
+    _big = biggest_payments(filtered)
+    if not _big.empty:
+        st.markdown("**Biggest payments**")
+        _big_total = float(_big["Amount"].sum())
+        _top = float(_big.head(WORTH_A_LOOK_ROWS)["Amount"].sum())
+        st.caption(f"The top {min(WORTH_A_LOOK_ROWS, len(_big))} are {_top / _big_total * 100:.0f}% of this range's "
+                   "spending.")
+        _payment_table(_big, "overview_biggest", {
+            "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
         })
 
 # ── Where did it go? ───────────────────────────────────────────────────────────
