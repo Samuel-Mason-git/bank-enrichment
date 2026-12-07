@@ -8,17 +8,20 @@ import plotly.graph_objects as go
 import psycopg
 import streamlit as st
 from dashboard_helpers import (PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals, money_in_and_out,
-                               pct_delta, role_breakdown, spending_pace, summary_check)
+                               pct_delta, role_breakdown, spending_pace, summary_check, unusual_payments_in)
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
 import outgoings
 from subscriptions import get_subscriptions
 import backups
+import alert_settings as AS
+import app_settings
 
 LONDON = ZoneInfo("Europe/London")
 
-filtered, prev_filtered, all_lines, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines', 'date_to')
+filtered, prev_filtered, all_lines, payments, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines',
+                                                              'df', 'date_to')
 
 
 
@@ -411,6 +414,52 @@ if _proposals:
     _needs += 1
 if not _needs:
     st.caption("✅ All clear: nothing is waiting on you.")
+
+WORTH_A_LOOK_ROWS = 5   # rows in each "Worth a look" list
+
+
+def _payment_table(rows: pd.DataFrame, key: str, columns: dict) -> None:
+    """A short list of payments; picking one opens its Payment details page, as the Queue does."""
+    shown = rows.head(WORTH_A_LOOK_ROWS).reset_index(drop=True)
+    table = shown.drop(columns=["id"]).rename(columns={"created_at": "Date"})
+    table["Date"] = pd.to_datetime(table["Date"]).dt.strftime("%a %d %b")
+    event = st.dataframe(table, hide_index=True, width="stretch", key=key, on_select="rerun",
+                         selection_mode="single-row",
+                         column_config={"Date": st.column_config.TextColumn("Date"), **columns})
+    picked = event.selection.rows if event is not None and hasattr(event, "selection") else []
+    if picked:
+        st.session_state.payment_id = shown.loc[picked[0], "id"]
+        st.switch_page("views/payment.py")
+    if len(rows) > WORTH_A_LOOK_ROWS:
+        st.caption(f"and {len(rows) - WORTH_A_LOOK_ROWS} more in this range. Pick a row to open the payment.")
+    else:
+        st.caption("Pick a row to open the payment.")
+
+
+def _unusual(ids: frozenset):
+    """The payments in range far above their payee's usual, by the unusual-payment alert's own settings."""
+    return unusual_payments_in(payments, set(ids), AS.LEVELS[app_settings.get(AS.UNUSUAL_LEVEL)],
+                               app_settings.get(AS.UNUSUAL_MIN_HISTORY), float(app_settings.get(AS.UNUSUAL_MIN_GAP)))
+
+
+_unusual = st.cache_data(ttl=60, show_spinner=False)(_unusual)
+
+# ── Worth a look ───────────────────────────────────────────────────────────────
+# Payments in the range that stand out, each opening its Payment details page.
+if not filtered.empty:
+    st.divider()
+    _section("Worth a look", "Payments in this range that stand out. Pick one to open it.", "payments that stand out")
+    st.markdown("**Unusual payments**")
+    _odd = _unusual(frozenset(filtered["id"]))
+    if _odd.empty:
+        st.caption("None: every payment is within its usual range for that payee.")
+    else:
+        _payment_table(_odd, "overview_unusual", {
+            "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
+            "Usual": st.column_config.NumberColumn("Usually", format="£%,.2f",
+                                                   help="The usual amount to this payee over the year before."),
+            "Times usual": st.column_config.NumberColumn("× usual", format="%.1f×"),
+        })
 
 # ── Where did it go? ───────────────────────────────────────────────────────────
 # One question, one chart: the biggest categories of spending, each with its share and its change on the period

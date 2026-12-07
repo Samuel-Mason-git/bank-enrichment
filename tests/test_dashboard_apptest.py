@@ -1023,7 +1023,7 @@ class TestInvestedAndSavedStayNumericallySeparate:
         the now-netted Saved card just above it on the same tab."""
         _seed_saving_deposit_and_withdrawal(db)
         at = _app()
-        df = at.dataframe[0].value
+        df = next(d.value for d in at.dataframe if "Investment Rate" in d.value.columns)
         row = df.iloc[0]
         assert row["Saved"] == 300
 

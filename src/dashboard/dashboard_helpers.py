@@ -566,3 +566,34 @@ def spending_pace(lines: pd.DataFrame, today: date, months: int = PACE_MONTHS) -
     this[this.index > today.day] = float("nan")
     return pd.DataFrame({"Day": list(day_index), "This month": this.values,
                          "Usual": pd.concat(earlier, axis=1).mean(axis=1).values})
+
+
+def payee(df: pd.DataFrame) -> pd.Series:
+    """Who a payment went to, as the unusual-payment alert names it: the merchant, else the payee."""
+    return df["merchant_name"].where(df["merchant_name"].notna() & (df["merchant_name"] != ""), df["counterparty_name"])
+
+
+def unusual_payments_in(payments: pd.DataFrame, ids: set, z: float, min_history: int, min_gap: float,
+                        history_days: int = 365) -> pd.DataFrame:
+    """The payments among `ids` far above what that payee usually costs, judged as the Telegram alert judges them
+    (unusual_payments.unusual) against the payee's payments in the year before each one. Biggest jump first:
+    id, created_at, Payee, Amount, Usual, Times usual. `payments` has one row per payment (not per split part)."""
+    from unusual_payments import unusual
+    out = payments[(payments["amount"] < 0) & (payments["skipped"] != True)].copy()
+    out["Payee"] = payee(out)
+    out = out[out["Payee"].notna()]
+    found = []
+    for name, group in out.groupby("Payee"):
+        if not group["id"].isin(ids).any() or len(group) <= min_history:
+            continue
+        for row in group[group["id"].isin(ids)].itertuples():
+            since = row.created_at - pd.Timedelta(days=history_days)
+            history = group[(group["id"] != row.id) & (group["created_at"] >= since)
+                            & (group["created_at"] <= row.created_at)]
+            spend = -row.amount
+            usual = unusual(spend, [-a for a in history["amount"]], z, min_history, min_gap)
+            if usual is not None:
+                found.append({"id": row.id, "created_at": row.created_at, "Payee": name, "Amount": spend,
+                              "Usual": round(usual, 2), "Times usual": round(spend / usual, 1)})
+    cols = ["id", "created_at", "Payee", "Amount", "Usual", "Times usual"]
+    return pd.DataFrame(found, columns=cols).sort_values("Times usual", ascending=False).reset_index(drop=True)
