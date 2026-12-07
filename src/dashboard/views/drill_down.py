@@ -1,9 +1,10 @@
-"""Category Drill-Down: what's going on in one category. Its figures against the period before and as a share of
-income, month by month by subcategory, its subcategories and merchants, and every payment in it.
+"""Category Drill-Down: one category broken down into its subcategories. How much each is and its share, how each
+has moved month by month, and inside any one of them, its merchants and payments.
 
 Every figure is Actual, counted by role as the Overview's cards count it: Spend is money out, Income money in,
 Invested and Saved are net of withdrawals, and Transferred / Excluded shows its two sides apart."""
 import pandas as pd
+import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -56,9 +57,16 @@ labels = [label_so_far(m, so_far) for m in months]
 _income = float(filtered.loc[(filtered["role"] == "income") & (filtered["amount"] > 0), "amount"].sum())
 _all_main = float(trends.figure_lines(filtered, main)["value"].sum())
 
-# ── The figures ────────────────────────────────────────────────────────────────
-_section(cat, f"{cat}'s figures for this range. The badge compares each with the period before, of the same length.",
-         "against the period before")
+# ── The category in one line, and its figures ──────────────────────────────────
+_subs = main_lines.assign(Subcategory=main_lines["llm_subcategory"].fillna("Unclassified"))
+_n_subs = _subs["Subcategory"].nunique()
+_summary = [f"**{_fmt(main['amount'])}** {main['label'].lower()}",
+            f"{_n_subs} subcategor{'ies' if _n_subs != 1 else 'y'}", f"{lines['id'].nunique()} payments"]
+if _income > 0:
+    _summary.insert(1, f"{main['amount'] / _income * 100:.1f}% of income")
+if _all_main:
+    _summary.insert(2, f"{main['amount'] / _all_main * 100:.1f}% of all {main['label'].lower()}")
+st.markdown(" · ".join(_summary))
 _card_rows([
     (f["label"], _fmt(f["amount"]), row_colors[COLOUR[f["label"]]],
      {"Spend": "Money out of this category's Spend-role subcategories.",
@@ -72,54 +80,13 @@ _card_rows([
                   "%", GOOD_WAY[f["label"]]))
     for f in figures
 ], per_row=4, reserve_delta=bool(before_figures))
-
-_monthly = main_lines.groupby("month")["value"].sum().reindex(months, fill_value=0.0)
-_done = _monthly[[m for m in months if m != so_far]] if so_far in months and len(months) > 1 else _monthly
-_payments = lines["id"].nunique()
-_avg_payment = float(main_lines.groupby("id")["value"].sum().mean()) if not main_lines.empty else None
-_stat = "rgba(127, 140, 141, 0.16)"
-_card_rows([
-    ("% of income", _fmt(main["amount"] / _income * 100, True) if _income > 0 else "—", row_colors["Income"],
-     f"{main['label']} here as a share of all Actual Income in this range ({_fmt(_income)}).", ""),
-    (f"% of all {main['label'].lower()}", _fmt(main["amount"] / _all_main * 100, True) if _all_main else "—",
-     row_colors[COLOUR[main["label"]]],
-     f"This category's share of all {main['label'].lower()} in this range ({_fmt(_all_main)}).", ""),
-    ("A month, typically", _fmt(float(_done.median())), _stat,
-     f"The median month's {main['label'].lower()} here, over the {len(_done)} "
-     f"{'finished ' if so_far in months and len(months) > 1 else ''}month{'s' if len(_done) != 1 else ''} in range.",
-     ""),
-    ("Payments", str(_payments), _stat, "Payments in this category in the selected range. A split payment counts once.",
-     ""),
-    ("Average payment", _fmt(_avg_payment), _stat, f"The average payment's {main['label'].lower()} here.", ""),
-], per_row=5)
-
-# ── Month by month ─────────────────────────────────────────────────────────────
-st.divider()
-_section("Month by month", f"{main['label']} here each month, split by subcategory.", "by subcategory")
-_by_month = trends.grouped_by_month(main_lines, months, "llm_subcategory")
-if len(months) < 2:
-    st.caption("Pick a range of two months or more to see it month by month.")
-elif not _by_month.empty:
-    _fig = go.Figure()
-    for _sub in _by_month.index:
-        _fig.add_trace(go.Bar(x=labels, y=_by_month.loc[_sub].values, name=_sub,
-                              hovertemplate=f"{_sub}: £%{{y:,.0f}}<extra></extra>"))
-    _fig.add_trace(go.Scatter(x=labels, y=_by_month.sum().values, mode="text", showlegend=False, hoverinfo="skip",
-                              text=[f"£{v:,.0f}" if v else "" for v in _by_month.sum().values],
-                              textposition="top center"))
-    _fig.update_layout(barmode="stack", height=340, margin=dict(l=0, r=0, t=30, b=0), hovermode="x unified",
-                       xaxis=dict(type="category", tickangle=-45), legend=dict(orientation="h", y=1.08, x=0),
-                       yaxis=dict(tickprefix="£", tickformat=",.0f", automargin=True,
-                                  gridcolor="rgba(128,128,128,0.15)"))
-    st.plotly_chart(_fig, width="stretch", key="drill_month_chart")
-    if so_far in months:
-        st.caption(f"{label_so_far(so_far, so_far)} is not finished, so it's counted as it stands.")
+if len(figures) > 1:
+    st.caption(f"The breakdown below is the {main['label'].lower()}, the biggest of these.")
 
 # ── Subcategories ──────────────────────────────────────────────────────────────
 st.divider()
-_section("Subcategories", f"Each subcategory's {main['label'].lower()} in this range, its share of the category and "
-         "of income, and how it compares with the period before.", "where it goes inside")
-_subs = main_lines.assign(Subcategory=main_lines["llm_subcategory"].fillna("Unclassified"))
+_section("Subcategories", f"Each subcategory's {main['label'].lower()} in this range: its share of {cat}, its share "
+         "of income, and how it compares with the period before, of the same length.", f"how {cat} breaks down")
 _sub_table = (_subs.groupby("Subcategory")
               .agg(Amount=("value", "sum"), Payments=("id", "nunique"), Last=("created_at", "max"))
               .sort_values("Amount", ascending=False).reset_index())
@@ -128,84 +95,129 @@ _prev_subs = (_prev_main.assign(Subcategory=_prev_main["llm_subcategory"].fillna
               .groupby("Subcategory")["value"].sum() if not _prev_main.empty else pd.Series(dtype=float))
 _sub_table["% of category"] = _sub_table["Amount"] / main["amount"] * 100 if main["amount"] else None
 _sub_table["% of income"] = _sub_table["Amount"] / _income * 100 if _income > 0 else None
-_sub_table["vs before"] = [pct_delta(a, _prev_subs.get(s)) if _prev_subs.get(s) else None
-                           for s, a in zip(_sub_table["Subcategory"], _sub_table["Amount"])]
+_sub_table["Before"] = _sub_table["Subcategory"].map(_prev_subs)
+_sub_table["vs before"] = [pct_delta(a, b) if pd.notna(b) and b else None
+                           for a, b in zip(_sub_table["Amount"], _sub_table["Before"])]
 _sub_table["Average payment"] = _sub_table["Amount"] / _sub_table["Payments"]
 
-if not _sub_table.empty:
-    _bars = _sub_table.iloc[::-1]
-    _bar_text = [f"{p:.0f}%" + (f" · {d:+.0f}% on before" if pd.notna(d) else "")
-                 for p, d in zip(_bars["% of category"], _bars["vs before"])]
-    _sub_fig = go.Figure(go.Bar(
-        x=_bars["Amount"], y=_bars["Subcategory"], orientation="h", text=_bar_text, textposition="outside",
-        cliponaxis=False, marker=dict(color=_bars["Amount"], colorscale=SCALE[main["label"]],
-                                      cmin=_colour_range(_bars["Amount"])[0], cmax=_colour_range(_bars["Amount"])[1]),
-        hovertemplate="%{y}: £%{x:,.2f}<extra></extra>"))
-    _sub_fig.update_layout(height=max(220, 38 * len(_bars) + 60), margin=dict(l=0, r=0, t=10, b=0),
-                           xaxis=dict(tickprefix="£", tickformat=",.0f", showgrid=False),
-                           yaxis=dict(automargin=True))
-    st.plotly_chart(_sub_fig, width="stretch", key="drill_sub_chart")
+_bars = _sub_table.iloc[::-1]
+_bar_text = [f"{p:.0f}%" + (f" · {d:+.0f}% on before" if pd.notna(d) else "")
+             for p, d in zip(_bars["% of category"], _bars["vs before"])]
+_lo, _hi = _colour_range(_bars["Amount"])
+_sub_fig = go.Figure(go.Bar(
+    x=_bars["Amount"], y=_bars["Subcategory"], orientation="h", text=_bar_text, textposition="outside",
+    cliponaxis=False, marker=dict(color=_bars["Amount"], colorscale=SCALE[main["label"]], cmin=_lo, cmax=_hi),
+    hovertemplate="%{y}: £%{x:,.2f}<extra></extra>"))
+_sub_fig.update_layout(height=max(220, 40 * len(_bars) + 60), margin=dict(l=0, r=0, t=10, b=0),
+                       xaxis=dict(tickprefix="£", tickformat=",.0f", showgrid=False), yaxis=dict(automargin=True))
+st.plotly_chart(_sub_fig, width="stretch", key="drill_sub_chart")
 st.dataframe(
-    _sub_table[["Subcategory", "Amount", "% of category", "% of income", "vs before", "Payments", "Average payment",
-                "Last"]],
+    _sub_table[["Subcategory", "Amount", "% of category", "% of income", "Before", "vs before", "Payments",
+                "Average payment", "Last"]],
     width="stretch", hide_index=True,
     column_config={
         "Amount": st.column_config.NumberColumn(main["label"], format="£%,.2f"),
-        "% of category": st.column_config.NumberColumn("% of category", format="%.1f%%"),
+        "% of category": st.column_config.ProgressColumn("% of category", format="%.1f%%", min_value=0, max_value=100),
         "% of income": st.column_config.NumberColumn("% of income", format="%.1f%%",
                                                      help="Its share of all Actual Income in this range."),
-        "vs before": st.column_config.NumberColumn("vs before", format="%+.0f%%",
-                                                   help="Against the period before, of the same length."),
+        "Before": st.column_config.NumberColumn("Period before", format="£%,.2f",
+                                                help="The same length of time just before this range."),
+        "vs before": st.column_config.NumberColumn("vs before", format="%+.0f%%"),
         "Average payment": st.column_config.NumberColumn("Average payment", format="£%,.2f"),
         "Last": st.column_config.DatetimeColumn("Last payment", format="D MMM YYYY"),
     })
-if len(figures) > 1:
-    st.caption("Also in this category: " + ", ".join(f"{f['label']} {_fmt(f['amount'])}" for f in figures[1:])
-               + ". The subcategories and charts above show its " + main["label"].lower() + ".")
 
-# ── Top merchants ──────────────────────────────────────────────────────────────
+# ── Subcategories over time ────────────────────────────────────────────────────
 st.divider()
-_section("Top merchants", f"Who this category's {main['label'].lower()} went to: the merchant, or the payee for a "
-         "bank transfer or direct debit.", "who it goes to")
-_who = main_lines.assign(Merchant=merchant_display_name(main_lines).fillna("Unknown"))
-_merchants = (_who.groupby("Merchant").agg(Amount=("value", "sum"), Payments=("id", "nunique"),
-                                           Last=("created_at", "max"))
-              .sort_values("Amount", ascending=False).reset_index())
-_merchants["% of category"] = _merchants["Amount"] / main["amount"] * 100 if main["amount"] else None
-st.dataframe(
-    _merchants.head(TOP_MERCHANTS)[["Merchant", "Amount", "% of category", "Payments", "Last"]],
-    width="stretch", hide_index=True,
-    column_config={
-        "Merchant": st.column_config.Column("Merchant / payee"),
-        "Amount": st.column_config.NumberColumn(main["label"], format="£%,.2f"),
-        "% of category": st.column_config.ProgressColumn("% of category", format="%.0f%%", min_value=0, max_value=100),
-        "Last": st.column_config.DatetimeColumn("Last payment", format="D MMM YYYY"),
-    })
-if len(_merchants) > TOP_MERCHANTS:
-    st.caption(f"The top {TOP_MERCHANTS} of {len(_merchants)}. Top Merchants has them all.")
+_section("Subcategories over time", f"Each subcategory's {main['label'].lower()} month by month, on its own scale so "
+         "a small one's trend shows as clearly as a big one's. The dotted line is its average month.",
+         "how each has moved")
+_by_month = trends.grouped_by_month(main_lines, months, "llm_subcategory")
+_done_months = [m for m in months if m != so_far]
+if len(months) < 2:
+    st.caption("Pick a range of two months or more to see the subcategories month by month.")
+elif not _by_month.empty:
+    _long = _by_month.reset_index(names="Subcategory").melt(id_vars="Subcategory", var_name="Month", value_name="Amount")
+    _long["Month"] = _long["Month"].map(lambda m: label_so_far(m, so_far))
+    _wrap = min(3, len(_by_month))
+    _small = px.bar(_long, x="Month", y="Amount", facet_col="Subcategory", facet_col_wrap=_wrap,
+                    facet_row_spacing=0.12, category_orders={"Subcategory": list(_by_month.index), "Month": labels},
+                    labels={"Amount": "", "Month": ""},
+                    color_discrete_sequence=[row_colors[COLOUR[main["label"]]].rsplit(",", 1)[0] + ", 0.9)"])
+    _small.for_each_annotation(lambda a: a.update(text=f"<b>{a.text.split('=', 1)[-1]}</b>"))
+    _small.update_traces(hovertemplate="%{x}: £%{y:,.0f}<extra></extra>")
+    # Each panel's average month (finished months only), as a dotted line across it
+    _order = list(_by_month.index)
+    for _i, _sub in enumerate(_order):
+        _avg = float(_by_month.loc[_sub, _done_months or months].mean())
+        _row = len(_order) // _wrap + (1 if len(_order) % _wrap else 0) - _i // _wrap
+        _small.add_hline(y=_avg, line_dash="dot", line_color="rgba(200,200,200,0.7)", row=_row, col=_i % _wrap + 1)
+    _rows = -(-len(_order) // _wrap)
+    _small.update_layout(height=230 * _rows + 30, margin=dict(l=0, r=0, t=30, b=0), showlegend=False,
+                         bargap=0.25)
+    _small.update_xaxes(type="category", tickangle=-45, showticklabels=True)
+    _small.update_yaxes(tickprefix="£", tickformat=",.0f", matches=None, showticklabels=True, automargin=True,
+                        gridcolor="rgba(128,128,128,0.15)")
+    st.plotly_chart(_small, width="stretch", key="drill_sub_months")
+    if so_far in months:
+        st.caption(f"{label_so_far(so_far, so_far)} is not finished, so its bars are as they stand and it's left "
+                   "out of the averages and the movers.")
+    _moved = trends.movers(_by_month, _done_months)
+    if not _moved.empty:
+        _k = min(trends.TREND_MONTHS, len(_done_months) // 2)
+        st.markdown(f"**Biggest movers** · your last {_k} finished month{'s' if _k != 1 else ''} against the {_k} "
+                    "before, a month on average")
+        _moves = []
+        for _, r in _moved.iterrows():
+            arrow, word = ("▲", "up") if r["Change"] > 0 else ("▼", "down")
+            pct = f" ({r['Change %']:+.0f}%)" if pd.notna(r["Change %"]) else " (new)"
+            _moves.append(f"- {arrow} **{r['Category']}**: {_fmt(r['Lately'])} a month, {word} "
+                          f"{_fmt(abs(r['Change']))}{pct}")
+        st.markdown("\n".join(_moves))
 
-# ── Payments ───────────────────────────────────────────────────────────────────
+# ── Inside a subcategory ───────────────────────────────────────────────────────
 st.divider()
-_section("Payments", "Every payment in this category in the range, newest first. Pick one to open it.",
-         "pick one to open it")
-_sub_names = ["All subcategories"] + sorted(lines["llm_subcategory"].fillna("Unclassified").unique())
-_only = st.selectbox("Subcategory", _sub_names, key="drill_payment_sub", label_visibility="collapsed")
-_shown = lines if _only == "All subcategories" else lines[lines["llm_subcategory"].fillna("Unclassified") == _only]
-_shown = _shown.sort_values("created_at", ascending=False).reset_index(drop=True)
-_table = pd.DataFrame({
-    "Date": _shown["created_at"], "Amount": _shown["amount"], "Merchant / payee": merchant_display_name(_shown),
-    "Subcategory": _shown["llm_subcategory"], "Context": _shown["user_context"], "Description": _shown["description"],
-})
-_event = st.dataframe(
-    _table, width="stretch", hide_index=True, height=min(35 * (len(_table) + 1) + 2, PAYMENT_ROWS),
-    key="drill_payments", on_select="rerun", selection_mode="single-row",
-    column_config={
-        "Date": st.column_config.DatetimeColumn("Date", format="ddd D MMM YYYY"),
-        "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f", help="Money out is negative."),
+_section("Inside a subcategory", "Pick a subcategory to see who it went to and every payment in it. Pick a payment "
+         "to open it.", "its merchants and payments")
+_names = list(_sub_table["Subcategory"])
+_others = sorted(set(lines["llm_subcategory"].fillna("Unclassified")) - set(_names))
+_sub = st.selectbox("Subcategory", _names + _others + ["All of " + cat], key="drill_payment_sub",
+                    label_visibility="collapsed")
+_inside = lines if _sub == "All of " + cat else lines[lines["llm_subcategory"].fillna("Unclassified") == _sub]
+_inside_main = trends.figure_lines(_inside, main)
+_merch_col, _pay_col = st.columns([2, 3])
+with _merch_col:
+    st.markdown("**Who it went to**")
+    _who = _inside_main.assign(Merchant=merchant_display_name(_inside_main).fillna("Unknown"))
+    _merchants = (_who.groupby("Merchant").agg(Amount=("value", "sum"), Payments=("id", "nunique"))
+                  .sort_values("Amount", ascending=False).reset_index())
+    _total_inside = float(_merchants["Amount"].sum())
+    _merchants["Share"] = _merchants["Amount"] / _total_inside * 100 if _total_inside else None
+    st.dataframe(
+        _merchants.head(TOP_MERCHANTS), width="stretch", hide_index=True,
+        column_config={
+            "Merchant": st.column_config.Column("Merchant / payee"),
+            "Amount": st.column_config.NumberColumn(main["label"], format="£%,.2f"),
+            "Share": st.column_config.ProgressColumn("Share", format="%.0f%%", min_value=0, max_value=100),
+        })
+    if len(_merchants) > TOP_MERCHANTS:
+        st.caption(f"The top {TOP_MERCHANTS} of {len(_merchants)}.")
+with _pay_col:
+    st.markdown("**Payments**")
+    _shown = _inside.sort_values("created_at", ascending=False).reset_index(drop=True)
+    _table = pd.DataFrame({
+        "Date": _shown["created_at"], "Amount": _shown["amount"], "Merchant / payee": merchant_display_name(_shown),
+        "Subcategory": _shown["llm_subcategory"], "Context": _shown["user_context"],
     })
-st.caption(f"{len(_table)} payment line{'s' if len(_table) != 1 else ''}. A split payment shows each of its parts "
-           "in this category.")
-_picked = _event.selection.rows if _event is not None and hasattr(_event, "selection") else []
-if _picked:
-    st.session_state.payment_id = _shown.loc[_picked[0], "id"]
-    st.switch_page("views/payment.py")
+    _event = st.dataframe(
+        _table, width="stretch", hide_index=True, height=min(35 * (len(_table) + 1) + 2, PAYMENT_ROWS),
+        key="drill_payments", on_select="rerun", selection_mode="single-row",
+        column_config={
+            "Date": st.column_config.DatetimeColumn("Date", format="D MMM YYYY"),
+            "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f", help="Money out is negative."),
+        })
+    st.caption(f"{len(_table)} payment line{'s' if len(_table) != 1 else ''}, newest first. Pick one to open it.")
+    _picked = _event.selection.rows if _event is not None and hasattr(_event, "selection") else []
+    if _picked:
+        st.session_state.payment_id = _shown.loc[_picked[0], "id"]
+        st.switch_page("views/payment.py")

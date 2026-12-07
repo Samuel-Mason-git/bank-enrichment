@@ -54,26 +54,24 @@ def test_the_page_opens_on_the_biggest_category_with_its_shares_and_figures(db):
     picker = at.selectbox(key="drill_selected_category")
     assert picker.value == "Income" and picker.options[0].startswith("Income · £2,000.00")
     picker.set_value("Food & Drink").run()
-    cards = _cards(at)
-    assert ">Spend</div>" in cards and "£300.00" in cards
-    assert "15.0%" in cards                  # £300 of £2,000 income
-    assert "90.9%" in cards                  # £300 of £330 all spend
-    assert ">Payments</div>" in cards and ">3<" in cards
+    assert ">Spend</div>" in _cards(at) and "£300.00" in _cards(at)
+    line = next(md.value for md in at.markdown if md.value.startswith("**£300.00** spend"))
+    assert line == "**£300.00** spend · 15.0% of income · 90.9% of all spend · 2 subcategories · 3 payments"
 
 
-def test_month_by_month_stacks_subcategories_and_the_tables_show_shares(db):
+def test_each_subcategory_gets_a_panel_over_time_and_the_tables_show_shares(db):
     _seed(db)
     at = _app()
     at.selectbox(key="drill_selected_category").set_value("Food & Drink").run()
     specs = [json.loads(c.proto.spec) for c in at.get("plotly_chart")]
-    month = next(s for s in specs if s["layout"].get("barmode") == "stack")
-    assert {t.get("name") for t in month["data"] if t["type"] == "bar"} == {"Groceries", "Eating Out"}
+    panels = next(s for s in specs if any("Groceries" in a.get("text", "") for a in s["layout"].get("annotations", [])))
+    assert {a["text"] for a in panels["layout"]["annotations"]} >= {"<b>Groceries</b>", "<b>Eating Out</b>"}
     subs = next(d.value for d in at.dataframe if "% of category" in d.value.columns and "Subcategory" in d.value.columns)
     groceries = subs.set_index("Subcategory").loc["Groceries"]
     assert groceries["Amount"] == 250 and round(groceries["% of category"], 1) == 83.3
     assert round(groceries["% of income"], 1) == 12.5
     merchants = next(d.value for d in at.dataframe if "Merchant" in d.value.columns)
-    assert list(merchants["Merchant"]) == ["Tesco", "Pret"]
+    assert list(merchants["Merchant"]) == ["Tesco"]   # inside the biggest subcategory, Groceries, to start with
 
 
 def test_payments_can_be_narrowed_to_one_subcategory(db):

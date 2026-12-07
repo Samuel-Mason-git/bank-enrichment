@@ -167,7 +167,7 @@ def test_card_definitions_open_in_a_popover_not_a_hover_title(db):
         ("overview", "All money in", "Every payment with a positive amount, whatever its category or role. "
                                      "Savings, investments and transfers coming in are in it too."),
         ("over_time", "Income", "The median month's income over the months above."),
-        ("drill_down", "Payments", "Payments in this category in the selected range. A split payment counts once."),
+        ("drill_down", "Spend", "Money out of this category's Spend-role subcategories."),
     ]
     for page, label, definition in cases:
         at = _app(page)
