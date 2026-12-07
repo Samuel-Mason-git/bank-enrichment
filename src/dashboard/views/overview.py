@@ -270,6 +270,20 @@ def _payday_forecast(today):
 _payday_forecast = cached_read(_payday_forecast)
 
 
+def _budget_left():
+    """This month across every budget: (total budgeted, left after spending and the subscriptions still due in them,
+    days left counting today), or None with no budgets set. Read only."""
+    mb = bg.month_budgets()
+    if not mb.statuses:
+        return None
+    budgeted = sum(s.budget for s in mb.statuses)
+    left = budgeted - sum(s.spent for s in mb.statuses) - sum(s.due for s in mb.statuses)
+    return round(budgeted, 2), round(left, 2), mb.days - mb.day + 1
+
+
+_budget_left = cached_read(_budget_left)
+
+
 # ── This month ─────────────────────────────────────────────────────────────────
 # Where you stand now, whatever range the sidebar shows: the cards above look back, this looks ahead.
 st.divider()
@@ -298,6 +312,21 @@ elif _f is not None and _f.status == "not_enough":
                f"{outgoings.CYCLES_NEEDED} pay cycles at your current pay).")
 elif _f is not None:
     st.caption("💷 No regular payday found yet, so there's no forecast to payday.")
+try:
+    _bl = _budget_left()
+except Exception:
+    _bl = None
+    st.caption("🎯 Budgets couldn't be read just now.")
+if _bl is not None:
+    _budgeted, _left, _days_left = _bl
+    _month_cards += [
+        ("Budget left", _fmt(_left), row_colors["Saved"],
+         f"Across every budget ({_fmt(_budgeted)} this month): what's not spent yet, less the subscriptions still "
+         "due in them. Categories without a budget aren't counted.", ""),
+        ("A day, to stay in budget", _fmt(_left / _days_left) if _left > 0 else "—", row_colors["Saved"],
+         f"Budget left over the {_days_left} day{'s' if _days_left != 1 else ''} left this month, today included."
+         + ("" if _left > 0 else " Nothing is left, so there's no daily figure."), ""),
+    ]
 if _month_cards:
     _card_rows(_month_cards, fit_width=True)
 _page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
