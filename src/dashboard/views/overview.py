@@ -1,4 +1,7 @@
 """Overview: this period's income, spending, saving and investing, against the period before."""
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -11,6 +14,9 @@ from page_context import shared
 import budgets as bg
 import outgoings
 from subscriptions import get_subscriptions
+import backups
+
+LONDON = ZoneInfo("Europe/London")
 
 filtered, prev_filtered, all_lines, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines', 'date_to')
 
@@ -410,40 +416,134 @@ with st.expander("Sent summaries, checked against this page", expanded=False):
         )
 
 
-def _read_problems():
-    """Runs with a failed step in the last 7 days, and the latest monthly check that is not ok. Read only."""
+def _read_health():
+    """What the health card shows, in one read: failed runs in the last 7 days and the error behind the latest, the
+    latest monthly checks that aren't ok, when a payment last arrived, and this month's Claude calls. Read only."""
+    def rows(sql):
+        try:
+            return _query(sql)
+        except psycopg.errors.UndefinedTable:  # an older database without this table yet
+            return []
+
+    failed = rows("SELECT COUNT(*) AS n, MAX(started_at) AS last FROM runs WHERE status = 'problems' "
+                  "AND started_at >= now() - INTERVAL '7 days'")
+    error = rows("""SELECT e.message FROM log_events e,
+                        (SELECT started_at, COALESCE(finished_at, started_at + INTERVAL '1 hour') AS finished_at
+                         FROM runs WHERE status = 'problems' AND started_at >= now() - INTERVAL '7 days'
+                         ORDER BY started_at DESC LIMIT 1) r
+                    WHERE e.level IN ('ERROR', 'CRITICAL') AND e.logged_at BETWEEN r.started_at AND r.finished_at
+                    ORDER BY e.logged_at DESC LIMIT 1""")
+    checks = rows("SELECT check_name, run_at, status, findings FROM (SELECT DISTINCT ON (check_name) * "
+                  "FROM check_reports ORDER BY check_name, run_at DESC) latest WHERE status IN ('warn', 'fail') "
+                  "ORDER BY check_name")
+    arrived = rows("SELECT MAX(received_at) AS last FROM transactions_raw")
+    claude = rows("SELECT COUNT(*) AS calls, COUNT(error) AS failed, COALESCE(SUM(cost_usd), 0) AS cost "
+                  "FROM llm_calls WHERE started_at >= date_trunc('month', now())")
+    return {
+        "failed_runs": failed[0]["n"] if failed else 0,
+        "last_failed_run": failed[0]["last"] if failed else None,
+        "failed_step": error[0]["message"] if error else None,
+        "checks": checks,
+        "last_arrival": arrived[0]["last"] if arrived else None,
+        "claude": claude[0] if claude else {"calls": 0, "failed": 0, "cost": 0},
+    }
+
+
+_read_health = cached_read(_read_health)
+
+
+def _last_backup():
+    """When the newest backup was made, from its folder name (YYYYMMDD_HHMMSS_reason), or None if there's none."""
     try:
-        runs = _query("SELECT COUNT(*) AS n FROM runs WHERE status = 'problems' "
-                      "AND started_at >= now() - INTERVAL '7 days'")[0]["n"]
-        checks = _query("SELECT check_name, status FROM (SELECT DISTINCT ON (check_name) check_name, status "
-                        "FROM check_reports ORDER BY check_name, run_at DESC) latest WHERE status IN ('warn', 'fail') "
-                        "ORDER BY check_name")
-    except psycopg.errors.UndefinedTable:  # an older database without these tables yet
-        return 0, []
-    return runs, [c["check_name"] for c in checks]
+        newest = backups.list_backups()
+    except OSError:
+        return None
+    for folder in newest:
+        try:
+            return datetime.strptime(folder.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=LONDON)
+        except ValueError:
+            continue
+    return None
 
 
-_read_problems = cached_read(_read_problems)
+def _ago(when, now) -> str:
+    """12 min ago, 3 hours ago, 2 days ago."""
+    seconds = max(0, (now - when).total_seconds())
+    if seconds < 3600:
+        return f"{max(1, int(seconds // 60))} min ago"
+    if seconds < 86400:
+        hours = int(seconds // 3600)
+        return f"{hours} hour{'s' if hours != 1 else ''} ago"
+    days = int(seconds // 86400)
+    return f"{days} day{'s' if days != 1 else ''} ago"
 
-# ── Health: one quiet line at the foot ─────────────────────────────────────────
-# The details live on Settings → Checks and Activity; here it's one line, so it doesn't shout over the figures.
+
+STALE_ARRIVALS = timedelta(days=3)    # no payment in this long and the Monzo feed has probably stopped
+STALE_BACKUP = timedelta(days=30)
+
+
+def health_rows(health: dict, last_backup, now) -> list[dict]:
+    """The card's rows, worst first: each a status (fail, warn, ok or info), what it's about, the detail, the page
+    that has more (a session-state key and label, or None), and for the healthy rows a short form for the all-fine line."""
+    out = []
+    if health["failed_runs"]:
+        n, last = health["failed_runs"], health["last_failed_run"].astimezone(LONDON)
+        out.append({"status": "fail", "title": health["failed_step"] or "A step failed",
+                    "detail": f"{n} run{'s' if n != 1 else ''} this week · last {last:%a} {last.day} {last:%b, %H:%M}",
+                    "link": ("activity_page", "Activity →")})
+    for check in health["checks"]:
+        problems = [f["title"] for f in (check["findings"] or []) if f.get("severity") != "ok"]
+        detail = problems[0] if problems else "needs a look"
+        if len(problems) > 1:
+            detail += f" (+{len(problems) - 1} more)"
+        out.append({"status": check["status"], "title": f"{check['check_name'].capitalize()} check",
+                    "detail": detail, "link": ("settings_page", "Checks →")})
+    arrived = health["last_arrival"]
+    if arrived is None:
+        out.append({"status": "warn", "title": "Monzo feed", "detail": "no payments have arrived yet", "link": None})
+    else:
+        out.append({"status": "warn" if now - arrived > STALE_ARRIVALS else "ok", "title": "Monzo feed",
+                    "detail": f"last payment arrived {_ago(arrived, now)}", "short": f"synced {_ago(arrived, now)}",
+                    "link": None})
+    if last_backup is None:
+        out.append({"status": "warn", "title": "Backups", "detail": "none yet",
+                    "link": ("settings_page", "Settings →")})
+    else:
+        out.append({"status": "warn" if now - last_backup > STALE_BACKUP else "ok", "title": "Backups",
+                    "detail": f"last one {_ago(last_backup, now)}", "short": f"backed up {_ago(last_backup, now)}",
+                    "link": ("settings_page", "Settings →")})
+    claude = health["claude"]
+    detail = f"${float(claude['cost']):,.2f} this month · {claude['calls']} call{'s' if claude['calls'] != 1 else ''}"
+    if claude["failed"]:
+        detail += f", {claude['failed']} failed"
+    out.append({"status": "info", "title": "Claude spend", "detail": detail,
+                "short": f"${float(claude['cost']):,.2f} on Claude this month", "link": None})
+    order = {"fail": 0, "warn": 1, "ok": 2, "info": 3}
+    return sorted(out, key=lambda r: order[r["status"]])
+
+
+HEALTH_DOT = {"fail": "🔴", "warn": "🟡", "ok": "🟢", "info": "⚪"}
+
+# ── System health: a small card at the foot ────────────────────────────────────
+# One row per thing that keeps the figures above true. When all is well it shrinks to one line; the details live on
+# Settings → Checks and Activity.
 st.divider()
-_failed_runs, _bad_checks = _read_problems()
-if _failed_runs or _bad_checks:
-    _health = []
-    if _failed_runs:
-        _health.append(f"{_failed_runs} run{'s' if _failed_runs != 1 else ''} in the last 7 days had a failed step")
-    if _bad_checks:
-        _names = " and ".join([", ".join(_bad_checks[:-1]), _bad_checks[-1]] if len(_bad_checks) > 1 else _bad_checks)
-        _health.append(f"the {_names} check{'s' if len(_bad_checks) != 1 else ''} "
-                       f"need{'' if len(_bad_checks) != 1 else 's'} a look")
-    st.caption("⚠️ Needs a look: " + "; ".join(_health) + ".")
-    _links = st.columns([1.4, 1, 6])
-    for _col, _key, _label in ((_links[0], "settings_page", "Settings → Checks"), (_links[1], "activity_page", "Activity →")):
-        _target = st.session_state.get(_key)
-        if _target is None:
-            _col.caption(_label)
-        else:
-            _col.page_link(_target, label=_label)
+_now = datetime.now(timezone.utc)
+_rows = health_rows(_read_health(), _last_backup(), _now)
+if all(r["status"] in ("ok", "info") for r in _rows):
+    # A lone $ is safe in Streamlit markdown, but two on a line read as maths, so they're escaped
+    st.caption(("✅ All fine · " + " · ".join(r["short"] for r in _rows)).replace("$", r"\$"))
 else:
-    st.caption("✅ Checks and recent runs are fine.")
+    with st.container(border=True):
+        st.markdown("**System health**")
+        for _r in _rows:
+            _dot, _title, _detail, _link = st.columns([0.3, 2.2, 5, 1.3], vertical_alignment="center")
+            _dot.markdown(HEALTH_DOT[_r["status"]])
+            _title.markdown(f"**{_r['title']}**")
+            _detail.markdown(_r["detail"].replace("$", r"\$"))
+            if _r["link"]:
+                _target = st.session_state.get(_r["link"][0])
+                if _target is None:
+                    _link.caption(_r["link"][1])
+                else:
+                    _link.page_link(_target, label=_r["link"][1])
