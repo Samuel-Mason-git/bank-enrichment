@@ -380,13 +380,14 @@ def test_overview_actual_income_excludes_refunds(db):
     assert _has_card(overview_tab, "Income", "£2,000.00")
 
 
-def test_overview_chart_metric_selector_switches_without_crash(db):
+def test_overview_shows_where_the_money_went_with_the_full_category_table(db):
+    """"Where did it go?" is one chart and the full category table, which keeps each category's share of income."""
     _seed(db)
     at = _app()
-    overview_tab = at
-    metric_select = next(sb for sb in overview_tab.selectbox if sb.key == "overview_outgoing_metric")
-    metric_select.set_value("Invested").run()
     assert not at.exception
+    assert len(at.get("plotly_chart")) >= 2   # "Where did it go?" and "Month by month"
+    table = next(d.value for d in at.dataframe if "% of total" in d.value.columns)
+    assert list(table.columns)[:3] == ["Category", "Amount", "% of total"]
 
 
 def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
@@ -401,13 +402,9 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert any(i.value == "No payments in this range." for i in at.info)
     assert not any("£0.00" in md.value for md in at.markdown)  # no zero cards
     assert not any("transactions ·" in c.value for c in at.caption)
-    # Only the cards are skipped: both metric selectboxes, both breakdown charts
-    # (each says it has nothing in range) and the Monthly breakdown still render.
-    outgoing = at.selectbox(key="overview_outgoing_metric")
-    incoming = at.selectbox(key="overview_incoming_metric")
-    assert outgoing.value and incoming.value
-    assert any(i.value == f"No {outgoing.value.lower()} in range." for i in at.info)
-    assert any(i.value == f"No {incoming.value.lower()} in range." for i in at.info)
+    # Only the cards are skipped: the spending and month sections say they have nothing in range, and the
+    # Monthly breakdown still renders.
+    assert any(i.value == "No spending in this range." for i in at.info)
     assert any(exp.label == "Monthly breakdown (Actual)" for exp in at.expander)
 
     at.sidebar.date_input(key="date_from").set_value(date(2026, 1, 5)).run()  # the first payment
@@ -519,7 +516,7 @@ def test_overview_shows_no_problem_line_when_nothing_has_failed(db):
 
 
 def test_overview_links_to_queue_while_payments_are_unclassified(db):
-    """The unclassified count on the Overview links to Queue, where it is sorted; once every payment has a category, the caption is the count alone."""
+    """"Needs you" on the Overview links to Queue while a payment is unclassified, and drops the line once every payment has a category."""
     database_functions._seed_taxonomy()
     insert_transaction(database_functions.get_con(), "tx_unclass", amount=-12.5,
                        created_at="2026-01-15T10:00:00", merchant_name="Corner Shop")
@@ -528,7 +525,7 @@ def test_overview_links_to_queue_while_payments_are_unclassified(db):
 
     links = [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
     assert links, "the Overview should link to Queue while a payment is unclassified"
-    assert any("1 unclassified" in str(el.proto) for el in links)
+    assert any("1 payment in this range without a category" in str(el.proto) for el in links)
     assert [el.proto.page for el in links] == ["queue"], "the link should point at the Queue page"
     assert not any("0 unclassified" in c.value for c in at.caption)
 
@@ -537,7 +534,7 @@ def test_overview_links_to_queue_while_payments_are_unclassified(db):
     at = _app()
 
     assert not [el for el in at.get("page_link") if "Sort them on Queue" in str(el.proto)]
-    assert any("0 unclassified" in c.value for c in at.caption)
+    assert any("All clear" in c.value for c in at.caption)
 
 
 def test_show_unclassified_off_hides_rows_from_the_list_but_not_from_the_cards(db):
@@ -1010,16 +1007,11 @@ class TestInvestedAndSavedStayNumericallySeparate:
         assert not _has_card(at, "Invested", "£250.00"), \
             "the Savings drill-down must not show the Investments figure at all"
 
-    def test_the_outgoing_breakdown_dropdown_offers_saved_as_its_own_metric(self, db):
-        _seed_investment_and_saving(db)
-        at = _app()
-        options = at.selectbox(key="overview_outgoing_metric").options
-        assert "Saved" in options and "Invested" in options
 
     def test_monthly_breakdown_table_has_both_as_separate_columns(self, db):
         _seed_investment_and_saving(db)
         at = _app()
-        df = at.dataframe[0].value
+        df = next(d.value for d in at.dataframe if "Investment Rate" in d.value.columns)
         assert "Invested" in df.columns and "Saved" in df.columns
         row = df.iloc[0]
         assert row["Invested"] == 250 and row["Saved"] == 500

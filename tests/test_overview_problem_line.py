@@ -1,4 +1,4 @@
-"""Overview's problem footer: shown when a run failed or a check warns, silent when all is well."""
+"""Overview's health footer: one quiet line naming what failed, or saying all is fine."""
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,7 +23,7 @@ def _seed(db):
 
 
 def _footer(at):
-    return [w.value for w in at.warning if w.value.startswith("Needs a look")]
+    return [c.value for c in at.caption if "Needs a look" in c.value]
 
 
 def test_the_overview_footer_names_the_failed_runs_and_the_warning_check_and_links_on(db):
@@ -45,6 +45,7 @@ def test_the_overview_footer_is_absent_when_runs_and_checks_are_clean(db):
     at = AppTest.from_file(DASHBOARD, default_timeout=60).run()
     assert not at.exception
     assert not _footer(at)
+    assert any("Checks and recent runs are fine." in c.value for c in at.caption)
 
 
 def test_the_checks_tab_shows_the_failed_run_count_and_the_latest_findings(db):
