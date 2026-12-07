@@ -1,5 +1,5 @@
 """The Overview's "This month" section: where you stand today, whatever the sidebar range."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import streamlit as st
@@ -8,7 +8,7 @@ from streamlit.testing.v1 import AppTest
 import budgets
 import database_functions
 import outgoings
-from tests.local_helpers import insert_transaction, label
+from tests.local_helpers import ensure_category, insert_transaction, label
 
 DASHBOARD = str(Path(__file__).parent.parent / "src" / "dashboard" / "dashboard.py")
 
@@ -49,3 +49,33 @@ def test_without_a_regular_payday_it_says_so_instead_of_a_forecast(db, monkeypat
     assert not at.exception
     assert "Still to go before payday" not in _cards(at)
     assert any("No regular payday found yet" in c.value for c in at.caption)
+
+
+def test_budget_left_and_a_daily_figure_to_stay_in_it(db):
+    database_functions._seed_taxonomy()
+    parent, _ = ensure_category(db, "Food & Drink", "Groceries")
+    insert_transaction(db, "p1", amount=-40.0, merchant_name="Tesco",
+                       created_at=datetime.now().replace(microsecond=0).isoformat(sep=" "))
+    label(db, "p1", "Food & Drink", "Groceries")
+    budgets.set_budget(parent, 100)
+    mb = budgets.month_budgets()
+    days_left = mb.days - mb.day + 1
+    at = _app()
+    assert not at.exception
+    cards = _cards(at)
+    assert "Budget left" in cards and "£60.00" in cards
+    assert "A day, to stay in budget" in cards and f"£{60 / days_left:,.2f}" in cards
+
+
+def test_an_overspent_month_has_no_daily_figure(db):
+    database_functions._seed_taxonomy()
+    parent, _ = ensure_category(db, "Food & Drink", "Groceries")
+    insert_transaction(db, "p1", amount=-140.0, merchant_name="Tesco",
+                       created_at=datetime.now().replace(microsecond=0).isoformat(sep=" "))
+    label(db, "p1", "Food & Drink", "Groceries")
+    budgets.set_budget(parent, 100)
+    at = _app()
+    assert not at.exception
+    cards = _cards(at)
+    assert "Budget left" in cards and "−£40.00" in cards
+    assert "A day, to stay in budget" in cards
