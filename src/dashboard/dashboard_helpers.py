@@ -530,3 +530,39 @@ def period_label(first: date, last: date, today: date) -> tuple[str, bool]:
     if first.year == last.year == today.year:
         return f"{first.day} {first:%b} – {last.day} {last:%b}", False
     return f"{first.day} {first:%b %y} – {last.day} {last:%b %y}", True
+
+
+PACE_MONTHS = 3   # the complete months before this one that "usual" is the average of
+
+
+def spending_pace(lines: pd.DataFrame, today: date, months: int = PACE_MONTHS) -> pd.DataFrame | None:
+    """Spend so far this month against a usual month, day by day: one row per day of this month with "This month"
+    (the running total, blank after today) and "Usual" (the running total by that day of the month, averaged over
+    the last `months` complete months with any spend). Spend only, skipped payments left out. None with no
+    earlier month to compare with."""
+    spend_roles = ROLE_METRICS.get("Spend", [])
+    out = lines[lines["role"].isin(spend_roles) & (lines["amount"] < 0) & (lines["skipped"] != True)]
+    out = pd.DataFrame({"date": out["created_at"].dt.date, "spend": -out["amount"]})
+    first = today.replace(day=1)
+    days = (add_months(first, 1) - first).days
+    day_index = range(1, days + 1)
+
+    def running(start: date) -> pd.Series:
+        end = add_months(start, 1)
+        month = out[(out["date"] >= start) & (out["date"] < end)]
+        by_day = month.groupby(month["date"].map(lambda d: d.day))["spend"].sum()
+        return by_day.reindex(day_index, fill_value=0.0).cumsum()   # a shorter month carries its total on
+
+    earlier = []
+    for k in range(1, 13):   # look back up to a year for the complete months that had any spend
+        start = add_months(first, -k)
+        if ((out["date"] >= start) & (out["date"] < add_months(start, 1))).any():
+            earlier.append(running(start))
+        if len(earlier) == months:
+            break
+    if not earlier:
+        return None
+    this = running(first)
+    this[this.index > today.day] = float("nan")
+    return pd.DataFrame({"Day": list(day_index), "This month": this.values,
+                         "Usual": pd.concat(earlier, axis=1).mean(axis=1).values})

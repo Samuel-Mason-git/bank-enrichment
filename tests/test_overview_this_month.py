@@ -79,3 +79,19 @@ def test_an_overspent_month_has_no_daily_figure(db):
     cards = _cards(at)
     assert "Budget left" in cards and "−£40.00" in cards
     assert "A day, to stay in budget" in cards
+
+
+def test_the_spending_pace_compares_this_month_with_a_usual_one(db):
+    database_functions._seed_taxonomy()
+    today = budgets.today_london()
+    last_month = (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+    insert_transaction(db, "then", amount=-200.0, merchant_name="Tesco", created_at=f"{last_month} 09:00:00")
+    insert_transaction(db, "now", amount=-50.0, merchant_name="Tesco", created_at=f"{today.replace(day=1)} 09:00:00")
+    for txn in ("then", "now"):
+        label(db, txn, "Food & Drink", "Groceries")
+    at = _app()
+    assert not at.exception
+    cards = _cards(at)
+    assert f"day {today.day}: £50.00 spent, usually £200.00 by now, so £150.00 less than usual" in cards
+    specs = " ".join(chart.proto.spec for chart in at.get("plotly_chart"))
+    assert "Usual (last 3 months)" in specs
