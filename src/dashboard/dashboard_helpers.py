@@ -520,3 +520,13 @@ def export_csv(rows: pd.DataFrame) -> str:
     out = rows[[c for c in EXPORT_COLUMNS if c in rows.columns]].copy()
     out["created_at"] = out["created_at"].dt.strftime("%Y-%m-%d %H:%M")
     return out.to_csv(index=False)
+
+
+def period_label(first: date, last: date, today: date) -> tuple[str, bool]:
+    """The stepper's middle text, and whether it is long. One calendar month: "December 2026". Any other range stays
+    short enough for the narrow sidebar: "21 May – 6 Dec" inside this year, with two-digit years once it spans more."""
+    if first.replace(day=1) == last.replace(day=1):
+        return f"{last:%B %Y}", False
+    if first.year == last.year == today.year:
+        return f"{first.day} {first:%b} – {last.day} {last:%b}", False
+    return f"{first.day} {first:%b %y} – {last.day} {last:%b %y}", True

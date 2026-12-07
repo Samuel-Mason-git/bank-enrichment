@@ -26,7 +26,7 @@ import app_config  # noqa: F401  (loads config/.env)
 os.environ.setdefault("DB_APP_NAME", "dashboard")
 
 from database_functions import init_db, get_con, with_retry_on_drop
-from dashboard_helpers import (clamp_date, date_presets, expand_split_rows, merchant_display_name, refresh_due,
+from dashboard_helpers import (clamp_date, date_presets, expand_split_rows, merchant_display_name, period_label, refresh_due,
                                step_month)
 from page_context import share
 
@@ -188,9 +188,8 @@ def _reset_dates(first, last):
 def _month_stepper(date_from, date_to):
     """The month picker: ‹ December 2026 ›. The middle names the month when the range is one calendar month."""
     earlier, middle, later = st.columns([1, 3, 1], vertical_alignment="center")
-    one_month = date_from.replace(day=1) == date_to.replace(day=1)
-    label = f"{date_to:%B %Y}" if one_month else f"{date_from:%d %b} – {date_to:%d %b %Y}"
-    middle.markdown(f"<div class='month-label'>{label}</div>", unsafe_allow_html=True)
+    label, long = period_label(date_from, date_to, date.today())
+    middle.markdown(f"<div class='month-label{' long' if long else ''}'>{label}</div>", unsafe_allow_html=True)
     earlier.button("‹", key="month_earlier", on_click=_step_month, args=(-1,), use_container_width=True,
                    disabled=date_to.replace(day=1) <= min_date.replace(day=1),
                    help="The month before the one shown.")
@@ -202,6 +201,7 @@ def _month_stepper(date_from, date_to):
 # The month label and the section titles; the rest is Streamlit's own look.
 _SIDEBAR_STYLE = """<style>
 .month-label { text-align: center; font-size: 1.1rem; font-weight: 600; }
+.month-label.long { font-size: 0.85rem; }
 section[data-testid="stSidebar"] .filter-title { font-size: 0.72rem; letter-spacing: 0.08em;
     text-transform: uppercase; opacity: 0.6; margin: 0.9rem 0 0.2rem; }
 </style>"""

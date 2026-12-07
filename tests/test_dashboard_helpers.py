@@ -595,3 +595,11 @@ def test_the_csv_lists_a_split_payment_by_part_not_as_one_whole_payment():
     assert len(rows) == 3                                            # the payment, then the two parts
     assert sorted(float(r[4]) for r in rows) == [-5.0, -4.0, -3.7]   # no -8.7 whole-payment row
     assert "Coffee Shops" in csv
+
+
+def test_the_stepper_names_a_calendar_month_and_keeps_other_ranges_short():
+    from dashboard_helpers import period_label
+    today = _date(2026, 12, 6)
+    assert period_label(_date(2026, 11, 1), _date(2026, 11, 30), today) == ("November 2026", False)
+    assert period_label(_date(2026, 5, 21), _date(2026, 12, 6), today) == ("21 May – 6 Dec", False)
+    assert period_label(_date(2025, 5, 21), _date(2026, 12, 6), today) == ("21 May 25 – 6 Dec 26", True)
