@@ -339,6 +339,9 @@ _pace = spending_pace(all_lines, _today) if not all_lines.empty else None
 if _pace is not None:
     _now_spent = float(_pace.loc[_pace["Day"] == _today.day, "This month"].iloc[0])
     _usual_now = float(_pace.loc[_pace["Day"] == _today.day, "Usual"].iloc[0])
+    if _now_spent == 0 and _usual_now == 0:   # nothing spent yet, and a usual month hasn't either: nothing to say
+        _pace = None
+if _pace is not None:
     _gap = _now_spent - _usual_now
     _gap_text = ("right on your usual" if abs(_gap) < 1 else
                  f"{_fmt(abs(_gap))} {'more' if _gap > 0 else 'less'} than usual")
@@ -359,7 +362,8 @@ if _pace is not None:
     _pace_fig.update_layout(
         height=260, margin=dict(l=0, r=0, t=10, b=0), hovermode="x unified",
         xaxis=dict(title="Day of the month", range=[0.5, len(_pace) + 0.5], dtick=7, showgrid=False),
-        yaxis=dict(tickprefix="£", tickformat=",.0f", gridcolor="rgba(128,128,128,0.15)", rangemode="tozero"),
+        yaxis=dict(tickprefix="£", tickformat=",.0f", gridcolor="rgba(128,128,128,0.15)", rangemode="tozero",
+                   automargin=True),
         legend=dict(orientation="h", y=1.08, x=0))
     st.plotly_chart(_pace_fig, width="stretch", key="overview_pace_chart")
 _page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
