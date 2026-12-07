@@ -1669,6 +1669,45 @@ def test_over_time_chart_x_labels_mark_the_current_month_so_far(db):
     assert not any(f"{last.strftime('%Y-%m')} (so far)" in s for s in specs)
 
 
+def test_over_time_invested_and_saved_bar_charts_mark_the_current_month_so_far(db):
+    """The Invested and Saved bar charts (_net_flow_chart) need money put into an investment and a
+    saving category in two months to draw at all, so the test above never reaches them. Seed that, and
+    check both render and label the current month "(so far)" on x, never the bare year-month."""
+    database_functions._seed_taxonomy()
+    invest_parent = subcategory_profiles.upsert_parent("Investments")
+    subcategory_profiles.upsert_subcategory("General Investment Account Contributions", invest_parent)
+    taxonomy_edit.set_parent_role(invest_parent, "investment")
+    save_parent = subcategory_profiles.upsert_parent("Savings")
+    subcategory_profiles.upsert_subcategory("Deposit", save_parent)
+    taxonomy_edit.set_parent_role(save_parent, "saving")
+    now = datetime.now().replace(microsecond=0)
+    this_month = now.strftime("%Y-%m")
+    last = (now.replace(day=1) - timedelta(days=1)).replace(day=1, hour=10)
+    for tx_id, when, parent, sub in [
+        ("tx_inv_last", last, "Investments", "General Investment Account Contributions"),
+        ("tx_inv_now", now, "Investments", "General Investment Account Contributions"),
+        ("tx_sav_last", last, "Savings", "Deposit"),
+        ("tx_sav_now", now, "Savings", "Deposit"),
+    ]:
+        stamp = when.strftime("%Y-%m-%dT%H:%M:%S")
+        write_to_db([{"id": tx_id, "payload": {"data": {
+            "amount": -10000, "currency": "GBP", "description": sub, "category": "general",
+            "merchant": None, "counterparty": {}, "is_load": False,
+            "created": stamp + "Z", "settled": stamp + "Z"}},
+            "user_context": sub, "skipped": False,
+            "received_at": stamp, "enriched_at": stamp}])
+        update_classification(tx_id, parent, sub, None, "test")
+    over_time = _app("over_time")
+    assert not over_time.exception
+    specs = [str(el.proto.spec) for el in over_time.get("plotly_chart")]
+    for title in ("Invested each month", "Saved each month"):
+        bars = [s for s in specs if title in s]
+        assert len(bars) == 1, f"the {title!r} bar chart did not render"
+        assert f"{this_month} (so far)" in bars[0]
+        assert f"'{this_month}'" not in bars[0] and f'"{this_month}"' not in bars[0]
+        assert f"{last.strftime('%Y-%m')} (so far)" not in bars[0]
+
+
 def test_over_time_chart_x_labels_have_no_so_far_for_a_past_range(db):
     _seed(db)  # one payment on 2026-01-15, so "All time" ends then
     over_time = _app("over_time")
