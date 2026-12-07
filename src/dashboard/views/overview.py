@@ -195,7 +195,7 @@ def _breakdown_chart(col, key_prefix: str, title: str, metric: str, color_scale:
             fig.update_layout(showlegend=False, coloraxis_showscale=False,
                               height=max(300, len(breakdown) * 34 + 80),
                               xaxis_tickprefix="£", xaxis_tickformat=",.0f",
-                              margin=dict(l=0, r=0, t=40, b=0))
+                              margin=dict(l=0, r=0, t=40, b=0), yaxis_automargin=True)
             st.plotly_chart(fig, width="stretch", key=f"{key_prefix}_chart")
             total = breakdown["Amount"].sum()
             if total > 0:
