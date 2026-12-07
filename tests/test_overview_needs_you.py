@@ -82,3 +82,19 @@ def test_more_than_eight_categories_share_one_everything_else_bar(db):
     assert "Everything else (2)" in bars and len(bars) == 9
     table = next(d.value for d in at.dataframe if "% of total" in d.value.columns)
     assert len(table) == 10, "the table still lists every category"
+
+
+def test_proposals_waiting_on_telegram_are_counted_by_kind(db):
+    database_functions._seed_taxonomy()
+    insert_transaction(db, "p1", amount=-5.0, merchant_name="Pret", created_at=_now())
+    label(db, "p1", "Food & Drink", "Groceries")
+    db.execute("INSERT INTO rule_suggestions (id, match_field, match_value, category, subcategory, proposed_at) VALUES "
+               "(1, 'merchant_name', 'Pret', 'Food & Drink', 'Groceries', now()), "
+               "(2, 'merchant_name', 'Tesco', 'Food & Drink', 'Groceries', now()), "
+               "(3, 'merchant_name', 'Boots', 'Shopping', 'Health', now())")
+    db.execute("UPDATE rule_suggestions SET status = 'approved' WHERE id = 3")
+    db.execute("INSERT INTO category_proposals (id, options, proposed_at) VALUES (1, '[]', now())")
+    at = _app()
+    assert not at.exception
+    assert any("2 rule suggestions and 1 new category waiting for your answer on Telegram." in t for t in _texts(at))
+    assert not any("All clear" in t for t in _texts(at))

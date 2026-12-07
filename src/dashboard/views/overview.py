@@ -203,6 +203,29 @@ def _due_soon():
 _due_soon = cached_read(_due_soon)
 
 
+PROPOSAL_KINDS = (   # (table, one, many): what the worker has asked about on Telegram and is waiting to hear
+    ("rule_suggestions", "rule suggestion", "rule suggestions"),
+    ("category_proposals", "new category", "new categories"),
+    ("taxonomy_proposals", "category change", "category changes"),
+)
+
+
+def _pending_proposals():
+    """How many of each kind of proposal are still waiting for an answer, as (one, many, count). Read only."""
+    out = []
+    for table, one, many in PROPOSAL_KINDS:
+        try:
+            n = _query(f"SELECT COUNT(*) AS n FROM {table} WHERE status = 'pending'")[0]["n"]
+        except psycopg.errors.UndefinedTable:   # an older database without this table yet
+            continue
+        if n:
+            out.append((one, many, n))
+    return out
+
+
+_pending_proposals = cached_read(_pending_proposals)
+
+
 def _monthly_frame():
     """Actual income, spend, invested and saved per month in the range, newest first, or None with no payments.
     The chart and the Monthly breakdown table both read this."""
@@ -279,6 +302,12 @@ if _due:
         _names += f" and {len(_due) - 4} more"
     _page_link(f"{len(_due)} subscription{'s' if len(_due) != 1 else ''} due in the next 7 days, about "
                f"{_fmt(_due_total)}: {_names}.", "subscriptions_page", "🔁")
+    _needs += 1
+_proposals = _pending_proposals()
+if _proposals:
+    _what = [f"{n} {one if n == 1 else many}" for one, many, n in _proposals]
+    _what = ", ".join(_what[:-1]) + " and " + _what[-1] if len(_what) > 1 else _what[0]
+    st.caption(f"📨 {_what} waiting for your answer on Telegram.")
     _needs += 1
 if not _needs:
     st.caption("✅ All clear: nothing is waiting on you.")
