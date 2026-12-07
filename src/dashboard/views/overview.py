@@ -1,4 +1,5 @@
 """Overview: this period's income, spending, saving and investing, against the period before."""
+import re
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -685,6 +686,26 @@ def _ago(when, now) -> str:
     return f"{days} day{'s' if days != 1 else ''} ago"
 
 
+MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#~|$])")
+TITLE_CHARS = 70
+
+
+def _md(text: str) -> str:
+    """Text shown as itself in Streamlit markdown: a stray * or _ in an error message doesn't turn into formatting."""
+    return MD_SPECIAL.sub(lambda m: "\\" + m.group(1), text)
+
+
+def _short_error(message: str) -> str:
+    """An error logged by a run, cut to what it's about: its first line, up to the first ": " (the cause and any raw
+    reply are on Activity), and never more than TITLE_CHARS."""
+    first = message.strip().splitlines()[0] if message.strip() else "A step failed"
+    subject = first.split(": ", 1)[0]
+    return subject if len(subject) <= TITLE_CHARS else subject[:TITLE_CHARS - 1].rstrip() + "…"
+
+
+# A check finding the card already counts live from the runs table, so it isn't repeated under the check's row
+DUPLICATED_FINDING = re.compile(r"had a failed step$")
+
 STALE_ARRIVALS = timedelta(days=3)    # no payment in this long and the Monzo feed has probably stopped
 STALE_BACKUP = timedelta(days=30)
 
@@ -695,11 +716,15 @@ def health_rows(health: dict, last_backup, now) -> list[dict]:
     out = []
     if health["failed_runs"]:
         n, last = health["failed_runs"], health["last_failed_run"].astimezone(LONDON)
-        out.append({"status": "fail", "title": health["failed_step"] or "A step failed",
+        out.append({"status": "fail", "title": _short_error(health["failed_step"] or ""),
                     "detail": f"{n} run{'s' if n != 1 else ''} this week · last {last:%a} {last.day} {last:%b, %H:%M}",
                     "link": ("activity_page", "Activity →")})
     for check in health["checks"]:
         problems = [f["title"] for f in (check["findings"] or []) if f.get("severity") != "ok"]
+        shown = [t for t in problems if not DUPLICATED_FINDING.search(t)]
+        if problems and not shown:
+            continue
+        problems = shown
         detail = problems[0] if problems else "needs a look"
         if len(problems) > 1:
             detail += f" (+{len(problems) - 1} more)"
@@ -746,8 +771,8 @@ else:
         for _r in _rows:
             _dot, _title, _detail, _link = st.columns([0.3, 2.2, 5, 1.3], vertical_alignment="center")
             _dot.markdown(HEALTH_DOT[_r["status"]])
-            _title.markdown(f"**{_r['title']}**")
-            _detail.markdown(_r["detail"].replace("$", r"\$"))
+            _title.markdown(f"**{_md(_r['title'])}**")
+            _detail.markdown(_md(_r["detail"]))
             if _r["link"]:
                 _target = st.session_state.get(_r["link"][0])
                 if _target is None:
