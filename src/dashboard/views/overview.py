@@ -1,12 +1,16 @@
 """Overview: this period's income, spending, saving and investing, against the period before."""
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import psycopg
 import streamlit as st
 from dashboard_helpers import (ROLE_METRICS, actual_masks, actual_totals, money_in_and_out, pct_delta,
                                role_breakdown, summary_check)
-from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read, queue_link
+from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
+import budgets as bg
+import outgoings
+from subscriptions import get_subscriptions
 
 filtered, prev_filtered, all_lines, date_to = shared('filtered_lines', 'prev_filtered_lines', 'all_lines', 'date_to')
 
@@ -123,12 +127,7 @@ if _range_empty:
     # Without this, an empty range shows £0.00 cards that read as a real result.
     st.info("No payments in this range.")
 else:
-    _n_unclassified = filtered.loc[filtered["llm_category"].isna(), "id"].nunique()
-    if _n_unclassified:
-        st.caption(f"{filtered['id'].nunique()} transactions")
-        queue_link(_n_unclassified)
-    else:
-        st.caption(f"{filtered['id'].nunique()} transactions · 0 unclassified.")
+    st.caption(f"{filtered['id'].nunique()} transactions")
 
 # An empty range keeps the charts, tables and Monthly breakdown below (they
 # show their own "none in range" messages); only the £0.00 cards are skipped.
@@ -162,127 +161,221 @@ if not _range_empty:
         for label, color_key, all_val, all_d, is_pct in all_metrics
     ], reserve_delta=_prev_has_data, fit_width=True)
 
-st.divider()
+TOP_CATEGORIES = 8   # bars in "Where did it go?"; the rest share one "Everything else" bar
 
-# Total actual income for the filtered period — used to compute "% of Income"
-# on outgoing breakdowns so you can see e.g. rent is 28% of income.
+
+def _page_link(label: str, page_key: str, icon: str) -> None:
+    """A line that goes to the page where the thing is sorted. The pages are registered by dashboard.py, which keeps
+    them in session state; without one (a test, say) the line is plain text."""
+    page = st.session_state.get(page_key)
+    if page is None:
+        st.caption(f"{icon} {label}")
+    else:
+        st.page_link(page, label=label, icon=icon)
+
+
+def _budget_flags():
+    """This month's budgets that are over, and those nearly used. Read only."""
+    mb = bg.month_budgets()
+    return ([s.category for s in mb.statuses if s.state == "over"],
+            [s.category for s in mb.statuses if s.state == "near"])
+
+
+_budget_flags = cached_read(_budget_flags)
+
+
+def _due_soon():
+    """Subscriptions expected in the next 7 days, soonest first, as (name, amount, date). Read only."""
+    today = bg.today_london()
+    subs = get_subscriptions()
+    claims = outgoings.read_subscription_payments(subs, today)
+    last_paid, usual_days = outgoings.schedule(claims)
+    upcoming = outgoings.upcoming_charges(subs, last_paid, today, days=7, usual_days=usual_days)
+    return [(c.name, float(c.amount), c.date) for c in upcoming.charges]
+
+
+_due_soon = cached_read(_due_soon)
+
+
+def _monthly_frame():
+    """Actual income, spend, invested and saved per month in the range, newest first, or None with no payments.
+    The chart and the Monthly breakdown table both read this."""
+    if filtered.empty or "created_at" not in filtered.columns:
+        return None
+    mdf = filtered.copy()
+    mdf["_month"] = pd.to_datetime(mdf["created_at"]).dt.to_period("M").astype(str)
+    spend_roles = ROLE_METRICS.get("Spend", [])
+    income_roles = ROLE_METRICS.get("Income", [])
+    invest_roles = ROLE_METRICS.get("Invested", [])
+    saving_roles = ROLE_METRICS.get("Saved", [])
+    mdf["_income"] = mdf.apply(lambda r: r["amount"] if r["role"] in income_roles and r["amount"] > 0 else 0, axis=1)
+    mdf["_spend"] = mdf.apply(lambda r: abs(r["amount"]) if r["role"] in spend_roles and r["amount"] < 0 else 0, axis=1)
+    mdf["_invested"] = mdf.apply(lambda r: -r["amount"] if r["role"] in invest_roles else 0, axis=1)
+    mdf["_saved"] = mdf.apply(lambda r: -r["amount"] if r["role"] in saving_roles else 0, axis=1)
+    monthly = (
+        mdf.groupby("_month")
+        .agg(_income=("_income", "sum"), _spend=("_spend", "sum"),
+             _invested=("_invested", "sum"), _saved=("_saved", "sum"))
+        .reset_index()
+        .sort_values("_month", ascending=False)
+    )
+    monthly["Net"] = (monthly["_income"] - monthly["_spend"]).round(2)
+    per_income = monthly["_income"].where(monthly["_income"] > 0)
+    monthly["Net %"] = monthly["Net"] / per_income * 100
+    monthly["Saved %"] = monthly["_saved"] / per_income * 100
+    monthly["Investment Rate"] = monthly["_invested"] / per_income * 100
+    monthly = monthly.rename(columns={"_month": "Month", "_income": "Income", "_spend": "Spend",
+                                      "_invested": "Invested", "_saved": "Saved"})
+    so_far = so_far_month(date_to)
+    monthly["Label"] = monthly["Month"].map(lambda m: label_so_far(m, so_far))
+    return monthly
+
+
+# ── Needs you ──────────────────────────────────────────────────────────────────
+# Only what's waiting on the owner, each line going to where it's sorted. "All clear" when nothing is.
+st.divider()
+_section("Needs you", "Only what's waiting on you, across the app. Each line goes to the page where you sort it.",
+         "across the app")
+_needs = 0
+_n_uncl = filtered.loc[filtered["llm_category"].isna(), "id"].nunique() if not filtered.empty else 0
+if _n_uncl:
+    _page_link(f"{_n_uncl} payment{'s' if _n_uncl != 1 else ''} in this range without a category. "
+               "Sort them on Queue.", "queue_page", "🗂️")
+    _needs += 1
+_unsorted = (all_lines.loc[(all_lines["line_no"] > 0) & all_lines["llm_subcategory"].isna(), "id"].nunique()
+             if not all_lines.empty and "line_no" in all_lines.columns else 0)
+if _unsorted:
+    st.caption(f"✂️ {_unsorted} split payment{'s have' if _unsorted != 1 else ' has'} a part without a category. "
+               "Change it on Transactions, or reword it on its Payment page.")
+    _needs += 1
+try:
+    _over, _near = _budget_flags()
+except Exception:
+    _over, _near = [], []
+    st.caption("🎯 Budgets couldn't be read just now.")
+if _over or _near:
+    _parts = []
+    if _over:
+        _parts.append("over budget: " + ", ".join(_over))
+    if _near:
+        _parts.append("nearly used: " + ", ".join(_near))
+    _page_link("This month, " + "; ".join(_parts) + ".", "budget_page", "🎯")
+    _needs += 1
+try:
+    _due = _due_soon()
+except Exception:
+    _due = []
+    st.caption("🔁 Subscriptions couldn't be read just now.")
+if _due:
+    _due_total = sum(amount for _, amount, _ in _due)
+    _names = ", ".join(f"{name} ({when:%a %d %b})" for name, _, when in _due[:4])
+    if len(_due) > 4:
+        _names += f" and {len(_due) - 4} more"
+    _page_link(f"{len(_due)} subscription{'s' if len(_due) != 1 else ''} due in the next 7 days, about "
+               f"{_fmt(_due_total)}: {_names}.", "subscriptions_page", "🔁")
+    _needs += 1
+if not _needs:
+    st.caption("✅ All clear: nothing is waiting on you.")
+
+# ── Where did it go? ───────────────────────────────────────────────────────────
+# One question, one chart: the biggest categories of spending, each with its share and its change on the period
+# before. Then every category in a table, with its share of spending and of income.
+st.divider()
+_section("Where did it go?",
+         "Actual spend by category for this range, counted by category role as the cards above are. The bars are the "
+         f"{TOP_CATEGORIES} biggest categories, with the rest together; the table lists every one.",
+         "spend by category")
+# Total actual income for the range, for each category's "% of income" (e.g. rent is 28% of income).
 _income_total = role_breakdown(filtered, ROLE_METRICS["Income"], "llm_category", sign="positive")["Amount"].sum()
+_spend_cat = role_breakdown(filtered, ROLE_METRICS["Spend"], "llm_category", sign="negative")
+if _spend_cat.empty:
+    st.info("No spending in this range.")
+else:
+    _spend_cat = _spend_cat.sort_values("Amount", ascending=False).reset_index(drop=True)
+    _total_spend = float(_spend_cat["Amount"].sum())
+    _prev_cat = role_breakdown(prev_filtered, ROLE_METRICS["Spend"], "llm_category", sign="negative")
+    _prev_by_cat = dict(zip(_prev_cat["Category"], _prev_cat["Amount"])) if not _prev_cat.empty else {}
+    _bars = _spend_cat.head(TOP_CATEGORIES).copy()
+    _rest = _spend_cat.iloc[TOP_CATEGORIES:]
+    if not _rest.empty:
+        _bars = pd.concat([_bars, pd.DataFrame([{"Category": f"Everything else ({len(_rest)})",
+                                                  "Amount": float(_rest["Amount"].sum())}])], ignore_index=True)
 
-def _breakdown_chart(col, key_prefix: str, title: str, metric: str, color_scale: str, sign: str):
-    with col:
-        # A choice of grouping only when there's a choice: with one
-        # category (Income is all "Income") grouping by category is a
-        # single bar, so it goes straight to the subcategories.
-        by_category = role_breakdown(filtered, ROLE_METRICS[metric], "llm_category", sign=sign)
-        if len(by_category) > 1:
-            group_by = st.radio(
-                "Group by", ["Category", "Subcategory"],
-                key=f"{key_prefix}_group_by", horizontal=True,
-            )
-        else:
-            group_by = "Subcategory"
-        if group_by == "Category":
-            breakdown = by_category
-        else:
-            breakdown = role_breakdown(filtered, ROLE_METRICS[metric], "llm_subcategory", sign=sign)
-        breakdown = breakdown.sort_values("Amount", ascending=True)
-        if not breakdown.empty:
-            fig = px.bar(breakdown, x="Amount", y=group_by, orientation="h",
-                         title=f"{title} by {group_by}", labels={"Amount": f"{title} (£)", group_by: ""},
-                         color="Amount", color_continuous_scale=color_scale,
-                         range_color=_colour_range(breakdown["Amount"]))
-            fig.update_traces(hovertemplate="%{y}: £%{x:,.2f}<extra></extra>")
-            fig.update_layout(showlegend=False, coloraxis_showscale=False,
-                              height=max(300, len(breakdown) * 34 + 80),
-                              xaxis_tickprefix="£", xaxis_tickformat=",.0f",
-                              margin=dict(l=0, r=0, t=40, b=0), yaxis_automargin=True)
-            st.plotly_chart(fig, width="stretch", key=f"{key_prefix}_chart")
-            total = breakdown["Amount"].sum()
-            if total > 0:
-                pct_table = breakdown.sort_values("Amount", ascending=False).copy()
-                pct_table["% of total"] = pct_table["Amount"] / total * 100
-                columns = {
-                    "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
-                    "% of total": st.column_config.NumberColumn("% of total", format="%.1f%%"),
-                }
-                if sign == "negative" and _income_total > 0:
-                    pct_table["% of income"] = pct_table["Amount"] / _income_total * 100
-                    columns["% of income"] = st.column_config.NumberColumn(
-                        "% of income", format="%.1f%%",
-                        help="This much of the period's Actual Income.")
-                st.dataframe(pct_table, hide_index=True, width="stretch", column_config=columns,
-                             height=min(35 * (len(pct_table) + 1) + 2, 600))
-        else:
-            st.info(f"No {title.lower()} in range.")
+    def _bar_label(row) -> str:
+        share = row["Amount"] / _total_spend * 100
+        before = _prev_by_cat.get(row["Category"])
+        change = pct_delta(row["Amount"], before) if before else None
+        return f"{share:.0f}%" + (f" · {change:+.0f}% on before" if change is not None else "")
 
-# Two charts, split by direction of money flow. Spend/Invested/Transferred
-# are bidirectional roles under the hood (e.g. Transfers has both an
-# Inbound and an Outbound subcategory) -- Outgoings restricts to the
-# negative (money-out) side of each, Incomings to the positive side, so
-# neither chart can blend an inflow and an outflow into one misleading bar.
-outgoing_metrics = [m for m in ROLE_METRICS if m != "Income"]
-incoming_metrics = [m for m in ROLE_METRICS if m != "Spend"]
-chart_col1, chart_col2 = st.columns(2)
-with chart_col1:
-    outgoing_metric = st.selectbox("Outgoings metric", outgoing_metrics, key="overview_outgoing_metric")
-with chart_col2:
-    incoming_metric = st.selectbox("Incomings metric", incoming_metrics, key="overview_incoming_metric")
-_breakdown_chart(chart_col1, "overview_outgoing", outgoing_metric, outgoing_metric,
-                 METRIC_SCALES[outgoing_metric], sign="negative")
-_breakdown_chart(chart_col2, "overview_incoming", incoming_metric, incoming_metric,
-                 METRIC_SCALES[incoming_metric], sign="positive")
+    _bars["Label"] = _bars.apply(_bar_label, axis=1)
+    _bars = _bars.iloc[::-1]   # a horizontal bar chart draws the first row at the bottom
+    _fig = px.bar(_bars, x="Amount", y="Category", orientation="h", text="Label",
+                  labels={"Amount": "Spent (£)", "Category": ""},
+                  color="Amount", color_continuous_scale=METRIC_SCALES["Spend"],
+                  range_color=_colour_range(_bars["Amount"]))
+    _fig.update_traces(textposition="outside", cliponaxis=False, hovertemplate="%{y}: £%{x:,.2f}<extra></extra>")
+    _fig.update_layout(showlegend=False, coloraxis_showscale=False, height=max(280, len(_bars) * 38 + 60),
+                       xaxis_tickprefix="£", xaxis_tickformat=",.0f", margin=dict(l=0, r=0, t=10, b=0),
+                       yaxis_automargin=True)
+    st.plotly_chart(_fig, width="stretch", key="overview_where_chart")
 
+    _table = _spend_cat.copy()
+    _table["% of total"] = _table["Amount"] / _total_spend * 100
+    _columns = {
+        "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
+        "% of total": st.column_config.NumberColumn("% of total", format="%.1f%%",
+                                                    help="This much of the range's Actual Spend."),
+    }
+    if _income_total > 0:
+        _table["% of income"] = _table["Amount"] / _income_total * 100
+        _columns["% of income"] = st.column_config.NumberColumn("% of income", format="%.1f%%",
+                                                                help="This much of the range's Actual Income.")
+    st.dataframe(_table, hide_index=True, width="stretch", column_config=_columns,
+                 height=min(35 * (len(_table) + 1) + 2, 600))
+
+# ── Month by month ─────────────────────────────────────────────────────────────
 st.divider()
+_section("Month by month",
+         "Actual Income and Actual Spend each month in this range, with Net (what you kept) as a line.",
+         "money in, money out, and kept")
+_monthly = _monthly_frame()
+if _monthly is None:
+    st.info("No payments in this range.")
+else:
+    _m = _monthly.sort_values("Month")
+    _mfig = go.Figure()
+    _mfig.add_bar(x=_m["Label"], y=_m["Income"], name="Money in", marker_color="#2ecc71",
+                  hovertemplate="%{x}: £%{y:,.2f} in<extra></extra>")
+    _mfig.add_bar(x=_m["Label"], y=_m["Spend"], name="Money out", marker_color="#e74c3c",
+                  hovertemplate="%{x}: £%{y:,.2f} out<extra></extra>")
+    _mfig.add_scatter(x=_m["Label"], y=_m["Net"], name="Kept (Net)", mode="lines+markers",
+                      line=dict(color="#3498db", width=3),
+                      hovertemplate="%{x}: £%{y:,.2f} kept<extra></extra>")
+    _mfig.update_layout(barmode="group", height=340, margin=dict(l=0, r=0, t=10, b=0),
+                        yaxis_tickprefix="£", yaxis_tickformat=",.0f", yaxis_automargin=True,
+                        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0))
+    st.plotly_chart(_mfig, width="stretch", key="overview_month_chart")
+
 with st.expander("Monthly breakdown (Actual)", expanded=False):
-    if not filtered.empty and "created_at" in filtered.columns:
-        _mdf = filtered.copy()
-        _mdf["_month"] = pd.to_datetime(_mdf["created_at"]).dt.to_period("M").astype(str)
-        _spend_roles = ROLE_METRICS.get("Spend", [])
-        _income_roles = ROLE_METRICS.get("Income", [])
-        _invest_roles = ROLE_METRICS.get("Invested", [])
-        _saving_roles = ROLE_METRICS.get("Saved", [])
-        _mdf["_income"] = _mdf.apply(
-            lambda r: r["amount"] if r["role"] in _income_roles and r["amount"] > 0 else 0, axis=1)
-        _mdf["_spend"] = _mdf.apply(
-            lambda r: abs(r["amount"]) if r["role"] in _spend_roles and r["amount"] < 0 else 0, axis=1)
-        _mdf["_invested"] = _mdf.apply(
-            lambda r: -r["amount"] if r["role"] in _invest_roles else 0, axis=1)
-        _mdf["_saved"] = _mdf.apply(
-            lambda r: -r["amount"] if r["role"] in _saving_roles else 0, axis=1)
-        _monthly = (
-            _mdf.groupby("_month")
-            .agg(_income=("_income", "sum"), _spend=("_spend", "sum"),
-                 _invested=("_invested", "sum"), _saved=("_saved", "sum"))
-            .reset_index()
-            .sort_values("_month", ascending=False)
-        )
-        _monthly["Net"] = (_monthly["_income"] - _monthly["_spend"]).round(2)
-        _per_income = _monthly["_income"].where(_monthly["_income"] > 0)
-        _monthly["Net %"] = _monthly["Net"] / _per_income * 100
-        _monthly["Saved %"] = _monthly["_saved"] / _per_income * 100
-        _monthly["Investment Rate"] = _monthly["_invested"] / _per_income * 100
-        _monthly = _monthly.rename(columns={
-            "_month": "Month", "_income": "Income",
-            "_spend": "Spend", "_invested": "Invested", "_saved": "Saved",
-        })
+    if _monthly is None:
+        st.info("No data in current filter range.")
+    else:
         _so_far = so_far_month(date_to)
         if _so_far in set(_monthly["Month"]):
             st.caption(f"{_so_far} (so far) is the current month and is not finished.")
-        _monthly["Month"] = _monthly["Month"].map(lambda m: label_so_far(m, _so_far))
         _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
         st.caption("Actual basis: Income and Spend count by category role, as the Actual cards do. "
                    "Net and Net % follow from them.")
+        _shown = _monthly.drop(columns=["Month"]).rename(columns={"Label": "Month"})
         st.dataframe(
-            _monthly[["Month", "Income", "Spend", "Invested", "Saved",
-                      "Net", "Net %", "Saved %", "Investment Rate"]],
+            _shown[["Month", "Income", "Spend", "Invested", "Saved", "Net", "Net %", "Saved %", "Investment Rate"]],
             hide_index=True, width="stretch",
             column_config={
                 "Income": _money("Income"), "Spend": _money("Spend"),
                 "Invested": _money("Invested", "Net into investments; negative = taken back out."),
                 "Saved": _money("Saved", "Net into savings pots; negative = taken back out."),
                 "Net": _money("Net", "Income minus Spend."),
-                "Net %": st.column_config.NumberColumn(
-                    "Net %", format="%.1f%%", help="Net as a share of Income."),
+                "Net %": st.column_config.NumberColumn("Net %", format="%.1f%%", help="Net as a share of Income."),
                 "Saved %": st.column_config.NumberColumn(
                     "Saved %", format="%.1f%%",
                     help="Saved into savings pots, as a share of Income. Blank when there was no income that month."),
@@ -290,8 +383,7 @@ with st.expander("Monthly breakdown (Actual)", expanded=False):
                     "Investment Rate", format="%.1f%%", help="Invested as a share of Income."),
             },
         )
-    else:
-        st.info("No data in current filter range.")
+
 
 def _read_summaries():
     """The weekly and monthly summaries, as they were sent. Read only."""
@@ -301,7 +393,6 @@ def _read_summaries():
 
 _read_summaries = cached_read(_read_summaries)
 
-st.divider()
 with st.expander("Sent summaries, checked against this page", expanded=False):
     _sent = _read_summaries()
     if not _sent:
@@ -334,18 +425,19 @@ def _read_problems():
 
 _read_problems = cached_read(_read_problems)
 
+# ── Health: one quiet line at the foot ─────────────────────────────────────────
+# The details live on Settings → Checks and Activity; here it's one line, so it doesn't shout over the figures.
+st.divider()
 _failed_runs, _bad_checks = _read_problems()
 if _failed_runs or _bad_checks:
-    st.divider()
-    _parts = []
+    _health = []
     if _failed_runs:
-        _parts.append(f"{_failed_runs} run{'s' if _failed_runs != 1 else ''} in the last 7 days had a failed step")
+        _health.append(f"{_failed_runs} run{'s' if _failed_runs != 1 else ''} in the last 7 days had a failed step")
     if _bad_checks:
         _names = " and ".join([", ".join(_bad_checks[:-1]), _bad_checks[-1]] if len(_bad_checks) > 1 else _bad_checks)
-        _parts.append(f"the {_names} check{'s' if len(_bad_checks) != 1 else ''} "
-                      f"need{'' if len(_bad_checks) != 1 else 's'} a look")
-    st.warning("Needs a look: " + "; ".join(_parts) + ".")
-    # The two links sit together under the message, not at opposite ends of the page.
+        _health.append(f"the {_names} check{'s' if len(_bad_checks) != 1 else ''} "
+                       f"need{'' if len(_bad_checks) != 1 else 's'} a look")
+    st.caption("⚠️ Needs a look: " + "; ".join(_health) + ".")
     _links = st.columns([1.4, 1, 6])
     for _col, _key, _label in ((_links[0], "settings_page", "Settings → Checks"), (_links[1], "activity_page", "Activity →")):
         _target = st.session_state.get(_key)
@@ -353,3 +445,5 @@ if _failed_runs or _bad_checks:
             _col.caption(_label)
         else:
             _col.page_link(_target, label=_label)
+else:
+    st.caption("✅ Checks and recent runs are fine.")
