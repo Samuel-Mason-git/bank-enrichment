@@ -100,3 +100,25 @@ def test_the_checks_tab_shows_the_failed_run_count_and_the_latest_findings(db, b
     assert not at.exception
     assert any("failed step" in w.value for w in at.warning)
     assert any("says money back" in m.value for m in at.markdown)
+
+
+def test_a_long_error_is_cut_to_what_it_is_about_and_a_duplicate_finding_is_left_out(db, backup_dir):
+    st.cache_data.clear()
+    database_functions._seed_taxonomy()
+    _add_backup(backup_dir)
+    insert_transaction(db, "tx_1", received_at=datetime.now(timezone.utc))
+    when = datetime.now(timezone.utc) - timedelta(days=1)
+    db.execute("INSERT INTO runs (started_at, finished_at, status, summary) VALUES (%s, %s, 'problems', '{}')",
+               [when, when + timedelta(minutes=5)])
+    db.execute("INSERT INTO log_events (logged_at, service, level, logger, message) VALUES (%s, 'worker', 'ERROR', "
+               "'taxonomy_review', %s)", [when + timedelta(minutes=1),
+               "Taxonomy review failed for Consumables/Alcohol: Could not extract JSON array: Extra data\n"
+               "Raw: I need to identify transactions where *Alcohol* is the wrong label"])
+    db.execute("INSERT INTO check_reports (check_name, run_at, status, findings) VALUES ('health', %s, 'warn', %s::jsonb)",
+               [when, json.dumps([{"severity": "warn", "title": "4 run(s) this week had a failed step", "detail": ""}])])
+    at = AppTest.from_file(DASHBOARD, default_timeout=60).run()
+    assert not at.exception
+    card = _card(at)
+    assert "**Taxonomy review failed for Consumables/Alcohol**" in card
+    assert "Raw:" not in card and "Could not extract" not in card
+    assert "Health check" not in card and "had a failed step" not in card
