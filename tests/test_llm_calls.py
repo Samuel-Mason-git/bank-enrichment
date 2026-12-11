@@ -314,12 +314,13 @@ def _page_text(at) -> str:
 
 def test_ai_page_names_the_period_each_comparison_note_shows(db):
     """The note names the period whose spend it shows: 'Last month' for This month, 'The 30 days before' for Last 30
-    days, 'The month before' for Last month. Calls are dated today, mid last month and 70 days back, so each
-    comparison period starts after recording began and each current period has a call."""
+    days, 'The month before' for Last month. Calls are dated today, mid last month and 100 days back, so each
+    comparison period starts after recording began (the month before last month starts up to 92 days back) and each
+    current period has a call."""
     now = datetime.now(ZoneInfo("Europe/London")).replace(tzinfo=None)
     mid_last_month = (now.date().replace(day=1) - timedelta(days=1)).replace(day=15)
     for when in (now, datetime(mid_last_month.year, mid_last_month.month, mid_last_month.day, 12),
-                 now - timedelta(days=70)):
+                 now - timedelta(days=100)):
         _call(db)
         db.execute("UPDATE llm_calls SET started_at = %s WHERE call_id = (SELECT MAX(call_id) FROM llm_calls)", [when])
     st.cache_data.clear()
