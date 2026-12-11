@@ -278,9 +278,10 @@ def insert_with_next_id(con, sql: str, params, table: str, attempts: int = 3) ->
 
 
 def apply_quick_tap_classifications(review=None) -> int:
-    """Classify transactions whose user_context exactly matches an existing
-    'Category - Subcategory' pair (written by a Telegram quick-tap button),
-    skipping the LLM entirely for those. Returns the number classified.
+    """Classify transactions filed by a Telegram quick-tap button, skipping the
+    LLM entirely for those: the subcategory tapped (tapped_subcategory_id), or,
+    for a tap from before that was recorded, a context that exactly matches an
+    existing 'Category - Subcategory' pair. Returns the number classified.
 
     review, if given, is called as review(transaction, category, subcategory)
     before each tap is applied and returns True when it has taken the
@@ -290,18 +291,20 @@ def apply_quick_tap_classifications(review=None) -> int:
     matched again."""
     from payment_store import update_classification  # lazy: that module imports this one
     con = get_con()
-    taxonomy = {
-        f"{parent} - {sub}": (parent, sub)
-        for parent, sub in con.execute(
-            """SELECT p.name, s.name FROM subcategories s
-               JOIN parent_categories p ON p.id = s.parent_id
-               WHERE s.archived_at IS NULL AND p.archived_at IS NULL"""
-        ).fetchall()
-    }
-    unclassified = _rows("SELECT * FROM needs_label WHERE user_context IS NOT NULL")
+    live = con.execute(
+        """SELECT s.id, p.name, s.name FROM subcategories s
+           JOIN parent_categories p ON p.id = s.parent_id
+           WHERE s.archived_at IS NULL AND p.archived_at IS NULL"""
+    ).fetchall()
+    by_id = {sub_id: (parent, sub) for sub_id, parent, sub in live}
+    by_name = {f"{parent} - {sub}": (parent, sub) for _, parent, sub in live}
+    unclassified = _rows("SELECT * FROM needs_label WHERE user_context IS NOT NULL OR tapped_subcategory_id IS NOT NULL")
     count = 0
     for txn in unclassified:
-        match = taxonomy.get(txn["user_context"])
+        if txn["tapped_subcategory_id"] is not None:
+            match = by_id.get(txn["tapped_subcategory_id"])
+        else:
+            match = by_name.get(txn["user_context"])
         if match:
             category, subcategory = match
             if review is not None and review(txn, category, subcategory):

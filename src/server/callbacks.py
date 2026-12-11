@@ -270,12 +270,11 @@ def handle(cq, bot, con, ask_chats) -> None:
                 bot.send_message(chat_id, "That category doesn't exist any more. Tap ✏️ Enrich instead.")
                 return
             _, category, subcategory_name = found
-            # The same "Category - Subcategory" a quick-tap has always
-            # written; the pipeline files it from that, after the placement
-            # judge has had its look.
-            context = f"{category} - {subcategory_name}"
-            record_context(con, transaction_id, context, source="telegram")
-            log.info(f"Transaction quick-categorized via Telegram: {transaction_id} -> {context}")
+            # The subcategory you tapped, and no context: the category's name
+            # isn't what the payment was, so it isn't kept as if you'd said it.
+            # The pipeline files it, after the placement judge has had its look.
+            record_context(con, transaction_id, None, source="telegram", tapped_subcategory_id=int(sub))
+            log.info(f"Transaction quick-categorized via Telegram: {transaction_id} -> {category} / {subcategory_name}")
         except Exception as e:
             log.error(f"Failed to quick-categorize transaction {transaction_id}: {e}", exc_info=True)
             bot.send_message(chat_id, "Something went wrong. Try again.")

@@ -53,6 +53,10 @@ def describe_event(h: dict) -> tuple[str, str]:
         return "Asked you about it", ""
     if kind == "skipped":
         return f"Skipped {CONTEXT_SOURCES.get(source, source)}", extra
+    if kind == "tapped":
+        return "Category tapped on Telegram (no context)", detail
+    if kind == "rule":
+        return "Matched a rule (no context)", extra
     if kind == "context cleared":
         return f"Context cleared {CONTEXT_SOURCES.get(source, source)}", extra
     if kind == "context":

@@ -74,8 +74,12 @@ def get_day_events(day) -> list[dict]:
                 UNION ALL
                 SELECT set_at,
                        CASE WHEN source = 'request' THEN 'asked' WHEN skipped THEN 'skipped'
+                            WHEN tapped_subcategory_id IS NOT NULL THEN 'tapped'
+                            WHEN user_context IS NULL AND source = 'rule' THEN 'rule'
                             WHEN user_context IS NULL THEN 'context cleared' ELSE 'context' END,
-                       source, user_context, txn_id
+                       source, COALESCE(user_context, (SELECT p.name || ' › ' || s.name FROM subcategories s
+                                                       JOIN parent_categories p ON p.id = s.parent_id
+                                                       WHERE s.id = tapped_subcategory_id)), txn_id
                 FROM context_events WHERE {_LONDON_DAY.format(col='set_at')}
                 UNION ALL
                 SELECT l.set_at, CASE WHEN l.parent_id IS NULL THEN 'label cleared' ELSE 'labelled' END,

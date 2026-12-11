@@ -136,6 +136,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -146,6 +147,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -156,6 +158,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -166,6 +169,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -176,6 +180,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -186,6 +191,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -196,6 +202,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -206,6 +213,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -216,6 +224,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -226,6 +235,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -236,6 +246,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -246,6 +257,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -256,6 +268,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -266,6 +279,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -276,6 +290,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -286,6 +301,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -296,6 +312,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -306,6 +323,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -316,6 +334,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -326,6 +345,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -336,6 +356,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -346,6 +367,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -356,6 +378,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -366,6 +389,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -376,6 +400,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -386,6 +411,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -402,10 +428,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -413,10 +441,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -424,10 +454,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -435,10 +467,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -446,10 +480,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -457,10 +493,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -468,10 +506,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -479,10 +519,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -490,10 +532,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -501,10 +545,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -512,10 +558,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -523,10 +571,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -534,10 +584,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -545,10 +597,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -556,10 +610,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -567,10 +623,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -578,10 +636,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -589,10 +649,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -600,10 +662,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -611,10 +675,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -622,10 +688,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -633,10 +701,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -644,10 +714,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -655,10 +727,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -1959,6 +2033,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -1969,6 +2044,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -1979,6 +2055,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -1989,6 +2066,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -1999,6 +2077,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -2009,6 +2088,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -2019,6 +2099,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -2029,6 +2110,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -2039,6 +2121,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -2049,6 +2132,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -2059,6 +2143,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -2069,6 +2154,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -2079,6 +2165,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -2089,6 +2176,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -2099,6 +2187,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -2109,6 +2198,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -2119,6 +2209,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -2129,6 +2220,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -2139,6 +2231,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -2149,6 +2242,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -2159,6 +2253,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -2169,6 +2264,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -2179,6 +2275,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -2189,6 +2286,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -2199,6 +2297,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -2209,6 +2308,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -2241,10 +2341,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -2252,10 +2354,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -2263,10 +2367,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -2274,10 +2380,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -2285,10 +2393,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -2296,10 +2406,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -2307,10 +2419,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -2318,10 +2432,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -2329,10 +2445,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -2340,10 +2458,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -2351,10 +2471,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -2362,10 +2484,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -2373,10 +2497,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -2384,10 +2510,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -2395,10 +2523,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -2406,10 +2536,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -2417,10 +2549,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -2428,10 +2562,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -2439,10 +2575,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -2450,10 +2588,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -2461,10 +2601,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -2472,10 +2614,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -2483,10 +2627,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -2494,10 +2640,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -2505,10 +2653,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -2516,10 +2666,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -2527,10 +2679,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 27.0,
     "model": "claude-haiku-5-5",
     "parent_id": 13.0,
+    "placed_as": "Transport › Fuel",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -3770,6 +3924,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -3780,6 +3935,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -3790,6 +3946,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -3800,6 +3957,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -3810,6 +3968,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -3820,6 +3979,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -3830,6 +3990,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -3840,6 +4001,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -3850,6 +4012,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -3860,6 +4023,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -3870,6 +4034,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -3880,6 +4045,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -3890,6 +4056,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -3900,6 +4067,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -3910,6 +4078,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -3920,6 +4089,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -3930,6 +4100,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -3940,6 +4111,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -3950,6 +4122,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -3960,6 +4133,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -3970,6 +4144,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -3980,6 +4155,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -3990,6 +4166,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -4000,6 +4177,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -4010,6 +4188,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -4020,6 +4199,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -4036,10 +4216,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -4047,10 +4229,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -4058,10 +4242,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -4069,10 +4255,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -4080,10 +4268,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -4091,10 +4281,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -4102,10 +4294,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -4113,10 +4307,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -4124,10 +4320,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -4135,10 +4333,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -4146,10 +4346,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -4157,10 +4359,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -4168,10 +4372,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -4179,10 +4385,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -4190,10 +4398,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -4201,10 +4411,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -4212,10 +4424,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -4223,10 +4437,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -4234,10 +4450,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -4245,10 +4463,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -4256,10 +4476,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -4267,10 +4489,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -4278,10 +4502,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -5501,6 +5727,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -5511,6 +5738,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -5521,6 +5749,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -5531,6 +5760,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -5541,6 +5771,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -5551,6 +5782,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -5561,6 +5793,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -5571,6 +5804,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -5581,6 +5815,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -5591,6 +5826,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -5601,6 +5837,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -5611,6 +5848,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -5621,6 +5859,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -5631,6 +5870,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -5641,6 +5881,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -5651,6 +5892,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -5661,6 +5903,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -5671,6 +5914,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -5681,6 +5925,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -5691,6 +5936,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -5701,6 +5947,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -5711,6 +5958,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -5721,6 +5969,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -5731,6 +5980,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -5741,6 +5991,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -5751,6 +6002,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -5767,10 +6019,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -5778,10 +6032,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -5789,10 +6045,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -5800,10 +6058,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -5811,10 +6071,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -5822,10 +6084,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -5833,10 +6097,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -5844,10 +6110,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -5855,10 +6123,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -5866,10 +6136,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -5877,10 +6149,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -5888,10 +6162,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -5899,10 +6175,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -5910,10 +6188,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -5921,10 +6201,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -5932,10 +6214,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -5943,10 +6227,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -5954,10 +6240,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -5965,10 +6253,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -5976,10 +6266,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -5987,10 +6279,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -5998,10 +6292,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -6009,10 +6305,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7300,6 +7598,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -7310,6 +7609,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -7320,6 +7620,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -7330,6 +7631,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -7340,6 +7642,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -7350,6 +7653,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -7360,6 +7664,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -7370,6 +7675,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -7380,6 +7686,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -7390,6 +7697,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -7400,6 +7708,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -7410,6 +7719,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -7420,6 +7730,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -7430,6 +7741,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -7440,6 +7752,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -7450,6 +7763,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -7460,6 +7774,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -7470,6 +7785,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -7480,6 +7796,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -7490,6 +7807,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -7500,6 +7818,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -7510,6 +7829,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -7520,6 +7840,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -7530,6 +7851,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -7540,6 +7862,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -7550,6 +7873,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -7582,10 +7906,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -7593,10 +7919,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -7604,10 +7932,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -7615,10 +7945,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -7626,10 +7958,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -7637,10 +7971,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -7648,10 +7984,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -7659,10 +7997,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -7670,10 +8010,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -7681,10 +8023,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -7692,10 +8036,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -7703,10 +8049,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -7714,10 +8062,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -7725,10 +8075,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -7736,10 +8088,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -7747,10 +8101,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -7758,10 +8114,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -7769,10 +8127,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -7780,10 +8140,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -7791,10 +8153,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -7802,10 +8166,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7813,10 +8179,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7824,10 +8192,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7835,10 +8205,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -7846,10 +8218,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -7857,10 +8231,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -7868,10 +8244,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 27.0,
     "model": "claude-haiku-5-5",
     "parent_id": 13.0,
+    "placed_as": "Transport › Fuel",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -7879,10 +8257,12 @@
     "txn_id": "fuel"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 28.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7890,10 +8270,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 29.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7901,10 +8283,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 30.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7912,10 +8296,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 31.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7923,10 +8309,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 32.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7934,10 +8322,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 33.0,
     "model": null,
     "parent_id": 7.0,
+    "placed_as": "Income",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7945,10 +8335,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 34.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7956,10 +8348,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 35.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7967,10 +8361,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 36.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -7978,10 +8374,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 37.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -9517,6 +9915,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -9527,6 +9926,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -9537,6 +9937,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -9547,6 +9948,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -9557,6 +9959,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -9567,6 +9970,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -9577,6 +9981,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -9587,6 +9992,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -9597,6 +10003,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -9607,6 +10014,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -9617,6 +10025,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -9627,6 +10036,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -9637,6 +10047,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -9647,6 +10058,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -9657,6 +10069,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -9667,6 +10080,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -9677,6 +10091,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -9687,6 +10102,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -9697,6 +10113,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -9707,6 +10124,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -9717,6 +10135,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -9727,6 +10146,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -9737,6 +10157,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -9747,6 +10168,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -9757,6 +10179,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -9767,6 +10190,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -9783,10 +10207,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -9794,10 +10220,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -9805,10 +10233,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -9816,10 +10246,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -9827,10 +10259,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -9838,10 +10272,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -9849,10 +10285,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -9860,10 +10298,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -9871,10 +10311,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -9882,10 +10324,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -9893,10 +10337,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -9904,10 +10350,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -9915,10 +10363,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -9926,10 +10376,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -9937,10 +10389,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -9948,10 +10402,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -9959,10 +10415,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -9970,10 +10428,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -9981,10 +10441,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -9992,10 +10454,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -10003,10 +10467,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -10014,10 +10480,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -10025,10 +10493,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -10036,10 +10506,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -11229,6 +11701,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -11239,6 +11712,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -11249,6 +11723,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -11259,6 +11734,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -11269,6 +11745,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -11279,6 +11756,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -11289,6 +11767,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -11299,6 +11778,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -11309,6 +11789,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -11319,6 +11800,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -11329,6 +11811,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -11339,6 +11822,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -11349,6 +11833,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -11359,6 +11844,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -11369,6 +11855,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -11379,6 +11866,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -11389,6 +11877,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -11399,6 +11888,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -11409,6 +11899,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -11419,6 +11910,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -11429,6 +11921,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -11439,6 +11932,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -11449,6 +11943,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -11459,6 +11954,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    }
@@ -11475,10 +11971,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -11486,10 +11984,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -11497,10 +11997,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -11508,10 +12010,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -11519,10 +12023,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -11530,10 +12036,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -11541,10 +12049,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -11552,10 +12062,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -11563,10 +12075,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -11574,10 +12088,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -11585,10 +12101,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -11596,10 +12114,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -11607,10 +12127,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -11618,10 +12140,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -11629,10 +12153,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -11640,10 +12166,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -11651,10 +12179,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -11662,10 +12192,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -12953,6 +13485,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -12963,6 +13496,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -12973,6 +13507,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -12983,6 +13518,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -12993,6 +13529,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -13003,6 +13540,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -13013,6 +13551,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -13023,6 +13562,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -13033,6 +13573,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -13043,6 +13584,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -13053,6 +13595,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -13063,6 +13606,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -13073,6 +13617,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -13083,6 +13628,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -13093,6 +13639,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -13103,6 +13650,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -13113,6 +13661,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -13123,6 +13672,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -13133,6 +13683,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -13143,6 +13694,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -13153,6 +13705,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -13163,6 +13716,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -13173,6 +13727,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -13183,6 +13738,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -13193,6 +13749,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -13203,6 +13760,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -13235,10 +13793,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -13246,10 +13806,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -13257,10 +13819,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -13268,10 +13832,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -13279,10 +13845,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -13290,10 +13858,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -13301,10 +13871,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -13312,10 +13884,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -13323,10 +13897,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -13334,10 +13910,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -13345,10 +13923,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -13356,10 +13936,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -13367,10 +13949,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -13378,10 +13962,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -13389,10 +13975,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -13400,10 +13988,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -13411,10 +14001,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -13422,10 +14014,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -13433,10 +14027,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -13444,10 +14040,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -13455,10 +14053,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13466,10 +14066,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13477,10 +14079,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13488,10 +14092,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -13499,10 +14105,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -13510,10 +14118,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -13521,10 +14131,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 27.0,
     "model": "claude-haiku-5-5",
     "parent_id": 13.0,
+    "placed_as": "Transport › Fuel",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -13532,10 +14144,12 @@
     "txn_id": "fuel"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 28.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13543,10 +14157,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 29.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13554,10 +14170,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 30.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13565,10 +14183,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 31.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13576,10 +14196,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 32.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13587,10 +14209,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 33.0,
     "model": null,
     "parent_id": 7.0,
+    "placed_as": "Income",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13598,10 +14222,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 34.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13609,10 +14235,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 35.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13620,10 +14248,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 36.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -13631,10 +14261,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 37.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -15254,6 +15886,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -15264,6 +15897,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -15274,6 +15908,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -15284,6 +15919,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -15294,6 +15930,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -15304,6 +15941,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -15314,6 +15952,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -15324,6 +15963,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -15334,6 +15974,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -15344,6 +15985,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -15354,6 +15996,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -15364,6 +16007,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -15374,6 +16018,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -15384,6 +16029,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -15394,6 +16040,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -15404,6 +16051,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -15414,6 +16062,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -15424,6 +16073,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -15434,6 +16084,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -15444,6 +16095,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -15454,6 +16106,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -15464,6 +16117,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -15474,6 +16128,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -15484,6 +16139,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -15494,6 +16150,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -15504,6 +16161,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -15536,10 +16194,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -15547,10 +16207,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -15558,10 +16220,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -15569,10 +16233,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -15580,10 +16246,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -15591,10 +16259,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -15602,10 +16272,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -15613,10 +16285,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -15624,10 +16298,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -15635,10 +16311,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -15646,10 +16324,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -15657,10 +16337,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -15668,10 +16350,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -15679,10 +16363,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -15690,10 +16376,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -15701,10 +16389,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -15712,10 +16402,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -15723,10 +16415,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -15734,10 +16428,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -15745,10 +16441,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -15756,10 +16454,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -15767,10 +16467,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -15778,10 +16480,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -15789,10 +16493,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -15800,10 +16506,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -15811,10 +16519,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -15822,10 +16532,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 27.0,
     "model": "claude-haiku-5-5",
     "parent_id": 13.0,
+    "placed_as": "Transport › Fuel",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -17348,6 +18060,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -17358,6 +18071,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -17368,6 +18082,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -17378,6 +18093,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -17388,6 +18104,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -17398,6 +18115,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -17408,6 +18126,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -17418,6 +18137,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -17428,6 +18148,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -17438,6 +18159,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -17448,6 +18170,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -17458,6 +18181,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -17468,6 +18192,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -17478,6 +18203,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -17488,6 +18214,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -17498,6 +18225,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -17508,6 +18236,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -17518,6 +18247,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -17528,6 +18258,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -17538,6 +18269,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -17548,6 +18280,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -17558,6 +18291,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -17568,6 +18302,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -17578,6 +18313,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -17588,6 +18324,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -17598,6 +18335,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -17614,10 +18352,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -17625,10 +18365,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -17636,10 +18378,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -17647,10 +18391,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -17658,10 +18404,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -17669,10 +18417,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -17680,10 +18430,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -17691,10 +18443,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -17702,10 +18456,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -17713,10 +18469,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -17724,10 +18482,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -17735,10 +18495,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -17746,10 +18508,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -17757,10 +18521,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -17768,10 +18534,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -17779,10 +18547,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -17790,10 +18560,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -17801,10 +18573,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -17812,10 +18586,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -17823,10 +18599,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -17834,10 +18612,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -17845,10 +18625,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -17856,10 +18638,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -17867,10 +18651,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -17878,10 +18664,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -17889,10 +18677,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -19253,6 +20043,7 @@
     "set_at": "2026-06-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_0",
     "user_context": "Weekly shop"
    },
@@ -19263,6 +20054,7 @@
     "set_at": "2026-06-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_1",
     "user_context": "Weekly shop"
    },
@@ -19273,6 +20065,7 @@
     "set_at": "2026-07-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_2",
     "user_context": "Weekly shop"
    },
@@ -19283,6 +20076,7 @@
     "set_at": "2026-07-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_3",
     "user_context": "Weekly shop"
    },
@@ -19293,6 +20087,7 @@
     "set_at": "2026-08-03 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_4",
     "user_context": "Weekly shop"
    },
@@ -19303,6 +20098,7 @@
     "set_at": "2026-08-10 10:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tesco_5",
     "user_context": "Weekly shop"
    },
@@ -19313,6 +20109,7 @@
     "set_at": "2026-07-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_1",
     "user_context": "Rent"
    },
@@ -19323,6 +20120,7 @@
     "set_at": "2026-08-01 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "rent_2",
     "user_context": "Rent"
    },
@@ -19333,6 +20131,7 @@
     "set_at": "2026-08-15 12:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "deposit",
     "user_context": "Holding deposit"
    },
@@ -19343,6 +20142,7 @@
     "set_at": "2026-07-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_1",
     "user_context": "Salary"
    },
@@ -19353,6 +20153,7 @@
     "set_at": "2026-08-25 08:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "salary_2",
     "user_context": "Salary"
    },
@@ -19363,6 +20164,7 @@
     "set_at": "2026-08-20 14:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "refund",
     "user_context": "Returned a cable"
    },
@@ -19373,6 +20175,7 @@
     "set_at": "2026-09-02 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "isa",
     "user_context": "ISA top-up"
    },
@@ -19383,6 +20186,7 @@
     "set_at": "2026-09-03 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_in",
     "user_context": "Moved into savings pot"
    },
@@ -19393,6 +20197,7 @@
     "set_at": "2026-09-20 07:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "pot_out",
     "user_context": "Moved out of savings pot"
    },
@@ -19403,6 +20208,7 @@
     "set_at": "2026-09-05 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "to_friend",
     "user_context": "Dinner split"
    },
@@ -19413,6 +20219,7 @@
     "set_at": "2026-09-10 08:30:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "coffee",
     "user_context": "Coffee"
    },
@@ -19423,6 +20230,7 @@
     "set_at": "2026-09-12 00:01:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "netflix",
     "user_context": "Netflix"
    },
@@ -19433,6 +20241,7 @@
     "set_at": "2026-09-14 12:00:00+00:00",
     "skipped": true,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "skipped",
     "user_context": null
    },
@@ -19443,6 +20252,7 @@
     "set_at": "2026-10-21 13:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "tapped",
     "user_context": "Food & Drink - Groceries"
    },
@@ -19453,6 +20263,7 @@
     "set_at": "2026-10-22 09:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "hmrc",
     "user_context": "Self assessment"
    },
@@ -19463,6 +20274,7 @@
     "set_at": "2026-10-23 16:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up"
    },
@@ -19473,6 +20285,7 @@
     "set_at": "2026-10-24 18:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol"
    },
@@ -19483,6 +20296,7 @@
     "set_at": "2026-10-24 19:00:00+00:00",
     "skipped": false,
     "source": "migration",
+    "tapped_subcategory_id": null,
     "txn_id": "held",
     "user_context": "Something odd"
    },
@@ -19493,6 +20307,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "fuel",
     "user_context": "Petrol, full tank"
    },
@@ -19503,6 +20318,7 @@
     "set_at": "<now>",
     "skipped": false,
     "source": "dashboard",
+    "tapped_subcategory_id": null,
     "txn_id": "dentist",
     "user_context": "Check-up, moved"
    }
@@ -19535,10 +20351,12 @@
   ],
   "label_events": [
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 1.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-03 10:00:00+00:00",
     "source": "migration",
@@ -19546,10 +20364,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 2.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-06-10 10:00:00+00:00",
     "source": "migration",
@@ -19557,10 +20377,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 3.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-03 10:00:00+00:00",
     "source": "migration",
@@ -19568,10 +20390,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 4.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-07-10 10:00:00+00:00",
     "source": "migration",
@@ -19579,10 +20403,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 5.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-03 10:00:00+00:00",
     "source": "migration",
@@ -19590,10 +20416,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": null,
     "confidence": 0.9,
     "event_id": 6.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "2026-08-10 10:00:00+00:00",
     "source": "migration",
@@ -19601,10 +20429,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 7.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-07-01 09:00:00+00:00",
     "source": "migration",
@@ -19612,10 +20442,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 8.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-01 09:00:00+00:00",
     "source": "migration",
@@ -19623,10 +20455,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 9.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Rent",
     "rule_id": null,
     "set_at": "2026-08-15 12:00:00+00:00",
     "source": "migration",
@@ -19634,10 +20468,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 10.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-07-25 08:00:00+00:00",
     "source": "migration",
@@ -19645,10 +20481,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 11.0,
     "model": "rule",
     "parent_id": 7.0,
+    "placed_as": "Income › Salary",
     "rule_id": null,
     "set_at": "2026-08-25 08:00:00+00:00",
     "source": "migration",
@@ -19656,10 +20494,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 12.0,
     "model": "claude-sonnet",
     "parent_id": 7.0,
+    "placed_as": "Income › Refunds",
     "rule_id": null,
     "set_at": "2026-08-20 14:00:00+00:00",
     "source": "migration",
@@ -19667,10 +20507,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 13.0,
     "model": "manual",
     "parent_id": 8.0,
+    "placed_as": "Investments › Stocks & Shares ISA Contributions",
     "rule_id": null,
     "set_at": "2026-09-02 07:00:00+00:00",
     "source": "migration",
@@ -19678,10 +20520,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 14.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-03 07:00:00+00:00",
     "source": "migration",
@@ -19689,10 +20533,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 15.0,
     "model": "rule",
     "parent_id": 8.0,
+    "placed_as": "Investments › Savings Deposits",
     "rule_id": null,
     "set_at": "2026-09-20 07:00:00+00:00",
     "source": "migration",
@@ -19700,10 +20546,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 16.0,
     "model": "quick-tap",
     "parent_id": 12.0,
+    "placed_as": "Transfers › Outbound Transfer",
     "rule_id": null,
     "set_at": "2026-09-05 19:00:00+00:00",
     "source": "migration",
@@ -19711,10 +20559,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 17.0,
     "model": "claude-sonnet",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink",
     "rule_id": null,
     "set_at": "2026-09-10 08:30:00+00:00",
     "source": "migration",
@@ -19722,10 +20572,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": null,
     "confidence": null,
     "event_id": 18.0,
     "model": "claude-sonnet",
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software › Streaming",
     "rule_id": null,
     "set_at": "2026-09-12 00:01:00+00:00",
     "source": "migration",
@@ -19733,10 +20585,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": 1.0,
     "event_id": 19.0,
     "model": "quick-tap",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Groceries",
     "rule_id": null,
     "set_at": "<now>",
     "source": "quick_tap",
@@ -19744,10 +20598,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": 0.7,
     "event_id": 20.0,
     "model": "claude-sonnet",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities › Council Tax",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -19755,10 +20611,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 21.0,
     "model": "manual",
     "parent_id": 1.0,
+    "placed_as": "Bills & Utilities",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19766,10 +20624,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 22.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19777,10 +20637,12 @@
     "txn_id": "coffee"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 23.0,
     "model": null,
     "parent_id": 11.0,
+    "placed_as": "Subscriptions & Software",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19788,10 +20650,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": true,
     "confidence": null,
     "event_id": 24.0,
     "model": "category-proposal",
     "parent_id": 14.0,
+    "placed_as": "Tax › Self Assessment",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -19799,10 +20663,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 25.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -19810,10 +20676,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 26.0,
     "model": "taxonomy-proposal",
     "parent_id": 4.0,
+    "placed_as": "Food & Drink › Big Shops",
     "rule_id": null,
     "set_at": "<now>",
     "source": "proposal",
@@ -19821,10 +20689,12 @@
     "txn_id": "tesco_5"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 27.0,
     "model": "claude-haiku-5-5",
     "parent_id": 13.0,
+    "placed_as": "Transport › Fuel",
     "rule_id": null,
     "set_at": "<now>",
     "source": "llm",
@@ -19832,10 +20702,12 @@
     "txn_id": "fuel"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 28.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19843,10 +20715,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 29.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19854,10 +20728,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 30.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19865,10 +20741,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 31.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19876,10 +20754,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 32.0,
     "model": "manual",
     "parent_id": 10.0,
+    "placed_as": "Shopping › General Retail",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19887,10 +20767,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 33.0,
     "model": null,
     "parent_id": 7.0,
+    "placed_as": "Income",
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19898,10 +20780,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 34.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19909,10 +20793,12 @@
     "txn_id": "isa"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 35.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19920,10 +20806,12 @@
     "txn_id": "pot_in"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 36.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19931,10 +20819,12 @@
     "txn_id": "pot_out"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 37.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19942,10 +20832,12 @@
     "txn_id": "to_friend"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 38.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19953,10 +20845,12 @@
     "txn_id": "dentist"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 39.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19964,10 +20858,12 @@
     "txn_id": "deposit"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 40.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19975,10 +20871,12 @@
     "txn_id": "fuel"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 41.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19986,10 +20884,12 @@
     "txn_id": "hmrc"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 42.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -19997,10 +20897,12 @@
     "txn_id": "netflix"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 43.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20008,10 +20910,12 @@
     "txn_id": "refund"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 44.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20019,10 +20923,12 @@
     "txn_id": "rent_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 45.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20030,10 +20936,12 @@
     "txn_id": "rent_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 46.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20041,10 +20949,12 @@
     "txn_id": "salary_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 47.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20052,10 +20962,12 @@
     "txn_id": "salary_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 48.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20063,10 +20975,12 @@
     "txn_id": "tapped"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 49.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20074,10 +20988,12 @@
     "txn_id": "tesco_0"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 50.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20085,10 +21001,12 @@
     "txn_id": "tesco_1"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 51.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20096,10 +21014,12 @@
     "txn_id": "tesco_2"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 52.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20107,10 +21027,12 @@
     "txn_id": "tesco_3"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 53.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -20118,10 +21040,12 @@
     "txn_id": "tesco_4"
    },
    {
+    "by_owner": false,
     "confidence": null,
     "event_id": 54.0,
     "model": null,
     "parent_id": null,
+    "placed_as": null,
     "rule_id": null,
     "set_at": "<now>",
     "source": "manual",
@@ -22351,10 +23275,12 @@
  ],
  "backup label_events": [
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 1.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-06-03 10:00:00+00:00",
    "source": "migration",
@@ -22362,10 +23288,12 @@
    "txn_id": "tesco_0"
   },
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 2.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-06-10 10:00:00+00:00",
    "source": "migration",
@@ -22373,10 +23301,12 @@
    "txn_id": "tesco_1"
   },
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 3.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-07-03 10:00:00+00:00",
    "source": "migration",
@@ -22384,10 +23314,12 @@
    "txn_id": "tesco_2"
   },
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 4.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-07-10 10:00:00+00:00",
    "source": "migration",
@@ -22395,10 +23327,12 @@
    "txn_id": "tesco_3"
   },
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 5.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-08-03 10:00:00+00:00",
    "source": "migration",
@@ -22406,10 +23340,12 @@
    "txn_id": "tesco_4"
   },
   {
+   "by_owner": null,
    "confidence": 0.9,
    "event_id": 6.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "2026-08-10 10:00:00+00:00",
    "source": "migration",
@@ -22417,10 +23353,12 @@
    "txn_id": "tesco_5"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 7.0,
    "model": "manual",
    "parent_id": 1.0,
+   "placed_as": "Bills & Utilities › Rent",
    "rule_id": null,
    "set_at": "2026-07-01 09:00:00+00:00",
    "source": "migration",
@@ -22428,10 +23366,12 @@
    "txn_id": "rent_1"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 8.0,
    "model": "claude-sonnet",
    "parent_id": 1.0,
+   "placed_as": "Bills & Utilities › Rent",
    "rule_id": null,
    "set_at": "2026-08-01 09:00:00+00:00",
    "source": "migration",
@@ -22439,10 +23379,12 @@
    "txn_id": "rent_2"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 9.0,
    "model": "claude-sonnet",
    "parent_id": 1.0,
+   "placed_as": "Bills & Utilities › Rent",
    "rule_id": null,
    "set_at": "2026-08-15 12:00:00+00:00",
    "source": "migration",
@@ -22450,10 +23392,12 @@
    "txn_id": "deposit"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 10.0,
    "model": "rule",
    "parent_id": 7.0,
+   "placed_as": "Income › Salary",
    "rule_id": null,
    "set_at": "2026-07-25 08:00:00+00:00",
    "source": "migration",
@@ -22461,10 +23405,12 @@
    "txn_id": "salary_1"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 11.0,
    "model": "rule",
    "parent_id": 7.0,
+   "placed_as": "Income › Salary",
    "rule_id": null,
    "set_at": "2026-08-25 08:00:00+00:00",
    "source": "migration",
@@ -22472,10 +23418,12 @@
    "txn_id": "salary_2"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 12.0,
    "model": "claude-sonnet",
    "parent_id": 7.0,
+   "placed_as": "Income › Refunds",
    "rule_id": null,
    "set_at": "2026-08-20 14:00:00+00:00",
    "source": "migration",
@@ -22483,10 +23431,12 @@
    "txn_id": "refund"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 13.0,
    "model": "manual",
    "parent_id": 8.0,
+   "placed_as": "Investments › Stocks & Shares ISA Contributions",
    "rule_id": null,
    "set_at": "2026-09-02 07:00:00+00:00",
    "source": "migration",
@@ -22494,10 +23444,12 @@
    "txn_id": "isa"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 14.0,
    "model": "rule",
    "parent_id": 8.0,
+   "placed_as": "Investments › Savings Deposits",
    "rule_id": null,
    "set_at": "2026-09-03 07:00:00+00:00",
    "source": "migration",
@@ -22505,10 +23457,12 @@
    "txn_id": "pot_in"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 15.0,
    "model": "rule",
    "parent_id": 8.0,
+   "placed_as": "Investments › Savings Deposits",
    "rule_id": null,
    "set_at": "2026-09-20 07:00:00+00:00",
    "source": "migration",
@@ -22516,10 +23470,12 @@
    "txn_id": "pot_out"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 16.0,
    "model": "quick-tap",
    "parent_id": 12.0,
+   "placed_as": "Transfers › Outbound Transfer",
    "rule_id": null,
    "set_at": "2026-09-05 19:00:00+00:00",
    "source": "migration",
@@ -22527,10 +23483,12 @@
    "txn_id": "to_friend"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 17.0,
    "model": "claude-sonnet",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink",
    "rule_id": null,
    "set_at": "2026-09-10 08:30:00+00:00",
    "source": "migration",
@@ -22538,10 +23496,12 @@
    "txn_id": "coffee"
   },
   {
+   "by_owner": null,
    "confidence": null,
    "event_id": 18.0,
    "model": "claude-sonnet",
    "parent_id": 11.0,
+   "placed_as": "Subscriptions & Software › Streaming",
    "rule_id": null,
    "set_at": "2026-09-12 00:01:00+00:00",
    "source": "migration",
@@ -22549,10 +23509,12 @@
    "txn_id": "netflix"
   },
   {
+   "by_owner": true,
    "confidence": 1.0,
    "event_id": 19.0,
    "model": "quick-tap",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Groceries",
    "rule_id": null,
    "set_at": "<now>",
    "source": "quick_tap",
@@ -22560,10 +23522,12 @@
    "txn_id": "tapped"
   },
   {
+   "by_owner": false,
    "confidence": 0.7,
    "event_id": 20.0,
    "model": "claude-sonnet",
    "parent_id": 1.0,
+   "placed_as": "Bills & Utilities › Council Tax",
    "rule_id": null,
    "set_at": "<now>",
    "source": "llm",
@@ -22571,10 +23535,12 @@
    "txn_id": "hmrc"
   },
   {
+   "by_owner": true,
    "confidence": null,
    "event_id": 21.0,
    "model": "manual",
    "parent_id": 1.0,
+   "placed_as": "Bills & Utilities",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22582,10 +23548,12 @@
    "txn_id": "hmrc"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 22.0,
    "model": null,
    "parent_id": null,
+   "placed_as": null,
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22593,10 +23561,12 @@
    "txn_id": "coffee"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 23.0,
    "model": null,
    "parent_id": 11.0,
+   "placed_as": "Subscriptions & Software",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22604,10 +23574,12 @@
    "txn_id": "netflix"
   },
   {
+   "by_owner": true,
    "confidence": null,
    "event_id": 24.0,
    "model": "category-proposal",
    "parent_id": 14.0,
+   "placed_as": "Tax › Self Assessment",
    "rule_id": null,
    "set_at": "<now>",
    "source": "proposal",
@@ -22615,10 +23587,12 @@
    "txn_id": "dentist"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 25.0,
    "model": "taxonomy-proposal",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Big Shops",
    "rule_id": null,
    "set_at": "<now>",
    "source": "proposal",
@@ -22626,10 +23600,12 @@
    "txn_id": "tesco_4"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 26.0,
    "model": "taxonomy-proposal",
    "parent_id": 4.0,
+   "placed_as": "Food & Drink › Big Shops",
    "rule_id": null,
    "set_at": "<now>",
    "source": "proposal",
@@ -22637,10 +23613,12 @@
    "txn_id": "tesco_5"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 27.0,
    "model": "claude-haiku-5-5",
    "parent_id": 13.0,
+   "placed_as": "Transport › Fuel",
    "rule_id": null,
    "set_at": "<now>",
    "source": "llm",
@@ -22648,10 +23626,12 @@
    "txn_id": "fuel"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 28.0,
    "model": "manual",
    "parent_id": 10.0,
+   "placed_as": "Shopping › General Retail",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22659,10 +23639,12 @@
    "txn_id": "tapped"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 29.0,
    "model": "manual",
    "parent_id": 10.0,
+   "placed_as": "Shopping › General Retail",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22670,10 +23652,12 @@
    "txn_id": "tesco_0"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 30.0,
    "model": "manual",
    "parent_id": 10.0,
+   "placed_as": "Shopping › General Retail",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22681,10 +23665,12 @@
    "txn_id": "tesco_1"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 31.0,
    "model": "manual",
    "parent_id": 10.0,
+   "placed_as": "Shopping › General Retail",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22692,10 +23678,12 @@
    "txn_id": "tesco_2"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 32.0,
    "model": "manual",
    "parent_id": 10.0,
+   "placed_as": "Shopping › General Retail",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22703,10 +23691,12 @@
    "txn_id": "tesco_3"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 33.0,
    "model": null,
    "parent_id": 7.0,
+   "placed_as": "Income",
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22714,10 +23704,12 @@
    "txn_id": "refund"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 34.0,
    "model": null,
    "parent_id": null,
+   "placed_as": null,
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22725,10 +23717,12 @@
    "txn_id": "isa"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 35.0,
    "model": null,
    "parent_id": null,
+   "placed_as": null,
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22736,10 +23730,12 @@
    "txn_id": "pot_in"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 36.0,
    "model": null,
    "parent_id": null,
+   "placed_as": null,
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -22747,10 +23743,12 @@
    "txn_id": "pot_out"
   },
   {
+   "by_owner": false,
    "confidence": null,
    "event_id": 37.0,
    "model": null,
    "parent_id": null,
+   "placed_as": null,
    "rule_id": null,
    "set_at": "<now>",
    "source": "manual",
@@ -23475,6 +24473,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Something odd"
   },
   {
@@ -23518,6 +24518,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Petrol"
   },
   {
@@ -23561,6 +24563,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Check-up"
   },
   {
@@ -23603,6 +24607,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Self assessment"
   },
   {
@@ -23646,6 +24652,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Food & Drink - Groceries"
   },
   {
@@ -23689,6 +24697,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": null
   },
   {
@@ -23730,6 +24740,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 48.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Moved out of savings pot"
   },
   {
@@ -23773,6 +24785,8 @@
    "settled_at": null,
    "skipped": true,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": null
   },
   {
@@ -23816,6 +24830,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 64.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Netflix"
   },
   {
@@ -23859,6 +24875,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Coffee"
   },
   {
@@ -23901,6 +24919,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 66.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Dinner split"
   },
   {
@@ -23942,6 +24962,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 48.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Moved into savings pot"
   },
   {
@@ -23984,6 +25006,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 49.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "ISA top-up"
   },
   {
@@ -24026,6 +25050,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 43.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Salary"
   },
   {
@@ -24069,6 +25095,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 42.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Returned a cable"
   },
   {
@@ -24111,6 +25139,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Holding deposit"
   },
   {
@@ -24154,6 +25184,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -24197,6 +25229,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -24239,6 +25273,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Rent"
   },
   {
@@ -24281,6 +25317,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 43.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Salary"
   },
   {
@@ -24324,6 +25362,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -24367,6 +25407,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -24409,6 +25451,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Rent"
   },
   {
@@ -24452,6 +25496,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -24495,6 +25541,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   }
  ],
@@ -25783,6 +26831,8 @@
   "settled_at": null,
   "skipped": false,
   "subcategory_id": 7.0,
+  "tapped_as": null,
+  "tapped_subcategory_id": null,
   "user_context": "Holding deposit"
  },
  "get_transaction missing": null,
@@ -25828,6 +26878,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Petrol"
   },
   {
@@ -25871,6 +26923,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Check-up"
   },
   {
@@ -25913,6 +26967,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Self assessment"
   },
   {
@@ -25956,6 +27012,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Food & Drink - Groceries"
   },
   {
@@ -25999,6 +27057,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Coffee"
   }
  ],
@@ -26137,6 +27197,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 48.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Moved out of savings pot"
   },
   {
@@ -26180,6 +27242,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 64.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Netflix"
   },
   {
@@ -26222,6 +27286,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 66.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Dinner split"
   },
   {
@@ -26263,6 +27329,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 48.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Moved into savings pot"
   },
   {
@@ -26305,6 +27373,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 43.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Salary"
   },
   {
@@ -26348,6 +27418,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 42.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Returned a cable"
   },
   {
@@ -26390,6 +27462,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Holding deposit"
   },
   {
@@ -26433,6 +27507,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -26476,6 +27552,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -26518,6 +27596,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Rent"
   },
   {
@@ -26560,6 +27640,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 43.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Salary"
   },
   {
@@ -26603,6 +27685,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -26646,6 +27730,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -26689,6 +27775,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -26732,6 +27820,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   }
  ],
@@ -26938,6 +28028,8 @@
    "settled_at": null,
    "skipped": true,
    "subcategory_id": null,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": null
   },
   {
@@ -26981,6 +28073,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -27024,6 +28118,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -27067,6 +28163,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -27110,6 +28208,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -27153,6 +28253,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   },
   {
@@ -27196,6 +28298,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 21.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Weekly shop"
   }
  ],
@@ -27240,6 +28344,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Rent"
   },
   {
@@ -27282,6 +28388,8 @@
    "settled_at": null,
    "skipped": false,
    "subcategory_id": 7.0,
+   "tapped_as": null,
+   "tapped_subcategory_id": null,
    "user_context": "Rent"
   }
  ],

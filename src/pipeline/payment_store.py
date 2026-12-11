@@ -25,6 +25,9 @@ _SOURCE_BY_MODEL = {
     "quick-tap": "quick_tap", "rule": "rule", "category-proposal": "proposal",
     "taxonomy-proposal": "proposal", "manual": "manual", "judge": "judge",
 }
+# Paths where you chose the category for this payment yourself (label_events.by_owner). A taxonomy proposal is a
+# restructure you approved for a group, not a call on each payment, so it isn't one.
+_CHOSEN_BY_OWNER = {"quick-tap", "manual", "category-proposal"}
 def update_classification(
     transaction_id: str,
     category: str | None,
@@ -42,10 +45,10 @@ def update_classification(
     if category is not None and (parent_id is None or (subcategory is not None and subcategory_id is None)):
         raise ValueError(f"{category!r} / {subcategory!r} isn't in the taxonomy")
     get_con().execute(
-        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, confidence, set_at)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, confidence, set_at, by_owner)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
         [transaction_id, parent_id, subcategory_id, source or _SOURCE_BY_MODEL.get(model, "llm"),
-         model, confidence, _now()],
+         model, confidence, _now(), model in _CHOSEN_BY_OWNER],
     )
     release_holds([transaction_id])
 def clear_label(transaction_id: str, keep_parent: bool = False) -> None:
@@ -54,7 +57,8 @@ def clear_label(transaction_id: str, keep_parent: bool = False) -> None:
     t = get_transaction(transaction_id)
     parent_id = t["parent_id"] if (t and keep_parent) else None
     get_con().execute(
-        "INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at) VALUES (%s, %s, NULL, 'manual', %s)",
+        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at, by_owner)
+           VALUES (%s, %s, NULL, 'manual', %s, FALSE)""",
         [transaction_id, parent_id, _now()],
     )
 def update_transaction_details(transaction_id: str, created_at, user_context: str | None) -> None:
@@ -136,7 +140,7 @@ def set_context(transaction_id: str, context: str | None, *, skipped: bool = Fal
         ).fetchone()
         if label_source and label_source[0] == "rule":
             con.execute(
-                "INSERT INTO label_events (txn_id, source, set_at) VALUES (%s, 'manual', %s)",
+                "INSERT INTO label_events (txn_id, source, set_at, by_owner) VALUES (%s, 'manual', %s, FALSE)",
                 [transaction_id, _now()],
             )
 def skip_transaction(transaction_id: str) -> None:
@@ -195,9 +199,13 @@ def get_payment_history(transaction_id: str) -> list[dict]:
                SELECT c.set_at,
                       CASE WHEN c.source = 'request' THEN 'asked'
                            WHEN c.skipped THEN 'skipped'
+                           WHEN c.tapped_subcategory_id IS NOT NULL THEN 'tapped'
+                           WHEN c.user_context IS NULL AND c.source = 'rule' THEN 'rule'
                            WHEN c.user_context IS NULL THEN 'context cleared'
                            ELSE 'context' END,
-                      c.source, c.user_context,
+                      c.source, COALESCE(c.user_context, (SELECT p.name || ' › ' || s.name FROM subcategories s
+                                                          JOIN parent_categories p ON p.id = s.parent_id
+                                                          WHERE s.id = c.tapped_subcategory_id)),
                       NULLIF(concat_ws(' · ', """ + _RULE_NAME_SQL.format(alias="c") + """,
                                        CASE WHEN c.created_at_override IS NOT NULL
                                             THEN 'date set to ' || to_char(c.created_at_override AT TIME ZONE 'Europe/London',
@@ -247,7 +255,8 @@ def get_lifetime_stats() -> dict:
         """SELECT (SELECT COUNT(*) FROM transactions_raw) AS received,
                   (SELECT COUNT(*) FROM context_events WHERE source = 'request') AS asked,
                   (SELECT COUNT(DISTINCT txn_id) FROM context_events
-                   WHERE source NOT IN ('request', 'timeout') AND user_context IS NOT NULL) AS answered,
+                   WHERE source NOT IN ('request', 'timeout')
+                     AND (user_context IS NOT NULL OR tapped_subcategory_id IS NOT NULL)) AS answered,
                   (SELECT COUNT(*) FROM (SELECT DISTINCT ON (txn_id) subcategory_id FROM label_events
                                          ORDER BY txn_id, event_id DESC) l
                    WHERE l.subcategory_id IS NOT NULL) AS classified"""

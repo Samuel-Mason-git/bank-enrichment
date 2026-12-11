@@ -463,6 +463,33 @@ CREATE TABLE IF NOT EXISTS taxonomy_changes (
 ALTER TABLE context_events ADD COLUMN IF NOT EXISTS rule_id INTEGER;
 ALTER TABLE label_events   ADD COLUMN IF NOT EXISTS rule_id INTEGER;
 
+-- Context is what a payment was, in your words; a placement is where it went in the categories of the time. They're
+-- kept apart so the categories can be wiped and rebuilt from the context, with your own past placements as a guide.
+--   context_events.tapped_subcategory_id  a quick-tap button: the subcategory you tapped, with no context text
+--                                         (NULL for anything else, and for taps before this, which wrote the
+--                                         "Category - Subcategory" name as the context).
+--   label_events.placed_as                the "Category › Subcategory" names when the label was set, filled in by
+--                                         the trigger below, so a renamed, moved or wiped category doesn't change it.
+--   label_events.by_owner                 TRUE: you chose it for this payment (a quick tap, a dashboard edit, a pick
+--                                         on a new-category card). FALSE: the classifier, the judge, a rule, a clear,
+--                                         a merge or an approved restructure. NULL: set before this was recorded.
+ALTER TABLE context_events ADD COLUMN IF NOT EXISTS tapped_subcategory_id INTEGER;
+ALTER TABLE label_events   ADD COLUMN IF NOT EXISTS placed_as TEXT;
+ALTER TABLE label_events   ADD COLUMN IF NOT EXISTS by_owner BOOLEAN;
+
+CREATE OR REPLACE FUNCTION fill_placed_as() RETURNS trigger AS $$
+BEGIN
+    IF NEW.placed_as IS NULL AND NEW.parent_id IS NOT NULL THEN
+        SELECT p.name || COALESCE(' › ' || s.name, '') INTO NEW.placed_as
+        FROM parent_categories p
+        LEFT JOIN subcategories s ON s.id = NEW.subcategory_id
+        WHERE p.id = NEW.parent_id;
+    END IF;
+    RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS fill_placed_as ON label_events;
+CREATE TRIGGER fill_placed_as BEFORE INSERT ON label_events FOR EACH ROW EXECUTE FUNCTION fill_placed_as();
+
 -- Every change to a setting -- rules, categories, roles, subscriptions --
 -- with the row before and after. Written by the triggers below, so it can't
 -- be missed whichever process made the change: the source is the name each
@@ -614,7 +641,8 @@ pending_proposal AS (
 latest_context AS (
     -- Each transaction's latest context that isn't a request, read once rather than searched for each row
     -- (the same row the old per-row LATERAL picked: the highest event_id).
-    SELECT DISTINCT ON (e.txn_id) e.txn_id, e.user_context, e.skipped, e.created_at_override, e.set_at
+    SELECT DISTINCT ON (e.txn_id) e.txn_id, e.user_context, e.skipped, e.created_at_override, e.set_at,
+           e.tapped_subcategory_id
     FROM context_events e
     WHERE e.source <> 'request'
     ORDER BY e.txn_id, e.event_id DESC
@@ -644,7 +672,10 @@ SELECT
     l.set_at AT TIME ZONE 'Europe/London'                           AS classified_at,
     pp.proposal_id                                                  AS pending_category_proposal_id,
     pc.id                                                           AS parent_id,
-    l.subcategory_id
+    l.subcategory_id,
+    -- A quick tap waiting to be filed (or filed): the subcategory you tapped, and its names now.
+    c.tapped_subcategory_id,
+    tpc.name || ' › ' || tsc.name                                   AS tapped_as
 FROM transactions_raw r
 JOIN transaction_current cur ON cur.id = r.id
 CROSS JOIN LATERAL (SELECT cur.payload->'data' AS data) d
@@ -656,6 +687,8 @@ LEFT JOIN LATERAL (
 ) l ON TRUE
 LEFT JOIN subcategories sc ON sc.id = l.subcategory_id
 LEFT JOIN parent_categories pc ON pc.id = COALESCE(sc.parent_id, l.parent_id)
+LEFT JOIN subcategories tsc ON tsc.id = c.tapped_subcategory_id
+LEFT JOIN parent_categories tpc ON tpc.id = tsc.parent_id
 LEFT JOIN pending_proposal pp ON pp.txn_id = r.id;
 
 -- Built-in default role by category name, used when no role is set.
