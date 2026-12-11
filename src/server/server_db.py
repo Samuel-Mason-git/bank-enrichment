@@ -85,23 +85,28 @@ def latest_label_source(con, txn_id: str) -> str | None:
 
 
 def record_context(con, txn_id: str, context: str | None, *, skipped: bool = False,
-                   source: str, clear_rule_label: bool = True, rule_id: int | None = None) -> None:
+                   source: str, clear_rule_label: bool = True, rule_id: int | None = None,
+                   tapped_subcategory_id: int | None = None) -> None:
     """A transaction's context, given or changed. Each event holds the full
     values, so any date corrected earlier is carried forward.
 
     A label a rule set came from the transaction's details alone; once you
     say what it was, that's what should decide the category, so a rule's label
     is cleared for the classifier to look again (as clearing rule_category on
-    the old queue did). A label anyone else set is left alone."""
+    the old queue did). A label anyone else set is left alone.
+
+    A quick tap is tapped_subcategory_id with no context: the subcategory you
+    picked, which the pipeline files it in (apply_quick_tap_classifications)."""
     previous = con.execute(
         """SELECT created_at_override FROM context_events
            WHERE txn_id = %s AND source <> 'request' ORDER BY event_id DESC LIMIT 1""",
         [txn_id],
     ).fetchone()
     con.execute(
-        """INSERT INTO context_events (txn_id, user_context, skipped, created_at_override, source, set_at, rule_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-        [txn_id, context, skipped, previous[0] if previous else None, source, now(), rule_id],
+        """INSERT INTO context_events (txn_id, user_context, skipped, created_at_override, source, set_at, rule_id,
+                                         tapped_subcategory_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+        [txn_id, context, skipped, previous[0] if previous else None, source, now(), rule_id, tapped_subcategory_id],
     )
     if clear_rule_label and latest_label_source(con, txn_id) == "rule":
         record_label(con, txn_id, None, None, source="manual")
@@ -117,8 +122,9 @@ def record_request(con, txn_id: str) -> None:
 def record_label(con, txn_id: str, parent_id: int | None, subcategory_id: int | None, *,
                  source: str, model: str | None = None, confidence=None, rule_id: int | None = None) -> None:
     con.execute(
-        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, confidence, set_at, rule_id)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, confidence, set_at, rule_id,
+                                       by_owner)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, FALSE)""",
         [txn_id, parent_id, subcategory_id, source, model, confidence, now(), rule_id],
     )
 

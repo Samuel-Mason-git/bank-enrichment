@@ -4,17 +4,21 @@ from tests.server_helpers import add_transaction, replies, seed_taxonomy, status
 
 
 def _contexts(con, txn_id="tx_1"):
-    return [r[0] for r in con.execute(
-        "SELECT user_context FROM context_events WHERE txn_id = %s AND source = 'telegram' ORDER BY event_id",
+    """(context, tapped subcategory) of each Telegram answer."""
+    return [tuple(r) for r in con.execute(
+        """SELECT user_context, tapped_subcategory_id FROM context_events
+           WHERE txn_id = %s AND source = 'telegram' ORDER BY event_id""",
         [txn_id]).fetchall()]
 
 
 class TestQuickTap:
     def test_saves_the_category_the_button_showed(self, server_con):
+        """The subcategory tapped, and no context: the category's name isn't
+        what the payment was, so it isn't kept as if you'd said it."""
         seed_taxonomy(server_con)
         add_transaction(server_con)
         bot = tap(server_con, "qcat:tx_1:2")
-        assert _contexts(server_con) == ["Food & Drink - Takeaway"]
+        assert _contexts(server_con) == [(None, 2)]
         assert status(server_con) == "enriched"
         assert replies(bot) == ["✅ Saved as Food & Drink → Takeaway"]
 

@@ -12,8 +12,8 @@ def _clear_labels_where(condition: str, params: list, keep_parent: bool = False)
     con = get_con()
     count = con.execute(f"SELECT COUNT(*) FROM transactions WHERE {condition}", params).fetchone()[0]
     con.execute(
-        f"""INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at)
-            SELECT id, {'parent_id' if keep_parent else 'NULL'}, NULL, 'manual', %s
+        f"""INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, set_at, by_owner)
+            SELECT id, {'parent_id' if keep_parent else 'NULL'}, NULL, 'manual', %s, FALSE
             FROM transactions WHERE {condition} ORDER BY id""",
         [_now(), *params],
     )
@@ -92,8 +92,8 @@ def move_all_transactions(from_subcategory_id: int, to_subcategory_id: int) -> i
     count = con.execute("SELECT COUNT(*) FROM transactions WHERE subcategory_id = %s",
                         [from_subcategory_id]).fetchone()[0]
     con.execute(
-        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, set_at)
-           SELECT id, %s, %s, 'manual', 'manual', %s FROM transactions WHERE subcategory_id = %s ORDER BY id""",
+        """INSERT INTO label_events (txn_id, parent_id, subcategory_id, source, model, set_at, by_owner)
+           SELECT id, %s, %s, 'manual', 'manual', %s, FALSE FROM transactions WHERE subcategory_id = %s ORDER BY id""",
         [parent_id, to_subcategory_id, _now(), from_subcategory_id],
     )
     return count

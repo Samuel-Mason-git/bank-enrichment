@@ -434,10 +434,10 @@ async def recieve_monzo(request: Request):
     except Exception as e:
         log.error(f"Rule check failed for {transaction_id}, falling back to no match: {e}", exc_info=True)
     if match.matched:
-        # A fixed-placement rule with no context of its own still leaves a
-        # readable one -- the same "Category - Subcategory" label a quick-tap
-        # writes, so the dashboards and exports show something meaningful.
-        context = match.context or (f"{match.category} - {match.subcategory}" if match.category else None)
+        # A fixed-placement rule with no context of its own leaves none: the
+        # category's name isn't what the payment was. The label (and its
+        # placed_as) says where it went, and rule_id which rule put it there.
+        context = match.context
         try:
             record_context(con, transaction_id, context, skipped=match.skip, source="rule",
                            clear_rule_label=False, rule_id=match.rule_id)

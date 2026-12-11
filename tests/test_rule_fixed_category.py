@@ -82,7 +82,7 @@ class TestWebhookFilesTheTransaction:
         _receive(server_con, _webhook(), bot)
         t = transaction(server_con, "tx1")
         assert (t["user_context"], t["llm_category"], t["llm_subcategory"], t["llm_model"]) == \
-            ("Bills - Phone", "Bills", "Phone", "rule")
+            (None, "Bills", "Phone", "rule")
         assert status(server_con, "tx1") == "classified"
         bot.send_card.assert_not_called()
 

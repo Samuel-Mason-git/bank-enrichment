@@ -159,6 +159,10 @@ def _format_transaction(t: dict) -> str:
         parts.append(f"Description: {t['description']}")
     if t.get("user_context"):
         parts.append(f"Context: {t['user_context']}")
+    if t.get("tapped_as"):
+        # The subcategory the owner quick-tapped (it has no context of its own): what the placement judge checks, and
+        # what the classifier goes on if the tap couldn't be filed, or the categories were wiped since.
+        parts.append(f"Owner tapped: {t['tapped_as']}")
     if t.get("monzo_category"):
         parts.append(f"Bank category: {t['monzo_category']}")
     parts.extend(_payload_facts(t))
