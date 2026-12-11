@@ -400,7 +400,8 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
 
     assert not at.exception
     assert any(i.value == "No payments in this range." for i in at.info)
-    assert not any("£0.00" in md.value for md in at.markdown)  # no zero cards
+    # No zero cards. (This month's spending-pace line can say "£0.00 spent": it's today's month, not the range.)
+    assert not any("£0.00" in md.value and "<div" in md.value for md in at.markdown)
     assert not any("transactions ·" in c.value for c in at.caption)
     # Only the cards are skipped: the spending and month sections say they have nothing in range, and the
     # Monthly breakdown still renders.
@@ -413,7 +414,9 @@ def test_empty_date_range_says_no_payments_instead_of_showing_zero_cards(db):
     assert not at.exception
     assert not any(i.value == "No payments in this range." for i in at.info)
     assert any("transactions" in c.value for c in at.caption)
-    assert not _has_card(at, "Spend", "£0.00")  # the populated range shows a real Spend
+    # The populated range shows a real Spend card (the pace line, "Spending pace ... £0.00 spent", isn't a card).
+    spend_cards = [md.value for md in at.markdown if "Spend" in md.value and "<div" in md.value]
+    assert spend_cards and not any("£0.00" in card for card in spend_cards)
 
 
 def test_monthly_tables_name_their_basis_and_share_one_savings_pots_name(db):
