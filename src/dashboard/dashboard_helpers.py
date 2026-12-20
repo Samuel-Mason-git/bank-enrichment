@@ -630,3 +630,49 @@ def new_payees(payments: pd.DataFrame, ids: set, since: date) -> pd.DataFrame:
     times = out[out["created_at"].dt.date >= since].groupby("Payee").size()
     first["Times"] = first["Payee"].map(times).astype(int)
     return first.sort_values("created_at", ascending=False).reset_index(drop=True)[cols]
+
+
+TOP_MERCHANTS = 5   # rows in the Overview's "Where it went, by place"
+
+
+def top_merchants(lines: pd.DataFrame, count: int = TOP_MERCHANTS) -> pd.DataFrame:
+    """Who the range's Actual Spend went to, biggest first: Place (the merchant, else the payee, else the
+    description), Amount, Payments and % of spend. Counted as the Top Merchants page counts it."""
+    cols = ["Place", "Amount", "Payments", "% of spend"]
+    spend = lines[lines["role"].isin(ROLE_METRICS["Spend"]) & (lines["amount"] < 0)].copy()
+    if spend.empty:
+        return pd.DataFrame(columns=cols)
+    spend["Place"] = merchant_display_name(spend).fillna(spend["description"]).fillna("Unknown")
+    out = (spend.groupby("Place").agg(Amount=("amount", lambda a: -a.sum()), Payments=("id", "nunique"))
+           .reset_index().sort_values(["Amount", "Place"], ascending=[False, True]))
+    out["% of spend"] = out["Amount"] / out["Amount"].sum() * 100
+    return out.head(count).reset_index(drop=True)[cols]
+
+
+# Label models that mean you chose the category for that payment yourself: a quick tap, a dashboard edit, a pick on
+# a new-category card. Everything else is the classifier (a claude-* model), a rule, or an approved restructure.
+OWNER_MODELS = ("quick-tap", "manual", "category-proposal")
+
+
+def label_summary(rows: pd.DataFrame, ids: set) -> dict:
+    """How well sorted the payments in `ids` are, from one row per payment (id, has_context, model: the latest
+    label's, ai_labelled: the classifier labelled it at some point, corrected: and it was later moved). The
+    correction counts are over every payment, whatever the range: the classifier's record so far."""
+    shown = rows[rows["id"].isin(ids)]
+    labelled = shown[shown["model"].notna()]
+    n = len(shown)
+
+    def share(count):
+        return count / n * 100 if n else None
+
+    model = labelled["model"].fillna("")
+    return {
+        "payments": n,
+        "with_context": share(int(shown["has_context"].sum())),
+        "by_you": share(int(model.isin(OWNER_MODELS).sum())),
+        "by_classifier": share(int(model.str.startswith("claude").sum())),
+        "by_rules": share(int((model == "rule").sum())),
+        "uncategorised": share(n - len(labelled)),
+        "ai_labelled": int(rows["ai_labelled"].sum()),
+        "corrected": int(rows["corrected"].sum()),
+    }

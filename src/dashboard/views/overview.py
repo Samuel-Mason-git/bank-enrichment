@@ -8,12 +8,13 @@ import plotly.express as px
 import plotly.graph_objects as go
 import psycopg
 import streamlit as st
-from dashboard_helpers import (PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals, money_in_and_out,
-                               pct_delta, role_breakdown, spending_pace, summary_check, unusual_payments_in,
-                               biggest_payments, new_payees)
+from dashboard_helpers import (FREQ_MONTHLY, OWNER_MODELS, PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals,
+                               money_in_and_out, pct_delta, role_breakdown, spending_pace, summary_check,
+                               unusual_payments_in, biggest_payments, new_payees, top_merchants, label_summary)
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
+import trends
 import outgoings
 from subscriptions import get_subscriptions
 import backups
@@ -367,6 +368,26 @@ if _pace is not None:
                    automargin=True),
         legend=dict(orientation="h", y=1.08, x=0))
     st.plotly_chart(_pace_fig, width="stretch", key="overview_pace_chart")
+
+
+def _budget_rows():
+    """This month's budgets, one row each, fullest first. Read only."""
+    return [{"Budget": s.category, "Spent": s.spent, "Of": s.budget, "Left": s.left, "Used": s.used * 100,
+             "How it's going": s.note}
+            for s in sorted(bg.month_budgets().statuses, key=lambda s: s.used, reverse=True)]
+
+
+_budget_rows = cached_read(_budget_rows)
+
+if _bl is not None:
+    st.markdown("**Each budget**")
+    _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
+    st.dataframe(pd.DataFrame(_budget_rows()), hide_index=True, width="stretch", column_config={
+        "Spent": _money("Spent"), "Of": _money("Budget"),
+        "Left": _money("Left", "After what's been spent. Below zero is over."),
+        "Used": st.column_config.ProgressColumn("Used", format="%.0f%%", min_value=0, max_value=100,
+                                                help="Spent as a share of the budget."),
+    })
 _page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
 
 # ── Needs you ──────────────────────────────────────────────────────────────────
@@ -420,6 +441,89 @@ if _proposals:
     _needs += 1
 if not _needs:
     st.caption("✅ All clear: nothing is waiting on you.")
+
+
+def _bills(today):
+    """Active subscriptions: (how many, their cost a month, the charges expected in the next 30 days as (name,
+    amount, date), those charges' total). Read only."""
+    subs = get_subscriptions()
+    active = [s for s in subs if s["active"]]
+    claims = outgoings.read_subscription_payments(subs, today)
+    last_paid, usual_days = outgoings.schedule(claims)
+    upcoming = outgoings.upcoming_charges(subs, last_paid, today, days=30, usual_days=usual_days)
+    monthly = sum(float(s["amount"]) * FREQ_MONTHLY[s["frequency"]] for s in active)
+    return (len(active), monthly, [(c.name, float(c.amount), c.date) for c in upcoming.charges],
+            float(upcoming.total))
+
+
+_bills = cached_read(_bills)
+BILLS_LISTED = 5   # upcoming charges named under the cards
+
+# ── Regular bills ──────────────────────────────────────────────────────────────
+# What's committed every month before any choice is made, whatever the range.
+st.divider()
+_section("Regular bills", "Your active subscriptions, at a monthly rate, against a usual month's Actual Income "
+         f"(the median of your last {trends.RECENT_MONTHS} finished months). Due dates are estimates.",
+         "committed every month")
+try:
+    _n_subs, _bills_monthly, _bills_next, _bills_next_total = _bills(_today)
+except Exception:
+    _n_subs = None
+    st.caption("🔁 Subscriptions couldn't be read just now.")
+if _n_subs == 0:
+    _page_link("No subscriptions set up yet. Add them, or pick from the suggestions, on Subscriptions.",
+               "subscriptions_page", "🔁")
+elif _n_subs:
+    _usual_income = trends.recent_typical(all_lines, _today, "Income")
+    _bill_cards = [
+        ("A month", _fmt(_bills_monthly), row_colors["Spend"],
+         f"{_n_subs} active subscription{'s' if _n_subs != 1 else ''}, each at a monthly rate (an annual one is a "
+         "twelfth, a weekly one 52 ÷ 12).", ""),
+        ("Of a usual month's income",
+         _fmt(_bills_monthly / _usual_income * 100, True) if _usual_income else "—", row_colors["Spend"],
+         "Regular bills a month as a share of a usual month's Actual Income."
+         + ("" if _usual_income else " There's no finished month with income yet."), ""),
+        ("Due in the next 30 days", _fmt(_bills_next_total), row_colors["Spend"],
+         f"{len(_bills_next)} charge{'s' if len(_bills_next) != 1 else ''} expected, from when each was last paid.",
+         ""),
+    ]
+    _card_rows(_bill_cards, per_row=3, fit_width=True)
+    if _bills_next:
+        _soonest = ", ".join(f"{name} {_fmt(amount)} ({when:%a %d %b})" for name, amount, when in _bills_next[:BILLS_LISTED])
+        if len(_bills_next) > BILLS_LISTED:
+            _soonest += f" and {len(_bills_next) - BILLS_LISTED} more"
+        st.caption(("Next: " + _soonest + ".").replace("$", r"\$"))
+    _page_link("Every subscription, and the ones suggested, on Subscriptions.", "subscriptions_page", "🔁")
+
+# ── Versus a usual month ───────────────────────────────────────────────────────
+# Which way your spending is moving, category by category, whatever the range.
+st.divider()
+_section("Lately, against before",
+         f"Actual Spend a month in your last {trends.TREND_MONTHS} finished months, against the "
+         f"{trends.TREND_MONTHS} before them, over all your payments whatever the range.",
+         "which categories are moving")
+_up, _down = trends.usual_movers(all_lines, _today)
+if _up.empty and _down.empty:
+    st.caption(f"Not enough finished months yet: this needs {trends.TREND_MONTHS * 2} to compare.")
+else:
+    _mover_columns = {
+        "Lately": st.column_config.NumberColumn("A month lately", format="£%,.0f"),
+        "Before": st.column_config.NumberColumn("A month before", format="£%,.0f"),
+        "Change": st.column_config.NumberColumn("Change", format="£%+,.0f"),
+        "Change %": st.column_config.NumberColumn("Change %", format="%+.0f%%",
+                                                  help="Blank for a category that's new."),
+    }
+    _left_col, _right_col = st.columns(2)
+    for _col, _title, _rows_moved, _none in ((_left_col, "Up most", _up, "Nothing has gone up."),
+                                              (_right_col, "Down most", _down, "Nothing has gone down.")):
+        with _col:
+            st.markdown(f"**{_title}**")
+            if _rows_moved.empty:
+                st.caption(_none)
+            else:
+                st.dataframe(_rows_moved[["Category", "Lately", "Before", "Change", "Change %"]],
+                             hide_index=True, width="stretch", column_config=_mover_columns)
+_page_link("Every category, month by month, on Over Time.", "over_time_page", "📈")
 
 WORTH_A_LOOK_ROWS = 5   # rows in each "Worth a look" list
 
@@ -546,6 +650,58 @@ else:
                                                                 help="This much of the range's Actual Income.")
     st.dataframe(_table, hide_index=True, width="stretch", column_config=_columns,
                  height=min(35 * (len(_table) + 1) + 2, 600))
+
+    st.markdown("**And by place**")
+    st.dataframe(top_merchants(filtered), hide_index=True, width="stretch", column_config={
+        "Amount": st.column_config.NumberColumn("Amount", format="£%,.2f"),
+        "Payments": st.column_config.NumberColumn("Payments"),
+        "% of spend": st.column_config.NumberColumn("% of spend", format="%.1f%%",
+                                                    help="This much of the range's Actual Spend."),
+    })
+    _page_link("Every place you've paid, on Top Merchants.", "merchants_page", "🏪")
+
+# ── Saving and investing ───────────────────────────────────────────────────────
+# What the range put away, its share of income, and the running total since your first payment.
+_all_actual = actual_totals(all_lines) if not all_lines.empty else None
+if _all_actual is not None and (_all_actual["saved"] or _all_actual["invested"]):
+    st.divider()
+    _section("Saving and investing", "Net money into savings and investment categories: what you put in, less "
+             "what you took back out.", "put away")
+    _put_away = actual["saved"] + actual["invested"]
+    _since = pd.to_datetime(all_lines["created_at"]).min()
+    _all_put_away = _all_actual["saved"] + _all_actual["invested"]
+    _put_cards = [
+        ("Put away in this range", _fmt(_put_away), row_colors["Saved"],
+         f"{_fmt(actual['saved'])} saved and {_fmt(actual['invested'])} invested.", ""),
+        ("Of this range's income", _fmt(_put_away / actual["income"] * 100, True) if actual["income"] > 0 else "—",
+         row_colors["Saved"], "Put away as a share of the range's Actual Income.", ""),
+    ]
+    if min(date_from, date_to) > _since.date():   # a range that starts with your history: the same figure again
+        _put_cards.append((f"Put away since {_since:%b %Y}", _fmt(_all_put_away), row_colors["Saved"],
+                           f"Every payment since your first: {_fmt(_all_actual['saved'])} saved and "
+                           f"{_fmt(_all_actual['invested'])} invested.", ""))
+    _card_rows(_put_cards, per_row=3, fit_width=True)
+    _page_link("Saved and invested each month, with the running total, on Over Time.", "over_time_page", "📈")
+
+# ── Income by source ───────────────────────────────────────────────────────────
+_sources = role_breakdown(filtered, ROLE_METRICS["Income"], "llm_subcategory", sign="positive")
+if not _sources.empty:
+    st.divider()
+    _section("Income by source", "Actual Income in this range, by its subcategory.", "where it came from")
+    _sources = _sources.sort_values("Amount", ascending=False).reset_index(drop=True)
+    _sources_total = float(_sources["Amount"].sum())
+    if len(_sources) == 1:
+        st.caption(f"All of it, {_fmt(_sources_total)}, from {_sources.loc[0, 'Subcategory']}.")
+    else:
+        _src = _sources.iloc[::-1].copy()
+        _src["Label"] = (_src["Amount"] / _sources_total * 100).map(lambda v: f"{v:.0f}%")
+        _src_fig = px.bar(_src, x="Amount", y="Subcategory", orientation="h", text="Label",
+                          labels={"Amount": "Income (£)", "Subcategory": ""})
+        _src_fig.update_traces(marker_color="#2ecc71", textposition="outside", cliponaxis=False,
+                               hovertemplate="%{y}: £%{x:,.2f}<extra></extra>")
+        _src_fig.update_layout(height=max(200, len(_src) * 38 + 60), margin=dict(l=0, r=0, t=10, b=0),
+                               xaxis_tickprefix="£", xaxis_tickformat=",.0f", yaxis_automargin=True)
+        st.plotly_chart(_src_fig, width="stretch", key="overview_income_chart")
 
 # ── Month by month ─────────────────────────────────────────────────────────────
 st.divider()
@@ -755,6 +911,54 @@ def health_rows(health: dict, last_backup, now) -> list[dict]:
 
 
 HEALTH_DOT = {"fail": "🔴", "warn": "🟡", "ok": "🟢", "info": "⚪"}
+
+def _read_labels():
+    """One row per payment not skipped: whether it has context, its current label's model (None without a category),
+    whether the classifier labelled it at some point, and whether you then moved it. Read only."""
+    return pd.DataFrame(_query("""
+        WITH latest AS (SELECT DISTINCT ON (txn_id) txn_id, event_id, model, parent_id, subcategory_id
+                        FROM label_events ORDER BY txn_id, event_id DESC),
+             first_ai AS (SELECT DISTINCT ON (txn_id) txn_id, event_id, subcategory_id FROM label_events
+                          WHERE left(model, 6) = 'claude' AND subcategory_id IS NOT NULL ORDER BY txn_id, event_id)
+        SELECT t.id, COALESCE(t.user_context, '') <> '' AS has_context,
+               CASE WHEN l.parent_id IS NOT NULL THEN COALESCE(l.model, '') END AS model,
+               f.txn_id IS NOT NULL AS ai_labelled,
+               COALESCE(l.event_id > f.event_id AND l.subcategory_id IS DISTINCT FROM f.subcategory_id
+                        AND l.model = ANY(%s), FALSE) AS corrected
+        FROM transactions t
+        LEFT JOIN latest l ON l.txn_id = t.id
+        LEFT JOIN first_ai f ON f.txn_id = t.id
+        WHERE NOT t.skipped""", [list(OWNER_MODELS)]),
+        columns=["id", "has_context", "model", "ai_labelled", "corrected"])
+
+
+_read_labels = cached_read(_read_labels)
+
+# ── Your data ──────────────────────────────────────────────────────────────────
+# How well sorted the payments are: context is what lets the categories be rebuilt, and who placed each one.
+if not filtered.empty:
+    st.divider()
+    _section("Your data", "How the payments in this range were sorted. Context is what you said each one was; it "
+             "stays whatever happens to the categories. Skipped payments aren't counted.", "how it was sorted")
+    _ls = label_summary(_read_labels(), set(filtered["id"]))
+    _pct = lambda v: _fmt(v, True) if v is not None else "—"
+    _card_rows([
+        ("Payments", f"{_ls['payments']:,}", row_colors["All money"], "Payments in this range, not skipped.", ""),
+        ("With context", _pct(_ls["with_context"]), row_colors["All money"],
+         "Have context: your words, or the category you tapped on Telegram.", ""),
+        ("Placed by you", _pct(_ls["by_you"]), row_colors["All money"],
+         "Their category is one you chose: a quick tap, a dashboard edit or a pick on a new-category card.", ""),
+        ("By the classifier", _pct(_ls["by_classifier"]), row_colors["All money"],
+         "Their category is Claude's, and you haven't changed it.", ""),
+    ], per_row=4, fit_width=True)
+    _other = [f"{_pct(_ls['by_rules'])} by rules"] if _ls["by_rules"] else []
+    if _ls["uncategorised"]:
+        _other.append(f"{_pct(_ls['uncategorised'])} without a category yet")
+    _record = (f"Over all your payments, the classifier has labelled {_ls['ai_labelled']:,} and you've moved "
+               f"{_ls['corrected']:,} of them ({_ls['corrected'] / _ls['ai_labelled'] * 100:.0f}%)."
+               if _ls["ai_labelled"] else "")
+    st.caption(" ".join(x for x in ((("Also " + ", ".join(_other) + ".") if _other else ""), _record) if x))
+    _page_link("What the classifier and the judge did, and what they cost, on AI usage.", "ai_page", "🤖")
 
 # ── System health: a small card at the foot ────────────────────────────────────
 # One row per thing that keeps the figures above true. When all is well it shrinks to one line; the details live on

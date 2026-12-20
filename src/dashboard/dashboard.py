@@ -130,6 +130,12 @@ budget_page = st.Page(_views / "budget.py", title="Budget", icon="🎯")
 st.session_state["budget_page"] = budget_page
 subscriptions_page = st.Page(_views / "subscriptions.py", title="Subscriptions")
 st.session_state["subscriptions_page"] = subscriptions_page
+over_time_page = st.Page(_views / "over_time.py", title="Over Time")
+st.session_state["over_time_page"] = over_time_page
+merchants_page = st.Page(_views / "merchants.py", title="Top Merchants")
+st.session_state["merchants_page"] = merchants_page
+ai_page = st.Page(_views / "ai.py", title="AI usage")
+st.session_state["ai_page"] = ai_page
 page = st.navigation({
     "": [
         st.Page(_views / "ask.py", title="Ask", icon="💬"),
@@ -137,10 +143,10 @@ page = st.navigation({
     ],
     "Your money": [
         st.Page(_views / "overview.py", title="Overview", default=True),
-        st.Page(_views / "over_time.py", title="Over Time"),
+        over_time_page,
         st.Page(_views / "transactions.py", title="Transactions"),
         st.Page(_views / "drill_down.py", title="Category Drill-Down"),
-        st.Page(_views / "merchants.py", title="Top Merchants"),
+        merchants_page,
         subscriptions_page,
     ],
     "Manage": [
@@ -151,7 +157,7 @@ page = st.navigation({
     ],
     "Behind the scenes": [
         activity_page,
-        st.Page(_views / "ai.py", title="AI usage"),
+        ai_page,
     ],
 }, position="top")
 
