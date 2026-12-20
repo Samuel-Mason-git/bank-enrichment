@@ -434,6 +434,13 @@ if _due:
                f"{_fmt(_due_total)}: {_names}.", "subscriptions_page", "🔁")
     _needs += 1
 _proposals = _pending_proposals()
+_rule_suggestions = [n for one, _, n in _proposals if one == "rule suggestion"]
+if _rule_suggestions:
+    _n = _rule_suggestions[0]
+    _page_link(f"{_n} rule suggestion{'s' if _n != 1 else ''} waiting: answer on Rules, or on Telegram.",
+               "rules_page", "💡")
+    _needs += 1
+_proposals = [p for p in _proposals if p[0] != "rule suggestion"]
 if _proposals:
     _what = [f"{n} {one if n == 1 else many}" for one, many, n in _proposals]
     _what = ", ".join(_what[:-1]) + " and " + _what[-1] if len(_what) > 1 else _what[0]

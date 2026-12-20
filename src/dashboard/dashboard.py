@@ -130,6 +130,8 @@ budget_page = st.Page(_views / "budget.py", title="Budget", icon="🎯")
 st.session_state["budget_page"] = budget_page
 subscriptions_page = st.Page(_views / "subscriptions.py", title="Subscriptions")
 st.session_state["subscriptions_page"] = subscriptions_page
+rules_page = st.Page(_views / "rules.py", title="Rules")
+st.session_state["rules_page"] = rules_page
 over_time_page = st.Page(_views / "over_time.py", title="Over Time")
 st.session_state["over_time_page"] = over_time_page
 merchants_page = st.Page(_views / "merchants.py", title="Top Merchants")
@@ -152,7 +154,7 @@ page = st.navigation({
     "Manage": [
         queue_page,
         st.Page(_views / "payment.py", title="Payment details"),
-        st.Page(_views / "rules.py", title="Rules"),
+        rules_page,
         settings_page,
     ],
     "Behind the scenes": [

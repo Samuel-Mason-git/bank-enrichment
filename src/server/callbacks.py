@@ -7,9 +7,10 @@ import asyncio
 import html
 import logging
 
-from server_db import get_con, insert_with_next_id, now, payload, record_context, subcategory, subcategory_id
+from server_db import get_con, now, payload, record_context, subcategory
 import bot_commands
 import split_flow
+import rule_decisions  # in src/pipeline
 import subscription_alerts  # in src/pipeline
 
 log = logging.getLogger("server")
@@ -199,55 +200,29 @@ def handle(cq, bot, con, ask_chats) -> None:
         _, action, sid = cq.data.split(":", 2)
         suggestion_id = int(sid)
         try:
-            con = con
-            row = con.execute(
-                "SELECT match_field, match_value, auto_context, status, category, subcategory FROM rule_suggestions WHERE id = %s",
-                [suggestion_id]
-            ).fetchone()
-            if not row:
-                bot.send_message(chat_id, "That suggestion no longer exists.")
-                return
-            match_field, match_value, auto_context, current, category, subcategory_name = row
-            if current != "pending":
-                bot.send_message(chat_id, f"Already {current}.")
-                return
-            if action == "approve":
-                # The placement is fixed, not left to the classifier: the
-                # pattern was never once categorized differently, and was
-                # judged single-purpose before being suggested at all.
-                sub_id = subcategory_id(con, category, subcategory_name)
-                if sub_id is None:
-                    bot.send_message(
-                        chat_id,
-                        f"<b>{html.escape(category)} › {html.escape(subcategory_name)}</b> doesn't exist any "
-                        "more, so no rule was made. It'll be suggested again if it still fits."
-                    )
-                    con.execute("DELETE FROM rule_suggestions WHERE id = %s", [suggestion_id])
-                    return
-                insert_with_next_id(
-                    con,
-                    """INSERT INTO rules (id, name, match_field, match_type, match_value, auto_context, subcategory_id)
-                       VALUES ((SELECT COALESCE(MAX(id), 0) + 1 FROM rules), %s, %s, 'exact', %s, %s, %s) RETURNING id""",
-                    [f"Suggested: {match_value}", match_field, match_value, auto_context, sub_id], "rules",
-                )
-                con.execute(
-                    "UPDATE rule_suggestions SET status = 'approved', decided_at = %s WHERE id = %s",
-                    [now(), suggestion_id]
-                )
-            else:
-                con.execute(
-                    "UPDATE rule_suggestions SET status = 'denied', decided_at = %s WHERE id = %s",
-                    [now(), suggestion_id]
-                )
+            d = rule_decisions.decide(con, suggestion_id, approve=action == "approve")
         except Exception as e:
             log.error(f"Failed to record rule suggestion decision {suggestion_id}: {e}", exc_info=True)
             bot.send_message(chat_id, "Something went wrong. Try again.")
             return
-        if action == "approve":
+        if d.outcome == "missing":
+            bot.send_message(chat_id, "That suggestion no longer exists.")
+            return
+        if d.outcome == "already":
+            bot.send_message(chat_id, f"Already {d.status}.")
+            return
+        if d.outcome == "category_gone":
             bot.send_message(
                 chat_id,
-                f"✅ Rule created — <b>{html.escape(match_value)}</b> will go straight to "
-                f"<b>{html.escape(category)} › {html.escape(subcategory_name)}</b> from now on."
+                f"<b>{html.escape(d.category)} › {html.escape(d.subcategory)}</b> doesn't exist any "
+                "more, so no rule was made. It'll be suggested again if it still fits."
+            )
+            return
+        if d.outcome == "approved":
+            bot.send_message(
+                chat_id,
+                f"✅ Rule created — <b>{html.escape(d.match_value)}</b> will go straight to "
+                f"<b>{html.escape(d.category)} › {html.escape(d.subcategory)}</b> from now on."
             )
         else:
             bot.send_message(chat_id, "👍 Won't suggest that one again.")
