@@ -14,6 +14,7 @@ from dashboard_helpers import (FREQ_MONTHLY, OWNER_MODELS, PACE_MONTHS, ROLE_MET
 from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
+import budget_charts
 import trends
 import outgoings
 from subscriptions import get_subscriptions
@@ -276,18 +277,20 @@ def _payday_forecast(today):
 _payday_forecast = cached_read(_payday_forecast)
 
 
-def _budget_left():
-    """This month across every budget: (total budgeted, left after spending and the subscriptions still due in them,
-    days left counting today), or None with no budgets set. Read only."""
-    mb = bg.month_budgets()
-    if not mb.statuses:
-        return None
-    budgeted = sum(s.budget for s in mb.statuses)
-    left = budgeted - sum(s.spent for s in mb.statuses) - sum(s.due for s in mb.statuses)
-    return round(budgeted, 2), round(left, 2), mb.days - mb.day + 1
+def _budget_month(month):
+    """One month's budgets (bg.month_budgets): each one's spend, what's due, and its pace. Read only."""
+    return bg.month_budgets(month=month)
 
 
-_budget_left = cached_read(_budget_left)
+_budget_month = cached_read(_budget_month)
+
+
+def _budget_history(months: int, month):
+    """Spent in budgeted categories each month, the `months` up to `month`, against today's budgets. Read only."""
+    return bg.history(months, today=month)
+
+
+_budget_history = cached_read(_budget_history)
 
 
 # ── This month ─────────────────────────────────────────────────────────────────
@@ -318,21 +321,6 @@ elif _f is not None and _f.status == "not_enough":
                f"{outgoings.CYCLES_NEEDED} pay cycles at your current pay).")
 elif _f is not None:
     st.caption("💷 No regular payday found yet, so there's no forecast to payday.")
-try:
-    _bl = _budget_left()
-except Exception:
-    _bl = None
-    st.caption("🎯 Budgets couldn't be read just now.")
-if _bl is not None:
-    _budgeted, _left, _days_left = _bl
-    _month_cards += [
-        ("Budget left", _fmt(_left), row_colors["Saved"],
-         f"Across every budget ({_fmt(_budgeted)} this month): what's not spent yet, less the subscriptions still "
-         "due in them. Categories without a budget aren't counted.", ""),
-        ("A day, to stay in budget", _fmt(_left / _days_left) if _left > 0 else "—", row_colors["Saved"],
-         f"Budget left over the {_days_left} day{'s' if _days_left != 1 else ''} left this month, today included."
-         + ("" if _left > 0 else " Nothing is left, so there's no daily figure."), ""),
-    ]
 if _month_cards:
     _card_rows(_month_cards, fit_width=True)
 
@@ -370,25 +358,53 @@ if _pace is not None:
     st.plotly_chart(_pace_fig, width="stretch", key="overview_pace_chart")
 
 
-def _budget_rows():
-    """This month's budgets, one row each, fullest first. Read only."""
-    return [{"Budget": s.category, "Spent": s.spent, "Of": s.budget, "Left": s.left, "Used": s.used * 100,
-             "How it's going": s.note}
-            for s in sorted(bg.month_budgets().statuses, key=lambda s: s.used, reverse=True)]
+_page_link("The forecast to payday, with the subscriptions due before it, is on Budget.", "budget_page", "🎯")
 
-
-_budget_rows = cached_read(_budget_rows)
-
-if _bl is not None:
-    st.markdown("**Each budget**")
-    _money = lambda label, help=None: st.column_config.NumberColumn(label, format="£%,.2f", help=help)
-    st.dataframe(pd.DataFrame(_budget_rows()), hide_index=True, width="stretch", column_config={
-        "Spent": _money("Spent"), "Of": _money("Budget"),
-        "Left": _money("Left", "After what's been spent. Below zero is over."),
-        "Used": st.column_config.ProgressColumn("Used", format="%.0f%%", min_value=0, max_value=100,
-                                                help="Spent as a share of the budget."),
-    })
-_page_link("The full picture, with subscriptions due before payday, is on Budget.", "budget_page", "🎯")
+# ── Budgets ────────────────────────────────────────────────────────────────────
+# Budgets are monthly, so this shows one month: the one the range ends in (this month, unless you've stepped back).
+# A range over several months adds spent against budget for each of them.
+BUDGET_MONTHS_MAX = 12   # months in the spent-against-budget chart
+st.divider()
+_range_end = min(max(date_from, date_to), _today)
+_budget_for = bg.month_start(_range_end)
+_range_months = trends.months_between(min(date_from, date_to), _range_end)
+_section("Budgets", "Budgets are monthly, so this shows the month your range ends in. Spent counts as the Actual "
+         "Spend card does; subscriptions are fixed costs, paid or still due. Over several months, the chart below "
+         "has each month against today's budgets.", f"{_budget_for:%B %Y}")
+try:
+    _mb = _budget_month(_budget_for)
+except Exception:
+    _mb = None
+    st.caption("🎯 Budgets couldn't be read just now.")
+if _mb is not None and not _mb.statuses:
+    _page_link("No budgets yet. Set some on Budget, where there are suggestions to start from.", "budget_page", "🎯")
+elif _mb is not None:
+    _left = _mb.budgeted - _mb.spent - _mb.due
+    _budget_cards = [
+        ("Budgeted", _fmt(_mb.budgeted), row_colors["Saved"], "The monthly budgets added up.", ""),
+        ("Spent", _fmt(_mb.spent), row_colors["Spend"], f"Spent in budgeted categories in {_mb.month:%B}.", ""),
+        ("Budget left", _fmt(_left), row_colors["Saved"] if _left >= 0 else row_colors["Spend"],
+         "Budgeted, less what's been spent" + (" and the subscriptions still due in them" if _mb.current else "")
+         + ". Categories without a budget aren't counted.", ""),
+    ]
+    if _mb.current:
+        _days_left = _mb.days - _mb.day + 1
+        _budget_cards.append(
+            ("A day, to stay in budget", _fmt(_left / _days_left) if _left > 0 else "—", row_colors["Saved"],
+             f"Budget left over the {_days_left} day{'s' if _days_left != 1 else ''} left this month, today included."
+             + ("" if _left > 0 else " Nothing is left, so there's no daily figure."), ""))
+    else:
+        _over = [b for b in _mb.statuses if b.state == "over"]
+        _budget_cards.append(("Went over", f"{len(_over)} of {len(_mb.statuses)}",
+                              row_colors["Spend"] if _over else row_colors["Saved"],
+                              "Budgets that ended the month over.", ""))
+    _card_rows(_budget_cards, fit_width=True)
+    budget_charts.fill_chart(_mb, key="overview_budget_fill")
+    if len(_range_months) > 1:
+        st.markdown("**Spent against budget, month by month**")
+        budget_charts.history_chart(_budget_history(min(len(_range_months), BUDGET_MONTHS_MAX), _budget_for),
+                                    key="overview_budget_history")
+    _page_link("Set budgets, see past months and the alerts sent, on Budget.", "budget_page", "🎯")
 
 # ── Needs you ──────────────────────────────────────────────────────────────────
 # Only what's waiting on the owner, each line going to where it's sorted. "All clear" when nothing is.

@@ -1,5 +1,5 @@
 """The Overview's fuller picture: regular bills, which categories are moving, where it went by place, saving and
-investing, income by source, each budget, and how the payments were sorted."""
+investing, income by source, the budgets, and how the payments were sorted."""
 from datetime import date, datetime
 from pathlib import Path
 
@@ -108,7 +108,7 @@ def test_the_overview_shows_the_fuller_picture(db):
     assert not at.exception
     text = _text(at)
     for section in ("Regular bills", "Lately, against before", "Saving and investing", "Income by source",
-                    "Your data", "Each budget", "And by place"):
+                    "Your data", "Budgets", "And by place"):
         assert section in text, section
     cards = text + " ".join(md.value for md in at.markdown)
     assert "£10.99" in cards                                    # regular bills a month
@@ -118,5 +118,29 @@ def test_the_overview_shows_the_fuller_picture(db):
     assert movers and list(movers[0]["Category"]) == ["Food & Drink"]
     places = [df.value for df in at.dataframe if "Place" in df.value.columns]
     assert places and places[0].loc[0, "Place"] == "Tesco"
-    each_budget = [df.value for df in at.dataframe if "How it's going" in df.value.columns]
-    assert each_budget and each_budget[0].loc[0, "Budget"] == "Food & Drink"
+    assert "Budgeted" in cards and "£100.00" in cards and "A day, to stay in budget" in cards
+    assert len(at.get("plotly_chart")) >= 1
+
+
+def test_budgets_show_the_month_the_range_ends_in_and_each_month_over_a_longer_range(db):
+    database_functions._seed_taxonomy()
+    food, _ = ensure_category(db, "Food & Drink", "Groceries")
+    budgets.set_budget(food, 100)
+    insert_transaction(db, "old", amount=-150.0, merchant_name="Tesco", created_at=_months_back(2))
+    label(db, "old", "Food & Drink", "Groceries")
+    insert_transaction(db, "now", amount=-40.0, merchant_name="Tesco", created_at=_now())
+    label(db, "now", "Food & Drink", "Groceries")
+    at = _app()
+    three_back = pd.Timestamp(_months_back(2)).date().replace(day=1)
+    end_then = (pd.Timestamp(three_back) + pd.offsets.MonthEnd(0)).date()
+    at.sidebar.date_input(key="date_from").set_value(three_back).run()
+    at.sidebar.date_input(key="date_to").set_value(end_then).run()
+    assert not at.exception
+    text = _text(at)
+    assert f"{three_back:%B %Y}" in text                      # the month the range ends in
+    assert "Went over" in text and "1 of 1" in text           # a past month: how many went over, not a daily figure
+    assert "A day, to stay in budget" not in text
+    assert "Spent against budget, month by month" not in text  # one month: no month-by-month chart
+    at.sidebar.date_input(key="date_from").set_value(date(three_back.year, three_back.month, 1)).run()
+    at.sidebar.date_input(key="date_to").set_value(budgets.today_london()).run()
+    assert "Spent against budget, month by month" in _text(at)
