@@ -8,6 +8,7 @@ import html
 import logging
 
 from server_db import get_con, insert_with_next_id, now, payload, record_context, subcategory, subcategory_id
+import bot_commands
 import split_flow
 import subscription_alerts  # in src/pipeline
 
@@ -296,6 +297,10 @@ def handle(cq, bot, con, ask_chats) -> None:
             log.error(f"Failed to answer a subscription price question: {e}", exc_info=True)
             reply = "Something went wrong. Try again."
         bot.send_message(chat_id, reply)
+
+    elif cq.data and cq.data.startswith(bot_commands.CALLBACK_PREFIXES):
+        # subend:<sub id> from /subs, setbudget:... from /setbudget (bot_commands.py).
+        bot.send_message(chat_id, bot_commands.callback(cq.data))
 
     elif cq.data == "skip_cancel":
         if chat_id in _pending_skips:

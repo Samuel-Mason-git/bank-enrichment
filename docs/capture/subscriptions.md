@@ -16,6 +16,10 @@ Confirmed, active subscriptions are what the dashboard expects next ("Next 30 da
 what [budgets](../money/budgets.md) treat as fixed costs. Add rent and other set payments here too, with the
 payee as the merchant.
 
+On Telegram, `/upcoming` lists what's expected in the next 30 days (`/upcoming 7` for a week), and `/subs`
+lists your active subscriptions with what they cost a month, with a button to switch off one you've cancelled.
+See [Telegram](telegram.md).
+
 - **Finding the payments.** Like a [rule](rules.md), each subscription says where to look (**merchant, payee or
   description** by default, or just one of them), how (**is exactly** by default, **contains** or **regex**, case
   ignored) and for what text (its display name if left empty). The page shows the payments it would find as you

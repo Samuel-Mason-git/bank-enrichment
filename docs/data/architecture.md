@@ -8,6 +8,8 @@
 ├── src/
 │   ├── server/                # FastAPI server (runs in Docker on the server)
 │   │   ├── main.py            # Webhooks, Telegram callbacks and commands (/ask, /budget, /health), the server's dashboard
+│   │   ├── bot_commands.py    # The look-up commands: /spent, /week, /month, /payday, /upcoming, /subs, /unusual, /review, /setbudget
+│   │   ├── bot_help.py        # /help: the list of commands
 │   │   ├── ask_tg.py          # /ask on Telegram: the finance agent's conversations and budget proposals
 │   │   ├── telegram.py        # Telegram bot logic (messages, photos, the typing indicator)
 │   │   ├── check_rules.py     # Rule matching logic

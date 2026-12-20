@@ -42,6 +42,7 @@ from monzo_oauth import (
 import activity  # noqa: E402
 import database_functions  # noqa: E402
 import ask_tg  # noqa: E402  (imports the pipeline's finance_agent)
+import bot_commands  # noqa: E402  (/upcoming, /payday, /subs, /week, /month, /spent, /unusual, /review, /setbudget)
 import bot_help  # noqa: E402
 import bot_health  # noqa: E402
 import split_chat  # noqa: E402  (the split steps, sent by split_flow)
@@ -534,6 +535,12 @@ async def recieve_telegram(request: Request):
         # /budget: this month's budgets, sent as text and a chart (budget_messages.report).
         if re.match(r"^/budget(?:@\w+)?\s*$", (msg.text or "").strip(), re.IGNORECASE):
             asyncio.create_task(asyncio.to_thread(budget_messages.report))
+            return {"ok": True}
+
+        # The look-up commands (bot_commands.py), answered in the background so this returns at once.
+        command = bot_commands.parse(msg.text)
+        if command is not None:
+            asyncio.create_task(asyncio.to_thread(bot_commands.run, bot, chat_id, *command))
             return {"ok": True}
 
         # /ask goes to the finance agent, answered in the background so this
