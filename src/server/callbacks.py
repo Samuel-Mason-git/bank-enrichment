@@ -10,7 +10,7 @@ import logging
 from server_db import get_con, now, payload, record_context, subcategory
 import bot_commands
 import split_flow
-import rule_decisions  # in src/pipeline
+import proposal_answers  # in src/pipeline
 import subscription_alerts  # in src/pipeline
 
 log = logging.getLogger("server")
@@ -99,37 +99,29 @@ def handle(cq, bot, con, ask_chats) -> None:
         # moving the transactions happens on the next pipeline run.
         _, decision, proposal_id = cq.data.split(":", 2)
         try:
-            con = con
-            row = con.execute(
-                "SELECT proposed_sub, status FROM taxonomy_proposals WHERE id = %s", [int(proposal_id)]
-            ).fetchone()
-            if not row:
-                bot.send_message(chat_id, "That suggestion has expired.")
-                return
-            proposed_sub, current = row
-            if current != "pending":
-                bot.send_message(chat_id, f"Already {current}: <b>{proposed_sub}</b>")
-                return
-            con.execute(
-                "UPDATE taxonomy_proposals SET status = %s, decided_at = %s WHERE id = %s",
-                ["approved" if decision == "approve" else "denied", now(), int(proposal_id)]
-            )
+            d = proposal_answers.answer_taxonomy(con, int(proposal_id), approve=decision == "approve")
         except Exception as e:
             log.error(f"Failed to record taxonomy decision {proposal_id}: {e}", exc_info=True)
             bot.send_message(chat_id, "Something went wrong. Try again.")
             return
+        if d.outcome == "missing":
+            bot.send_message(chat_id, "That suggestion has expired.")
+            return
+        if d.outcome == "already":
+            bot.send_message(chat_id, f"Already {d.status}: <b>{d.label}</b>")
+            return
         if decision == "approve":
             bot.send_message(
                 chat_id,
-                f"✅ Approved <b>{proposed_sub}</b>.\n\n"
+                f"✅ Approved <b>{d.label}</b>.\n\n"
                 "It'll be created and the listed transactions moved on the next run, within the hour."
             )
         else:
             bot.send_message(
                 chat_id,
-                f"❌ Denied <b>{proposed_sub}</b>. Nothing changed, and it won't be suggested again."
+                f"❌ Denied <b>{d.label}</b>. Nothing changed, and it won't be suggested again."
             )
-        log.info(f"Taxonomy proposal {proposal_id} ({proposed_sub}) {decision}d via Telegram")
+        log.info(f"Taxonomy proposal {proposal_id} ({d.label}) {decision}d via Telegram")
 
     elif cq.data and cq.data.startswith("catprop:"):
         # catprop:select:<id>:<option_index>, catprop:regenerate:<id>, or
@@ -141,46 +133,21 @@ def handle(cq, bot, con, ask_chats) -> None:
         proposal_id = int(parts[2])
         option_index = int(parts[3]) if action == "select" else None
         try:
-            con = con
-            row = con.execute(
-                "SELECT options, status FROM category_proposals WHERE id = %s", [proposal_id]
-            ).fetchone()
-            if not row:
-                bot.send_message(chat_id, "That suggestion has expired.")
-                return
-            options, current = row
-            if current != "pending":
-                bot.send_message(chat_id, f"Already {current}.")
-                return
-            if action == "select":
-                con.execute(
-                    "UPDATE category_proposals SET status = 'selected', selected_option = %s, decided_at = %s WHERE id = %s",
-                    [option_index, now(), proposal_id]
-                )
-            elif action == "regenerate":
-                # Recorded as "denied", but regenerate_requested keeps these
-                # options off the permanent denied-name blocklist, since
-                # asking for something different isn't a verdict that these
-                # were wrong -- and it keeps the hold on the transactions
-                # until the fresh proposal takes them over.
-                con.execute(
-                    "UPDATE category_proposals SET status = 'denied', regenerate_requested = TRUE, decided_at = %s WHERE id = %s",
-                    [now(), proposal_id]
-                )
-            else:
-                con.execute(
-                    "UPDATE category_proposals SET status = 'denied', decided_at = %s WHERE id = %s",
-                    [now(), proposal_id]
-                )
+            d = proposal_answers.answer_category(con, proposal_id, action, option_index)
         except Exception as e:
             log.error(f"Failed to record category decision {proposal_id}: {e}", exc_info=True)
             bot.send_message(chat_id, "Something went wrong. Try again.")
             return
+        if d.outcome == "missing":
+            bot.send_message(chat_id, "That suggestion has expired.")
+            return
+        if d.outcome == "already":
+            bot.send_message(chat_id, f"Already {d.status}.")
+            return
         if action == "select":
-            chosen = options[option_index]
             bot.send_message(
                 chat_id,
-                f"✅ Selected <b>{chosen['parent_name']} › {chosen['subcategory_name']}</b>.\n\n"
+                f"✅ Selected <b>{d.label}</b>.\n\n"
                 "It'll be created and the waiting transaction(s) classified on the next run."
             )
         elif action == "regenerate":
@@ -200,7 +167,7 @@ def handle(cq, bot, con, ask_chats) -> None:
         _, action, sid = cq.data.split(":", 2)
         suggestion_id = int(sid)
         try:
-            d = rule_decisions.decide(con, suggestion_id, approve=action == "approve")
+            d = proposal_answers.answer_rule(con, suggestion_id, approve=action == "approve")
         except Exception as e:
             log.error(f"Failed to record rule suggestion decision {suggestion_id}: {e}", exc_info=True)
             bot.send_message(chat_id, "Something went wrong. Try again.")
