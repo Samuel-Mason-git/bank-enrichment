@@ -23,7 +23,7 @@ Merchants are learned too. Each merchant's usual categories feed the quick taps,
 - **📐 Rules.** Match a payment and it's filed, enriched or skipped without asking, and never reaches Telegram. [Rules](docs/capture/rules.md)
 - **🧠 Learns your categories.** It remembers the categories you use for each merchant, and Claude classifies every payment. New categories need your approval, a second look (the placement judge) checks each placement, and a monthly review proposes splits. [Classification](docs/classification/classification.md), [new categories](docs/classification/new-categories.md), [second look](docs/classification/second-look.md)
 - **🔁 Subscriptions.** Recurring payments are spotted automatically. [Subscriptions](docs/capture/subscriptions.md)
-- **🎯 Budgets per category.** Monthly limits with Telegram messages, alerts, `/budget` on demand and charts. [Budgets](docs/money/budgets.md)
+- **🎯 Budgets per category.** Monthly limits with Telegram messages, alerts, `/budget` (with income and payday) on demand, `/setbudget` from your phone, and charts. [Budgets](docs/money/budgets.md)
 - **💬 Ask your money.** Plain-English questions answered by a read-only agent that shows its workings, on the dashboard or with `/ask` on Telegram. [Ask](docs/money/ask.md)
 - **📨 Weekly and monthly summaries** sent to Telegram, catching up on any missed period. [Summaries](docs/money/summaries.md)
 - **📊 A local dashboard.** Overview, trends, transactions, merchants, subscriptions, budgets, rules, and what every Claude call cost. [Dashboard](docs/money/dashboard.md), [AI usage](docs/classification/ai-usage.md)
@@ -60,7 +60,7 @@ A Monzo payment fires a webhook. The server stores it, then either applies a rul
 | [Point of purchase](docs/capture/point-of-purchase.md) | Telegram questions, quick categories and skipping |
 | [Rules](docs/capture/rules.md) | Fixed categories, auto-context, auto-skip and rule suggestions |
 | [Subscriptions](docs/capture/subscriptions.md) | Recurring payments, spotted automatically, and alerts when a price changes or a payment is missed |
-| [Telegram](docs/capture/telegram.md) | The commands (`/ask`, `/budget`, `/health`, `/help`) and the messages the bot sends you |
+| [Telegram](docs/capture/telegram.md) | The commands (`/budget`, `/spent`, `/week`, `/month`, `/payday`, `/upcoming`, `/subs`, `/unusual`, `/review`, `/setbudget`, `/ask`, `/health`, `/help`) and the messages the bot sends you |
 | [Classification](docs/classification/classification.md) | How Claude places each payment, and the default taxonomy |
 | [Categories and roles](docs/classification/categories-and-roles.md) | Income, spend, investment and saving, and Standard vs Actual |
 | [New categories](docs/classification/new-categories.md) | Approving new categories, and the monthly taxonomy review |

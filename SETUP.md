@@ -202,8 +202,17 @@ Optional: send BotFather `/setcommands`, pick your bot, and send these lines, so
 as you type:
 
 ```
+budget - This month's budgets and income
+spent - A category or merchant, this month against last
+week - This week so far (or: last)
+month - This month so far (or: last)
+payday - The next payday and what goes out before it
+upcoming - Bills and subscriptions due soon
+subs - Your subscriptions and their cost
+unusual - Unusually large payments lately
+review - The next payment waiting for an answer
+setbudget - Set a category's monthly budget
 ask - Ask about your money
-budget - This month's budgets
 health - Is the app working
 help - What the bot can do
 ```

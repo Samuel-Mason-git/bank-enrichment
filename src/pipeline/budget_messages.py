@@ -8,12 +8,17 @@
   (counting subscriptions still due), and off pace (from day 7, heading for
   more than 10% over). Which of them you get is also chosen on the Budget page.
 
+Both carry money in beside the budgets: this month's income against all
+spending, the budgets as a share of your pay, and the next payday (outgoings.py).
+
 Nothing is sent while there are no budgets."""
 import html
 import logging
-from datetime import date, datetime
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 
 import budgets as bg
+import outgoings
 import telegram_charts as charts
 from alerts import send_telegram, send_telegram_photo
 
@@ -39,7 +44,52 @@ def _charges(charges: list, today: date) -> str:
     return ", ".join(out)
 
 
-def digest_text(mb: bg.MonthBudgets) -> str:
+@dataclass(frozen=True)
+class MoneyIn:
+    income: float                       # income-role money in this month, up to today
+    forecast: outgoings.Forecast        # payday, last pay and what is still to go before it
+
+
+def money_in(mb: bg.MonthBudgets, today: date) -> MoneyIn | None:
+    """This month's income and the payday forecast, for the digest. None when the ledger
+    can't be read: the budgets still go without it."""
+    try:
+        income, spend = outgoings.read_money(today - timedelta(days=366))
+    except Exception as e:
+        log.warning(f"Income not read for the budget digest: {type(e).__name__}: {e}")
+        return None
+    this_month = sum(a for d, a in income if mb.month <= d <= today)
+    return MoneyIn(round(this_month, 2), outgoings.before_payday(income, spend, today))
+
+
+def money_lines(mb: bg.MonthBudgets, m: MoneyIn, today: date) -> list[str]:
+    """'💰 £2,000 in, £1,350 spent in all: £650 more in than out.' and, with a regular
+    payday, the budgets against the pay and what is left to go before the next one."""
+    out = mb.all_spend
+    if m.income:
+        diff = m.income - out
+        net = f"£{diff:,.0f} more in than out" if diff >= 0 else f"£{-diff:,.0f} more out than in"
+        lines = [f"💰 £{m.income:,.0f} in this month, £{out:,.0f} spent in all: {net} so far."]
+    else:
+        lines = [f"💰 No income in yet this month; £{out:,.0f} spent in all."]
+    f = m.forecast
+    if f.status == "no_payday":
+        return lines
+    if f.last_pay:
+        share = mb.budgeted / f.last_pay
+        lines.append(f"Budgets come to £{mb.budgeted:,.0f}, {share:.0%} of your last pay (£{f.last_pay:,.0f})"
+                     + (f": £{mb.budgeted - f.last_pay:,.0f} more than it." if share > 1 else "."))
+    days = (f.next_payday - today).days
+    when = "today" if days <= 0 else f"in {days} day{'s' if days != 1 else ''}"
+    payday = f"Next payday ~{f.next_payday.day} {f.next_payday:%b}, {when}"
+    if f.status == "ok":
+        lines.append(f"{payday}: about £{f.still_to_go:,.0f} more usually goes out before then.")
+    else:
+        lines.append(f"{payday}.")
+    return lines
+
+
+def digest_text(mb: bg.MonthBudgets, money: MoneyIn | None = None) -> str:
     used = mb.spent / mb.budgeted if mb.budgeted else 0
     lines = [f"📊 <b>Budgets, {mb.month:%B}</b> · day {mb.day} of {mb.days}",
              f"£{mb.spent:,.0f} of £{mb.budgeted:,.0f} spent ({used:.0%}), "
@@ -47,6 +97,9 @@ def digest_text(mb: bg.MonthBudgets) -> str:
     if mb.due:
         lines.append(f"£{mb.due:,.0f} still due · " + (f"£{mb.free:,.0f} free to spend" if mb.free >= 0
                                                       else f"£{-mb.free:,.0f} more than budgeted"))
+    if money is not None and mb.current:
+        lines.append("")
+        lines.extend(money_lines(mb, money, mb.month.replace(day=mb.day)))
     lines.append("")
     for s in mb.statuses:
         lines.append(f"{ICONS[s.state]} <b>{_e(s.category)}</b>: £{s.spent:,.0f} of £{s.budget:,.0f} · {_e(s.note)}")
@@ -124,19 +177,19 @@ def send_charts(*pngs) -> int:
 CAPTION_LIMIT = 1024   # Telegram's limit on a photo's caption
 
 
-def send_digest(mb: bg.MonthBudgets) -> bool:
+def send_digest(mb: bg.MonthBudgets, money: MoneyIn | None = None) -> bool:
     """The digest, as the scheduled message and /budget send it. False with no
     budgets; otherwise True once the text has gone."""
     if not mb.statuses:
         return False
-    return send_digest_message(mb)
+    return send_digest_message(mb, money)
 
 
-def send_digest_message(mb: bg.MonthBudgets) -> bool:
+def send_digest_message(mb: bg.MonthBudgets, money: MoneyIn | None = None) -> bool:
     """The digest's text and bars. When the text fits a photo's caption, they go
     as one message. Otherwise the bars come first, then the text. The text is
     what counts: the result is whether it went, and a missing chart is logged."""
-    text = digest_text(mb)
+    text = digest_text(mb, money)
     try:
         png = charts.budget_bars(mb)
     except Exception as e:
@@ -154,10 +207,11 @@ def send_digest_message(mb: bg.MonthBudgets) -> bool:
 
 def report() -> bool:
     """/budget: this month's standing on demand -- the text and the bars."""
-    mb = bg.month_budgets()
+    today = bg.today_london()
+    mb = bg.month_budgets(today=today)
     if not mb.statuses:
         return send_telegram("No budgets are set yet. Set them on the Budget page of your dashboard.")
-    return send_digest_message(mb)
+    return send_digest_message(mb, money_in(mb, today))
 
 
 def run(now: datetime | None = None) -> dict:
@@ -168,7 +222,7 @@ def run(now: datetime | None = None) -> dict:
     sent = {"digest": False, "alerts": 0}
     if not mb.statuses:
         return sent
-    if bg.digest_due(now) and send_digest(mb):
+    if bg.digest_due(now) and send_digest(mb, money_in(mb, when.date())):
         bg.digest_sent(now)
         sent["digest"] = True
         log.info("Sent the budget digest")
