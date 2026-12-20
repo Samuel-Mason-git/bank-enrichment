@@ -162,3 +162,35 @@ def grouped_by_month(values: pd.DataFrame, months: list[str], group: str) -> pd.
              .reindex(columns=months).fillna(0.0).astype(float))
     table.index.name = None
     return table.loc[table.sum(axis=1).sort_values(ascending=False).index]
+
+
+RECENT_MONTHS = 6   # "a usual month" on the Overview: the median of the last this-many finished months
+
+
+def recent_typical(lines: pd.DataFrame, today, column: str, months: int = RECENT_MONTHS) -> float | None:
+    """The median of `column` (Income, Spend, ...) over the last `months` finished months of `lines`, whatever range
+    is picked, or None before there's a finished month."""
+    if lines.empty:
+        return None
+    this_month = pd.Timestamp(today).strftime("%Y-%m")
+    all_months = months_between(lines["created_at"].min(), today)
+    done = complete(monthly_totals(lines, all_months), this_month)
+    values = done[column].tail(months)
+    return float(values.median()) if len(values) else None
+
+
+def usual_movers(lines: pd.DataFrame, today, count: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The spending categories up most and down most lately (movers: the last TREND_MONTHS finished months against
+    the TREND_MONTHS before), over every payment whatever the range: (up, down), `count` each, biggest move first."""
+    if lines.empty:
+        empty = pd.DataFrame(columns=["Category", "Before", "Lately", "Change", "Change %"])
+        return empty, empty
+    this_month = pd.Timestamp(today).strftime("%Y-%m")
+    all_months = months_between(lines["created_at"].min(), today)
+    done = [m for m in all_months if m != this_month]
+    table = by_category(lines, all_months)
+    moved = movers(table, done, count=len(table))
+    moved = moved[moved["Category"] != "Unclassified"]
+    up = moved[moved["Change"] > 0].head(count).reset_index(drop=True)
+    down = moved[moved["Change"] < 0].head(count).reset_index(drop=True)
+    return up, down
