@@ -8,10 +8,12 @@ import pandas as pd
 import streamlit as st
 
 import manual_run
+import proposal_answers
+from database_functions import get_con
 from payment_list import load_payment_list
 from payment_store import get_lifetime_stats
 from payment_actions import STATUS_LABELS, payee, payment_actions, payment_label
-from ui import _card_rows
+from ui import _card_rows, md_text
 
 QUEUE_COLOR = "rgba(127, 140, 141, 0.16)"
 
@@ -30,6 +32,79 @@ def _new_selection() -> None:
     """The table's rows change after an action, so its selection would point
     at a different payment: a fresh key starts it unselected."""
     st.session_state.queue_version = st.session_state.get("queue_version", 0) + 1
+
+
+APPLIED_NEXT_RUN = "It's applied on the next pipeline run, or now if you run it above."
+
+
+def _answer_category(proposal_id: int, action: str, option: int | None = None) -> None:
+    d = proposal_answers.answer_category(get_con(), proposal_id, action, option)
+    st.session_state.queue_flash = {
+        "selected": f"Picked {d.label}. {APPLIED_NEXT_RUN}",
+        "regenerate": f"Fresh options will be asked for. {APPLIED_NEXT_RUN}",
+        "denied": f"None of these: they're ruled out, and the payments are looked at again. {APPLIED_NEXT_RUN}",
+        "already": f"That was already answered ({d.status}).",
+        "missing": "That question no longer exists.",
+    }[d.outcome]
+
+
+def _answer_taxonomy(proposal_id: int, approve: bool) -> None:
+    d = proposal_answers.answer_taxonomy(get_con(), proposal_id, approve)
+    st.session_state.queue_flash = {
+        "approved": f"Approved {d.label}. {APPLIED_NEXT_RUN}",
+        "denied": f"Denied {d.label}. Nothing changes, and it won't be suggested again.",
+        "already": f"{d.label} was already {d.status}.",
+        "missing": "That suggestion has expired.",
+    }[d.outcome]
+
+
+def _category_question(p: dict) -> None:
+    """A new-category card, or a second look at where something was going, as Telegram shows it."""
+    options, n = p["options"], len(p["txn_ids"])
+    second_look = any(o.get("judge") for o in options)
+    with st.container(border=True):
+        if second_look:
+            st.markdown(f"🔍 **Second look**: {n} payment{'s' if n != 1 else ''} may be filed in the wrong place.")
+        else:
+            st.markdown(f"🗂 **New category needed** for {n} payment{'s' if n != 1 else ''}.")
+        for e in (p["examples"] or [])[:4]:
+            st.caption(f"• {md_text(e)}")
+        current = next((o for o in options if o.get("is_original")), None)
+        if second_look and current:
+            st.caption(f"Filed under now: {md_text(proposal_answers.option_label(current))}")
+        for i, o in enumerate(options):
+            icon = "↩️" if o.get("is_original") else ("🆕" if o.get("parent_is_new") else "📁")
+            label = proposal_answers.option_label(o)
+            st.button(f"{icon} Keep in {label}" if o.get("is_original") else f"{icon} {label}",
+                      key=f"catprop_{p['id']}_{i}", on_click=_answer_category, args=(p["id"], "select", i),
+                      help=o.get("rationale") or None)
+            if o.get("rationale"):
+                st.caption(md_text(o["rationale"]))
+        again, give_up, _ = st.columns([1.3, 1.3, 2])
+        again.button("🔄 Neither: try again" if second_look else "🔄 None of these: try again",
+                     key=f"catprop_{p['id']}_again", on_click=_answer_category, args=(p["id"], "regenerate"))
+        give_up.button("❌ Skip: no change" if second_look else "❌ Give up: leave unclassified",
+                       key=f"catprop_{p['id']}_none", on_click=_answer_category, args=(p["id"], "denyall"))
+
+
+def _taxonomy_question(p: dict) -> None:
+    """A category change from the monthly review: a new subcategory split out of one, or a move into another."""
+    n = p["evidence_count"]
+    with st.container(border=True):
+        if p["action"] == "move":
+            where = f" (in {md_text(p['target_parent'])})" if p["target_parent"] else ""
+            st.markdown(f"↪️ **Move into {md_text(p['proposed_sub'])}**{where}: {n} payment{'s' if n != 1 else ''} "
+                        f"from {md_text(p['source_sub'])}.")
+        else:
+            st.markdown(f"🏷 **New category: {md_text(p['proposed_sub'])}**: {n} payment{'s' if n != 1 else ''} split "
+                        f"out of {md_text(p['source_sub'])} (in {md_text(p['parent_name'])}).")
+        st.caption(md_text(p["rationale"]))
+        for e in (p["examples"] or [])[:4]:
+            st.caption(f"• {md_text(e)}")
+        yes, no, _ = st.columns([1, 1, 3])
+        yes.button("✅ Approve", key=f"taxprop_{p['id']}_yes", on_click=_answer_taxonomy, args=(p["id"], True),
+                   type="primary")
+        no.button("❌ Deny", key=f"taxprop_{p['id']}_no", on_click=_answer_taxonomy, args=(p["id"], False))
 
 
 txns = load_payment_list()
@@ -67,6 +142,21 @@ if run is not None:
         st.error("The last run from here failed. The end of its output is below.")
     if state != "running":
         st.code(manual_run.log_tail() or "(no output)")
+
+# ── Questions waiting for you ──────────────────────────────────────────────
+# The new-category cards, second looks and category changes also sent on Telegram: answer here or there.
+if st.session_state.get("queue_flash"):
+    st.success(st.session_state.pop("queue_flash"))
+_con = get_con()
+_category_questions = proposal_answers.pending_category_proposals(_con)
+_taxonomy_questions = proposal_answers.pending_taxonomy_proposals(_con)
+if _category_questions or _taxonomy_questions:
+    st.subheader(f"Questions waiting for you ({len(_category_questions) + len(_taxonomy_questions)})")
+    st.caption("Also sent on Telegram: answer here or there. Rule suggestions are on the Rules page.")
+    for _p in _category_questions:
+        _category_question(_p)
+    for _p in _taxonomy_questions:
+        _taxonomy_question(_p)
 
 _card_rows([
     ("Needs your answer", str(len(pending)), QUEUE_COLOR, "No context yet.", ""),

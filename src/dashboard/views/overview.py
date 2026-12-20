@@ -11,7 +11,7 @@ import streamlit as st
 from dashboard_helpers import (FREQ_MONTHLY, OWNER_MODELS, PACE_MONTHS, ROLE_METRICS, actual_masks, actual_totals,
                                money_in_and_out, pct_delta, role_breakdown, spending_pace, summary_check,
                                unusual_payments_in, biggest_payments, new_payees, top_merchants, label_summary)
-from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, row_colors, METRIC_SCALES, _query, cached_read
+from ui import so_far_month, label_so_far, _fmt, _delta_badge, _colour_range, _section, _card_rows, md_text, row_colors, METRIC_SCALES, _query, cached_read
 from page_context import shared
 import budgets as bg
 import trends
@@ -434,10 +434,17 @@ if _due:
                f"{_fmt(_due_total)}: {_names}.", "subscriptions_page", "🔁")
     _needs += 1
 _proposals = _pending_proposals()
+_rule_suggestions = [n for one, _, n in _proposals if one == "rule suggestion"]
+if _rule_suggestions:
+    _n = _rule_suggestions[0]
+    _page_link(f"{_n} rule suggestion{'s' if _n != 1 else ''} waiting: answer on Rules, or on Telegram.",
+               "rules_page", "💡")
+    _needs += 1
+_proposals = [p for p in _proposals if p[0] != "rule suggestion"]
 if _proposals:
     _what = [f"{n} {one if n == 1 else many}" for one, many, n in _proposals]
     _what = ", ".join(_what[:-1]) + " and " + _what[-1] if len(_what) > 1 else _what[0]
-    st.caption(f"📨 {_what} waiting for your answer on Telegram.")
+    _page_link(f"{_what} waiting: answer on Queue, or on Telegram.", "queue_page", "📨")
     _needs += 1
 if not _needs:
     st.caption("✅ All clear: nothing is waiting on you.")
@@ -842,13 +849,7 @@ def _ago(when, now) -> str:
     return f"{days} day{'s' if days != 1 else ''} ago"
 
 
-MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#~|$])")
 TITLE_CHARS = 70
-
-
-def _md(text: str) -> str:
-    """Text shown as itself in Streamlit markdown: a stray * or _ in an error message doesn't turn into formatting."""
-    return MD_SPECIAL.sub(lambda m: "\\" + m.group(1), text)
 
 
 def _short_error(message: str) -> str:
@@ -975,8 +976,8 @@ else:
         for _r in _rows:
             _dot, _title, _detail, _link = st.columns([0.3, 2.2, 5, 1.3], vertical_alignment="center")
             _dot.markdown(HEALTH_DOT[_r["status"]])
-            _title.markdown(f"**{_md(_r['title'])}**")
-            _detail.markdown(_md(_r["detail"]))
+            _title.markdown(f"**{md_text(_r['title'])}**")
+            _detail.markdown(md_text(_r["detail"]))
             if _r["link"]:
                 _target = st.session_state.get(_r["link"][0])
                 if _target is None:

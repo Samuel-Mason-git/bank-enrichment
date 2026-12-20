@@ -96,5 +96,7 @@ def test_proposals_waiting_on_telegram_are_counted_by_kind(db):
     db.execute("INSERT INTO category_proposals (id, options, proposed_at) VALUES (1, '[]', now())")
     at = _app()
     assert not at.exception
-    assert any("2 rule suggestions and 1 new category waiting for your answer on Telegram." in t for t in _texts(at))
+    # Rule suggestions are answered on the Rules page, the rest on Queue: each line goes to its own page.
+    assert any("2 rule suggestions waiting: answer on Rules, or on Telegram." in t for t in _texts(at))
+    assert any("1 new category waiting: answer on Queue, or on Telegram." in t for t in _texts(at))
     assert not any("All clear" in t for t in _texts(at))

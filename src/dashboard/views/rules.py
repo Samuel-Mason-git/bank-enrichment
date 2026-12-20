@@ -5,7 +5,8 @@ Matching is check_rules' own (see dashboard_helpers), so it's never a guess."""
 import html
 import pandas as pd
 import streamlit as st
-from database_functions import with_retry_on_drop
+from database_functions import get_con, with_retry_on_drop
+import proposal_answers
 from dashboard_helpers import (
     DIRECTION_TYPES, DIRECTION_VALUE, RULE_FIELDS, describe_action, describe_conditions, first_rule_for,
     match_types_for, rule_matches, rule_problems,
@@ -14,7 +15,7 @@ from transaction_reads import get_subcategories
 from rule_store import add_rule, delete_rule, get_rule_test_transactions, get_rules, toggle_rule, update_rule
 from check_rules import payload_field
 from text_match import TEXT_FIELDS, telling_field
-from ui import _fmt, _card_rows, cached_read
+from ui import _fmt, _card_rows, cached_read, md_text
 
 # Rules and subcategories change only when the owner saves here (or on Settings, which clears
 # every cache), so they're read once a minute rather than on every click; the saves below clear them.
@@ -192,6 +193,44 @@ _card_rows([
     ("Rules catching nothing", str(len(idle)), rule_stat_color,
      "Switched-on rules that match no payment so far, or only ones an earlier rule already catches.", ""),
 ])
+
+# ── Suggested rules ────────────────────────────────────────────────────────
+# The suggestions also sent as Telegram cards. Answered here or there, whichever is first: the other then says so.
+_FIELD_LABEL = {"merchant_name": "merchant", "counterparty_name": "payee"}
+def _answer_suggestion(suggestion_id: int, approve: bool) -> None:
+    d = proposal_answers.answer_rule(get_con(), suggestion_id, approve)
+    where = f"{d.category} › {d.subcategory}"
+    st.session_state.rule_flash = {
+        "approved": f"Rule made: “{d.match_value}” goes straight to {where} from now on.",
+        "denied": f"Won't suggest “{d.match_value}” again.",
+        "category_gone": f"{where} doesn't exist any more, so no rule was made. It'll be suggested again if it "
+                         "still fits.",
+        "already": f"That suggestion was already {d.status}.",
+        "missing": "That suggestion no longer exists.",
+    }[d.outcome]
+    _rules_changed()
+
+
+_suggestions = proposal_answers.pending_rule_suggestions(get_con())
+if _suggestions:
+    st.subheader(f"Suggested rules ({len(_suggestions)})")
+    st.caption("Payees whose payments have always gone to the same category. A rule files the next ones straight "
+               "there, with no card. Also sent on Telegram: answer here or there.")
+    for _s in _suggestions:
+        with st.container(border=True):
+            st.markdown(f"**{md_text(_s['match_value'])}** → **{md_text(_s['category'])} › {md_text(_s['subcategory'])}**")
+            _why = [f"{_s['txn_count']} payments from this {_FIELD_LABEL.get(_s['match_field'], 'payee')}, always "
+                    "in that category."]
+            if _s["auto_context"]:
+                _why.append(f"Context it would give: “{_s['auto_context']}”.")
+            st.caption(md_text(" ".join(_why)))
+            if _s["llm_reasoning"]:
+                st.caption("🤖 " + md_text(_s["llm_reasoning"]))
+            _yes, _no, _ = st.columns([1.2, 1, 4])
+            _yes.button("✅ Create rule", key=f"rulesug_yes_{_s['id']}", on_click=_answer_suggestion,
+                        args=(_s["id"], True), type="primary")
+            _no.button("❌ No thanks", key=f"rulesug_no_{_s['id']}", on_click=_answer_suggestion,
+                       args=(_s["id"], False))
 
 # ── Add / edit ─────────────────────────────────────────────────────────────
 editing = rule_by_id.get(st.session_state.rule_editing)

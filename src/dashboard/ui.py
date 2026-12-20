@@ -1,6 +1,7 @@
 """What every dashboard page draws with: money formatting, the coloured metric
 cards, section headings, and a small query helper."""
 import html
+import re
 from datetime import date
 import pandas as pd
 import streamlit as st
@@ -11,6 +12,15 @@ def cached_read(fn, ttl: int = 60):
     """A database read, cached for a minute. The pages rerun on every click, and what they read changes far more
     slowly than that, so the rerun shouldn't ask the database again. Arguments must be hashable (dates, numbers, strings)."""
     return st.cache_data(ttl=ttl, show_spinner=False)(with_retry_on_drop(fn))
+
+
+MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#~|$])")
+
+
+def md_text(text) -> str:
+    """Text shown as itself in Streamlit markdown: a * or $ in a payee, a reason or an error doesn't turn into
+    formatting (or maths)."""
+    return MD_SPECIAL.sub(lambda m: "\\" + m.group(1), str(text))
 
 
 def _query(sql: str, params: list = []) -> list[dict]:
