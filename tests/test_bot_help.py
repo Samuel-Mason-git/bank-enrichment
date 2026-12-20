@@ -24,8 +24,10 @@ def test_help_sends_the_command_list_and_asks_nothing():
 
 
 def test_the_list_names_every_command():
-    for command in ("/ask", "/budget", "/health", "/help"):
+    import bot_commands
+    for command in ("/ask", "/budget", "/health", "/help", *(f"/{c}" for c in bot_commands.COMMANDS)):
         assert command in bot_help.HELP
+    assert len(bot_help.HELP) < 4096                 # Telegram's limit on one message
 
 
 def test_a_word_that_starts_like_help_is_a_plain_message():

@@ -460,6 +460,40 @@ def test_a_digest_too_long_for_a_caption_sends_the_chart_then_the_text(shop, tel
     assert order == ["photo", "text"]
 
 
+def test_budget_command_counts_income_against_all_spending(shop, telegram, monkeypatch):
+    monkeypatch.setattr(bg, "today_london", lambda: MID_OCT)
+    bg.set_budget(_pid(shop, "Shopping"), 50)
+    assert budget_messages.report() is True
+    _, caption = telegram["photos"][0]
+    mb = bg.month_budgets(today=MID_OCT)
+    assert (f"💰 £2,000 in this month, £{mb.all_spend:,.0f} spent in all: "
+            f"£{2000 - mb.all_spend:,.0f} more in than out so far.") in caption
+    assert "payday" not in caption            # one month of pay is not a regular payday yet
+
+
+def test_with_a_regular_payday_the_digest_sets_budgets_against_the_pay(shop):
+    for month in (7, 8, 9):
+        insert_transaction(shop, f"pay{month}", amount=2000, created_at=f"2026-{month:02d}-01 12:00:00",
+                           llm_category="Income", llm_subcategory="Salary", counterparty_name="ACME LTD")
+    bg.set_budget(_pid(shop, "Shopping"), 500)
+    mb = bg.month_budgets(today=MID_OCT)
+    text = budget_messages.digest_text(mb, budget_messages.money_in(mb, MID_OCT))
+    assert "Budgets come to £500, 25% of your last pay (£2,000)." in text
+    assert "Next payday ~1 Nov, in 17 days: about £" in text
+
+
+def test_the_digest_goes_without_income_when_the_ledger_cannot_be_read(shop, monkeypatch):
+    bg.set_budget(_pid(shop, "Shopping"), 50)
+    mb = bg.month_budgets(today=MID_OCT)
+
+    def broken(since):
+        raise RuntimeError("db gone")
+
+    monkeypatch.setattr(budget_messages.outgoings, "read_money", broken)
+    assert budget_messages.money_in(mb, MID_OCT) is None
+    assert "💰" not in budget_messages.digest_text(mb, None)
+
+
 def test_budget_command_without_budgets_says_where_to_set_them(shop, telegram):
     assert budget_messages.report() is True
     assert "No budgets are set yet" in telegram["text"][0]
