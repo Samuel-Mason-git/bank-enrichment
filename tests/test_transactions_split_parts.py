@@ -26,7 +26,7 @@ def test_a_split_payment_is_listed_by_part_and_not_in_the_payment_table(db):
     parent, groceries = ensure_category(db, "Food & Drink", "Groceries")
     _, coffee = ensure_category(db, "Food & Drink", "Coffee Shops")
     insert_transaction(db, "split_tx", amount=-8.70, merchant_name="Sainsbury's", created_at=now,
-                       user_context="Split: groceries, coffee")
+                       description="SAINSBURYS MILTON KEYNES", user_context="Split: groceries, coffee")
     db.execute("INSERT INTO split_events (txn_id, lines, source) VALUES ('split_tx', %s, 'telegram')",
                [json.dumps([{"parent_id": parent, "subcategory_id": groceries, "pence": 500, "context": "groceries"},
                             {"parent_id": parent, "subcategory_id": coffee, "pence": 370, "context": "coffee"}])])
@@ -37,6 +37,9 @@ def test_a_split_payment_is_listed_by_part_and_not_in_the_payment_table(db):
     assert not at.exception
     assert any("Split payments, by part (1)" in s_.value for s_ in at.subheader)
     assert any("Edit transactions (1)" in s_.value for s_ in at.subheader)
+    split_table = next(df.value for df in at.dataframe if "Part category" in df.value.columns)
+    assert list(split_table["Context"]) == ["groceries", "coffee"]
+    assert list(split_table["Description"]) == ["SAINSBURYS MILTON KEYNES"] * 2
 
 
 def test_the_export_csv_gets_the_split_by_part_and_not_the_whole_payment(db, monkeypatch):
