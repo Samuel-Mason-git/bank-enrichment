@@ -225,6 +225,24 @@ class TestMatchExisting:
         result = match_existing(client, [_txn()], subs)
         assert result == {}
 
+    def test_a_pair_not_in_the_taxonomy_is_left_unmatched(self):
+        # The Vimto case: the subcategory's name given as its parent too.
+        client = MagicMock()
+        client.messages.create.return_value.content = [MagicMock(
+            text='[{"id": "tx_001", "category": "Soft Drinks", "subcategory": "Soft Drinks"}]'
+        )]
+        subs = [{"name": "Soft Drinks", "parent_name": "Food & Drink"}]
+        assert match_existing(client, [_txn()], subs) == {}
+
+    def test_a_match_takes_the_taxonomy_spelling(self):
+        client = MagicMock()
+        client.messages.create.return_value.content = [MagicMock(
+            text='[{"id": "tx_001", "category": "food & drink ", "subcategory": "coffee shops"}]'
+        )]
+        subs = [{"name": "Coffee Shops", "parent_name": "Food & Drink"}]
+        assert match_existing(client, [_txn()], subs) == {
+            "tx_001": {"category": "Food & Drink", "subcategory": "Coffee Shops"}}
+
     def test_returns_empty_on_api_error(self):
         client = MagicMock()
         client.messages.create.side_effect = Exception("API error")
