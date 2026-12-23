@@ -71,6 +71,8 @@ if not split_parts.empty:
         "Date": split_parts["created_at"].dt.date.values,
         "Amount": split_parts["amount"].values,
         "Merchant": merchant_display_name(split_parts).values,
+        "Description": split_parts["description"].fillna("").values,
+        "Context": split_parts["user_context"].fillna("").values,
         "Part category": (split_parts["llm_category"].fillna("") + " › "
                           + split_parts["llm_subcategory"].fillna("")).str.replace(r"^ › | › $", "", regex=True).values,
         "Role": split_parts["role"].values,
@@ -83,6 +85,8 @@ if not split_parts.empty:
             "Date": st.column_config.DateColumn("Date", format="YYYY-MM-DD", disabled=True, width="small"),
             "Amount": st.column_config.NumberColumn("Amount", disabled=True, format="£%,.2f", width="small"),
             "Merchant": st.column_config.Column("Merchant / payee", disabled=True),
+            "Description": st.column_config.Column("Description", disabled=True),
+            "Context": st.column_config.Column("Context", disabled=True),
             "Part category": st.column_config.SelectboxColumn("Part category", options=[""] + labels, width="large"),
             "Role": st.column_config.Column("Role", disabled=True),
             "Payment ID": st.column_config.Column("Payment ID", disabled=True, width="small"),

@@ -26,7 +26,8 @@ def get_split(txn_id: str) -> list[dict]:
 def read_split_parts() -> tuple[list[str], list[tuple]]:
     """The lines of every split payment (its latest split, if that has lines), as (columns, rows): one row per
     line, with the same values transaction_lines gives for them: id, line_no, amount (signed like the payment),
-    llm_category, llm_subcategory and role. It reads split_events and the category tables only, so the
+    llm_category, llm_subcategory and role, then
+    part_context: the line's own note, if it has one. It reads split_events and the category tables only, so the
     transaction_lines view, which works out every payment, is never read here."""
     result = get_con().execute("""
         WITH latest AS (
@@ -36,7 +37,8 @@ def read_split_parts() -> tuple[list[str], list[tuple]]:
             SELECT t.id AS txn_id, o.n AS line_no,
                    SIGN(t.amount) * (l->>'pence')::NUMERIC / 100 AS amount,
                    (l->>'parent_id')::INTEGER AS parent_id,
-                   NULLIF(l->>'subcategory_id', '')::INTEGER AS subcategory_id
+                   NULLIF(l->>'subcategory_id', '')::INTEGER AS subcategory_id,
+                   NULLIF(l->>'context', '') AS part_context
             FROM latest s
             JOIN transactions t ON t.id = s.txn_id
             CROSS JOIN LATERAL jsonb_array_elements(s.lines) WITH ORDINALITY AS o(l, n)
@@ -48,7 +50,8 @@ def read_split_parts() -> tuple[list[str], list[tuple]]:
                COALESCE(sub_role.role, parent_role.role,
                         default_role_for_parent(pc.name),
                         CASE WHEN pc.name IS NOT NULL THEN 'spend' END,
-                        CASE WHEN p.amount >= 0 THEN 'income' ELSE 'spend' END) AS role
+                        CASE WHEN p.amount >= 0 THEN 'income' ELSE 'spend' END) AS role,
+               p.part_context
         FROM parts p
         LEFT JOIN subcategories sc ON sc.id = p.subcategory_id
         LEFT JOIN parent_categories pc ON pc.id = COALESCE(sc.parent_id, p.parent_id)
