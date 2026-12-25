@@ -4,8 +4,8 @@ and the Ask agent, so every figure matches.
 
 Spent counts as the Overview counts spend (outgoing spend-role money): pot
 moves, transfers and refunds never use up a budget, and unclassified spending
-counts once it's classified. Budgets apply to every month; the month picker
-only changes which month you're looking at. Subscriptions are shown as fixed
+counts once it's classified. A past month is shown against the budgets it had;
+setting one changes this month and the ones after. Subscriptions are shown as fixed
 costs: paid, and still due this month."""
 import html
 from datetime import date, timedelta
@@ -170,8 +170,9 @@ def _history_chart() -> None:
     fig = go.Figure()
     fig.add_bar(x=labels, y=[p["spent"] for p in points], name="Spent", marker_color=PACE,
                 hovertemplate="%{x}<br>£%{y:,.2f}<extra></extra>")
-    fig.add_scatter(x=labels, y=[p["budget"] for p in points], name="Budget (today's)", mode="lines",
-                    line={"color": RED, "dash": "dash"})
+    fig.add_scatter(x=labels, y=[p["budget"] for p in points], name="Budget", mode="lines+markers",
+                    line={"color": RED, "dash": "dash"}, connectgaps=False,
+                    hovertemplate="%{x}<br>Budget £%{y:,.2f}<extra></extra>")
     fig.update_layout(height=320, margin={"t": 30, "b": 10, "l": 10, "r": 10}, yaxis_tickprefix="£",
                       legend={"orientation": "h", "y": 1.12})
     st.plotly_chart(fig, width="stretch", key="budget_history")
@@ -196,8 +197,8 @@ def _edit_budgets(mb: bg.MonthBudgets) -> None:
         st.rerun()
 
     with st.form("budget_form"):
-        st.caption("A monthly amount per category; 0 for none. Suggestions are the average of your last three "
-                   "full months, rounded up to £10.")
+        st.caption("A monthly amount per category; 0 for none. It counts from this month on: past months keep the "
+                   "budgets they had. Suggestions are the average of your last three full months, rounded up to £10.")
         for r in rows:
             name, spent, box = st.columns([3, 2, 2])
             name.markdown(f"**{r['category']}**")
@@ -291,7 +292,9 @@ st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the same as the O
            f"when its sidebar filters are not narrowing it, of which unclassified {_fmt(mb.unclassified)}. "
            f"{_fmt(mb.outside_budgets)} of it is outside the budgeted categories "
            "(categories without a budget, unclassified payments, or spend filed under a non-spending category).")
-if not mb.statuses:
+if not mb.statuses and mb_now.statuses:
+    st.info(f"You had no budgets in {mb.month:%B %Y}.")
+elif not mb.statuses:
     st.info("No budgets yet. Set some below: the suggestions are a good start. You can also ask on the Ask page or "
             "with /ask on Telegram, and confirm what the agent proposes.")
 
@@ -303,12 +306,12 @@ st.caption("The budget message and the alerts are set in Settings. The budgets t
 settings_link("Budgets")
 
 st.subheader("Set budgets")
-_edit_budgets(mb)
+_edit_budgets(mb_now)   # always this month's, whichever month is being looked at
 
 st.subheader("The last six months")
-st.caption("The dashed line is today's budget, applied to every month. Past budgets are not kept, so it does not "
-           "show what the budget was in those months. A bar marked \"(so far)\" is the current month, "
-           "which is not finished, so it is partial.")
+st.caption("Spending in the categories that had a budget, against what the budgets were in each month. A month "
+           "without any shows today's budgeted categories, with no line, or nothing if there are none today either. "
+           "A bar marked \"(so far)\" is the current month, which is not finished, so it is partial.")
 _history_chart()
 st.subheader("Alerts sent")
 st.caption("Every budget alert sent, by month. A stronger alert also records the weaker ones it covers, "

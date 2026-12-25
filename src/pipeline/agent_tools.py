@@ -217,6 +217,9 @@ def get_budgets(args: dict) -> dict:
                          for u in mb.unbudgeted]}
     if mb.statuses:
         out["totals"] = {"budgeted": mb.budgeted, "spent": mb.spent, "projected_month_end": mb.projected}
+    elif mb.month < bg.month_start(bg.today_london()):
+        out["note"] = (f"There were no budgets in {out['month']}. This month may have some: call again without a "
+                       "month to see.")
     else:
         out["note"] = "No budgets are set yet. The user sets them on the Budget page, or confirms one you propose."
     return out
@@ -324,7 +327,10 @@ TOOLS = [
             "saving | transfer | excluded), skipped (BOOLEAN: leave skipped rows out, as the dashboard does). "
             "Totals must follow the role rules in get_totals' description -- never sum transfers into spend. "
             "The only other tables it can read: subscriptions (name, merchant_name, match_field, match_type, amount, frequency, active), "
-            "parent_categories, subcategories, category_roles and budgets (parent_id, monthly_amount)."
+            "parent_categories, subcategories, category_roles, budgets (parent_id, monthly_amount: today's only) and "
+            "budget_history (change_id, changed_at, month, parent_id, monthly_amount: every budget change, NULL = "
+            "removed; a past month's budget for a category is its row with the latest change_id where month <= that "
+            "month)."
         ),
         "input_schema": {
             "type": "object",
@@ -337,12 +343,12 @@ BUDGET_TOOLS = [
     {
         "name": "get_budgets",
         "description": (
-            "The user's monthly budgets (one per spending parent category) for a month, default this one: each "
-            "budget, spent so far, left, used %, where it's heading by month end at the rate so far, and a status "
+            "The user's monthly budgets (one per spending parent category) for a month, default this one (a past "
+            "month has the budgets it had then): each budget, spent so far, left, used %, where it's heading by month end at the rate so far, and a status "
             "(ok, pace = heading more than 10% over, near = 80% used, over = spent plus subscriptions still due "
             "exceeds it; near and pace are judged on what is left after fixed costs). Spent counts as the dashboard counts "
-            "spend. Also lists spending categories with no budget, with a suggested amount (the average of the last "
-            "three full months). Use it for 'am I on track', 'what's left for…', 'how are my budgets'."
+            "spend. Also lists, as no_budget, spending categories with no budget in that month (a past month's "
+            "may have one now), with a suggested amount (the average of the three full months before it). Use it for 'am I on track', 'what's left for…', 'how are my budgets'."
         ),
         "input_schema": {"type": "object", "properties": {
             "month": {"type": "string", "description": "Any date in the month, YYYY-MM-DD. Omit for this month."}}},

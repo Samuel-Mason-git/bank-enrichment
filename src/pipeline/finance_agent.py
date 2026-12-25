@@ -15,11 +15,12 @@ SELECT, run in a read-only transaction with a short timeout and a row cap.
 
 Every tool reads through the agent's own database login (AGENT_DB_USER), made
 by you, as a role named bank_enrichment_agent (see SETUP.md): read-only, and able to see only what
-sql/postgres/schema.sql grants it -- the transaction_roles view, subscriptions
-and the category tables. Not the raw tables, llm_calls, rules or anything
-else. Without that login the agent doesn't run; it never falls back to the
-main, read-write login. (Recording its calls in llm_calls is the one write,
-and that goes through the main login, outside the agent's reach.)
+sql/postgres/schema.sql grants it -- the transaction_roles and transaction_lines
+views, subscriptions, the category tables, and budgets (now and in past
+months). Not the raw tables, llm_calls, rules or anything else. Without that
+login the agent doesn't run; it never falls back to the main, read-write
+login. (Recording its calls in llm_calls is the one write, and that goes
+through the main login, outside the agent's reach.)
 
 Each call to Claude goes through llm_calls.create (job "finance_agent"), so
 it is recorded and costed like every other call, and a daily ceiling on that

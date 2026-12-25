@@ -228,15 +228,15 @@ CREATE ROLE bank_enrichment_agent LOGIN PASSWORD 'choose-one';
 
 Then add `AGENT_DB_USER=bank_enrichment_agent` and `AGENT_DB_PASSWORD` to `config/.env` on both machines,
 and run `sudo docker compose up -d` on the server. The server grants that role what `sql/postgres/schema.sql`
-gives it on its next start: read access to the `transaction_roles` view, subscriptions and categories.
-Without it, Ask is off.
+gives it on its next start: read access to the `transaction_roles` and `transaction_lines` views,
+subscriptions, categories, and budgets (now and in past months). Without it, Ask is off.
 
 ### Optional: a bronze copy
 
 A raw save of everything the app receives, as plain files, kept apart from the database so it survives
 if the database doesn't. The app doesn't need it to run. The setup command asks where it goes: none (the
 default), a folder, or a bucket. A folder or bucket gets a copy every day, after the worker's first run
-of the day. See [Backups](docs/data/backups.md#a-daily-copy-somewhere-else) for the settings and what's kept.
+of the day. See [Backups](docs/data/backups.md#a-bronze-copy-somewhere-else) for the settings and what's kept.
 
 ### What runs on the server
 
