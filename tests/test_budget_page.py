@@ -5,11 +5,13 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 import budgets as bg
 import subscriptions
 import streamlit as st
+from tests.local_helpers import date_budget_changes
 from tests.test_budgets import MID_OCT, _pid, shop  # noqa: F401  (shop is a fixture)
 from tests.test_finance_agent import agent_db, money  # noqa: F401  (fixtures the shop fixture needs)
 from ui import row_colors
@@ -25,9 +27,12 @@ def _card(at, label):
     raise AssertionError(f"no card labelled {label!r}")
 
 
-def _set_shopping_budget(shop, amount):
-    """Save a budget the way the page does, which also clears the page's 60-second cache."""
+def _set_shopping_budget(shop, amount, when="2026-01-10"):
+    """Save a budget the way the page does, which also clears the page's 60-second cache. Dated January, so the
+    months the tests look at had it."""
+    since = shop.execute("SELECT COALESCE(max(change_id), 0) FROM settings_changes").fetchone()[0]
     bg.set_budget(_pid(shop, "Shopping"), amount)
+    date_budget_changes(shop, when, since)
     st.cache_data.clear()
 
 
@@ -75,13 +80,153 @@ def test_every_budget_bar_label_names_its_status_and_the_axis_grows_for_long_lab
     assert fig["layout"]["yaxis"]["automargin"] is True
 
 
-def test_the_six_month_chart_says_its_budget_line_is_todays(shop, monkeypatch):
-    """The dashed budget line is today's budget for every month, and the page says so under the heading."""
-    _set_shopping_budget(shop, 50)
+def test_the_six_month_chart_draws_each_months_own_budget(shop, monkeypatch):
+    """The dashed line is what the budgets were in each month, with a gap before there were any."""
+    _set_shopping_budget(shop, 50, when="2026-08-20")
+    _set_shopping_budget(shop, 80, when="2026-10-02")
     at = _budget_page(monkeypatch)
-    captions = [c.value for c in at.caption]
-    assert any("today's budget, applied to every month" in c for c in captions)
-    assert "Budget (today's)" in at.get("plotly_chart")[-1].proto.spec
+    assert any("what the budgets were in each month" in c.value for c in at.caption)
+    line = json.loads(at.get("plotly_chart")[-1].proto.spec)["data"][1]
+    assert line["name"] == "Budget" and line["y"] == [None, None, None, 50, 50, 80]
+
+
+def test_a_month_before_any_budget_says_so_and_the_form_still_has_todays(shop, monkeypatch):
+    """Looking at a past month never puts that month's budgets in the form, where saving would set them now."""
+    _set_shopping_budget(shop, 50, when="2026-09-05")
+    _set_shopping_budget(shop, 80, when="2026-10-02")
+    key = f"budget_{_pid(shop, 'Shopping')}"
+    for month in (date(2026, 9, 1), date(2026, 8, 1)):
+        at = _budget_page(monkeypatch, month=month)
+        assert at.number_input(key=key).value == 80
+    assert any("You had no budgets in August 2026" in i.value for i in at.info)
+    assert not any("No budgets yet" in i.value for i in at.info)
+
+
+def _save(at):
+    next(b for b in at.button if b.label == "Save budgets").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+
+
+def test_saving_while_looking_at_a_past_month_changes_this_months_budgets(shop, monkeypatch):
+    """The form changes this month's budgets, not the ones of the month being looked at."""
+    _set_shopping_budget(shop, 50, when="2026-09-05")
+    _set_shopping_budget(shop, 80, when="2026-10-02")
+    shopping = _pid(shop, "Shopping")
+    for month, amount, saved in ((date(2026, 9, 1), 50.0, 50.0),       # what September had, but not October
+                                 (date(2026, 8, 1), 0.0, None)):       # August had none, October does
+        at = _budget_page(monkeypatch, month=month)
+        at.number_input(key=f"budget_{shopping}").set_value(amount)
+        _save(at)
+        assert bg.current_budget(shopping) == saved
+
+
+# A budget changed elsewhere (on Telegram, say) while the page is open. The page keeps its figures for a minute,
+# so each is tried with the page still on the old ones, and once it has the new ones.
+
+@pytest.fixture(params=["old figures", "new figures"])
+def open_page(shop, monkeypatch, request):
+    """Opens the page, makes a change elsewhere, edits some boxes and saves. Gives the page afterwards."""
+    def go(elsewhere, edits):
+        st.cache_data.clear()
+        at = _budget_page(monkeypatch)
+        elsewhere()
+        if request.param == "new figures":
+            st.cache_data.clear()
+        for name, amount in edits.items():
+            at.number_input(key=f"budget_{_pid(shop, name)}").set_value(amount)
+        _save(at)
+        return at
+    return go
+
+
+def _budgets(shop):
+    return {name: bg.current_budget(_pid(shop, name)) for name in ("Food & Drink", "Shopping")}
+
+
+def _boxes(at, shop):
+    return {name: at.number_input(key=f"budget_{_pid(shop, name)}").value for name in ("Food & Drink", "Shopping")}
+
+
+def _saved(at):
+    return [s.value for s in at.success]
+
+
+def test_a_budget_changed_elsewhere_survives_saving_another(shop, open_page):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.set_budget(food, 300), {"Shopping": 90.0})
+    assert _budgets(shop) == _boxes(at, shop) == {"Food & Drink": 300.0, "Shopping": 90.0}
+    assert _saved(at) == ["Saved 1 change."]
+    _save(at)                                               # what the boxes were filled from is what's stored
+    assert _budgets(shop) == {"Food & Drink": 300.0, "Shopping": 90.0} and _saved(at) == ["Nothing had changed."]
+
+
+def test_a_budget_added_elsewhere_is_not_deleted(shop, open_page):
+    at = open_page(lambda: bg.set_budget(_pid(shop, "Food & Drink"), 300), {"Shopping": 90.0})
+    assert _budgets(shop) == _boxes(at, shop) == {"Food & Drink": 300.0, "Shopping": 90.0}
+
+
+def test_a_budget_removed_elsewhere_stays_removed(shop, open_page):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.clear_budget(food), {"Shopping": 90.0})
+    assert _budgets(shop) == {"Food & Drink": None, "Shopping": 90.0}
+    assert _boxes(at, shop) == {"Food & Drink": 0.0, "Shopping": 90.0}
+
+
+@pytest.mark.parametrize("mine, stored, saved", [(250.0, 250.0, "Saved 1 change."), (0.0, None, "Saved 1 change."),
+                                                 (300.0, 300.0, "Nothing had changed.")])
+def test_the_users_own_edit_wins_over_a_change_elsewhere(shop, open_page, mine, stored, saved):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.set_budget(food, 300), {"Food & Drink": mine})
+    assert _budgets(shop)["Food & Drink"] == stored and _boxes(at, shop)["Food & Drink"] == mine
+    assert _saved(at) == [saved]
+
+
+def test_a_rerun_leaves_the_boxes_in_the_browser_alone(shop, monkeypatch):
+    """An amount typed but not saved is known only to the browser until the form is sent, so changing the month
+    mustn't write the boxes again."""
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch, month=date(2026, 9, 1))
+    assert not at.number_input(key=f"budget_{_pid(shop, 'Shopping')}").proto.set_value
+
+
+def test_filled_in_suggestions_are_saved(shop, monkeypatch):
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch)
+    at.button(key="budget_fill_suggestions").click().run()
+    assert _boxes(at, shop) == {"Food & Drink": 200.0, "Shopping": 110.0}
+    assert _budgets(shop)["Shopping"] is None               # not until it's saved
+    _save(at)
+    assert _budgets(shop) == {"Food & Drink": 200.0, "Shopping": 110.0}
+    assert _saved(at) == ["Saved 1 change."]
+
+
+def test_a_problem_with_one_amount_keeps_the_others_that_were_saved(shop, monkeypatch):
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch)
+    for name, amount in (("Food & Drink", 0.5), ("Shopping", 90.0)):          # a budget is at least £1
+        at.number_input(key=f"budget_{_pid(shop, name)}").set_value(amount)
+    _save(at)
+    assert any("Food & Drink" in e.value for e in at.error)
+    at.run()
+    assert _budgets(shop) == {"Food & Drink": None, "Shopping": 90.0}
+    assert _boxes(at, shop) == {"Food & Drink": 0.5, "Shopping": 90.0}        # the bad one is still there to fix
+
+
+def test_the_six_month_chart_has_a_gap_where_there_is_nothing_to_compare(shop, monkeypatch):
+    """No budgets that month and none today: no bar, rather than a bar of £0."""
+    _set_shopping_budget(shop, 50, when="2026-08-20")
+    since = shop.execute("SELECT max(change_id) FROM settings_changes").fetchone()[0]
+    bg.clear_budget(_pid(shop, "Shopping"))
+    date_budget_changes(shop, "2026-10-02", since)
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch)
+    bars, line = json.loads(at.get("plotly_chart")[-1].proto.spec)["data"]
+    assert bars["y"] == [None, None, None, 120, 95, None]
+    assert line["y"] == [None, None, None, 50, 50, None]
 
 
 def test_a_cold_budget_load_reads_the_ledger_once(shop, monkeypatch):

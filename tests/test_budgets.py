@@ -4,6 +4,7 @@ confirm flows for a budget it proposes -- on the Ask page and on Telegram."""
 import agent_tools
 import asyncio
 import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 from datetime import date, datetime
@@ -15,9 +16,10 @@ import budget_messages
 import budgets as bg
 import database_functions as dbf
 import finance_agent as fa
+import monthly_summary
 import telegram_charts as charts
-from tests.local_helpers import insert_transaction
-from tests.test_finance_agent import FakeClient, agent_db, money, reply, tool_use  # noqa: F401  (fixtures)
+from tests.local_helpers import date_budget_changes, insert_transaction
+from tests.test_finance_agent import AGENT_ROLE, FakeClient, agent_db, money, reply, tool_use  # noqa: F401  (fixtures)
 
 MID_OCT = date(2026, 10, 15)
 
@@ -35,6 +37,16 @@ def shop(money):
 
 def _pid(con, name):
     return con.execute("SELECT id FROM parent_categories WHERE name = %s", [name]).fetchone()[0]
+
+
+def _budget_since(con, name, amount, when):
+    """Set a budget (or remove it, with None) as if it had been done at `when`."""
+    since = con.execute("SELECT COALESCE(max(change_id), 0) FROM settings_changes").fetchone()[0]
+    if amount is None:
+        bg.clear_budget(_pid(con, name))
+    else:
+        bg.set_budget(_pid(con, name), amount)
+    date_budget_changes(con, when, since)
 
 
 # ── what counts, and the standing of each budget ──────────────────────────────
@@ -90,8 +102,8 @@ def test_budget_spend_agrees_with_the_overview_spend_path(shop):
 
 
 def test_one_shared_read_gives_the_same_history_and_standings(shop):
-    bg.set_budget(_pid(shop, "Food & Drink"), 200)
-    bg.set_budget(_pid(shop, "Shopping"), 50)
+    _budget_since(shop, "Food & Drink", 200, "2026-01-10")
+    _budget_since(shop, "Shopping", 50, "2026-01-10")
     spend = bg.spend_by_month(date(2026, 5, 1), date(2026, 10, 31))
     expected = [{"month": date(2026, 5, 1), "spent": 0.0, "budget": 250.0},
                 {"month": date(2026, 6, 1), "spent": 0.0, "budget": 250.0},
@@ -119,7 +131,7 @@ def test_one_shared_read_gives_the_same_history_and_standings(shop):
 
 
 def test_an_unbudgeted_category_gets_its_spend_and_suggestion_from_the_shared_read(shop):
-    bg.set_budget(_pid(shop, "Food & Drink"), 200)            # Shopping has no budget
+    _budget_since(shop, "Food & Drink", 200, "2026-01-10")            # Shopping has no budget
     spend = bg.spend_by_month(date(2026, 6, 1), date(2026, 10, 31))
     # month_budgets for the same seeded data (Food & Drink 200, Shopping unbudgeted), as origin/main computed them:
     # (day, days, current, statuses as (category, budget, spent, projected, state, note),
@@ -164,7 +176,7 @@ def test_states_over_and_off_pace(shop):
 
 
 def test_a_past_month_is_judged_on_the_whole_month(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 100)
+    _budget_since(shop, "Shopping", 100, "2026-01-10")
     mb = bg.month_budgets(month=date(2026, 9, 1), today=MID_OCT)
     assert (mb.day, mb.current) == (30, False)
     [s] = mb.statuses
@@ -189,11 +201,94 @@ def test_clearing_a_budget_and_its_history_recorded(shop):
     assert actions == ["INSERT", "UPDATE", "DELETE"]
 
 
-def test_history_is_spend_in_budgeted_categories_against_todays_budgets(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 100)
+def test_history_is_spend_in_budgeted_categories_against_the_budgets(shop):
+    _budget_since(shop, "Shopping", 100, "2026-01-10")
     points = bg.history(4, today=MID_OCT)
     assert [(p["month"].month, p["spent"], p["budget"]) for p in points] == [
         (7, 90.0, 100.0), (8, 120.0, 100.0), (9, 95.0, 100.0), (10, 60.0, 100.0)]
+
+
+# ── past months keep the budgets they had ─────────────────────────────────────
+
+def _amounts(month):
+    return {s.category: s.budget for s in bg.month_budgets(month=month, today=MID_OCT).statuses}
+
+
+def test_a_new_budget_does_not_reach_back_into_past_months(shop):
+    _budget_since(shop, "Food & Drink", 200, "2026-08-10")
+    _budget_since(shop, "Shopping", 130, "2026-10-05")
+    assert _amounts(date(2026, 10, 1)) == {"Food & Drink": 200.0, "Shopping": 130.0}
+    assert _amounts(date(2026, 9, 1)) == _amounts(date(2026, 8, 1)) == {"Food & Drink": 200.0}
+    assert _amounts(date(2026, 7, 1)) == {}
+    sep = bg.month_budgets(month=date(2026, 9, 1), today=MID_OCT)
+    assert (sep.budgeted, sep.spent) == (200.0, 50.0)
+    assert [u["category"] for u in sep.unbudgeted] == ["Shopping"]
+
+
+def test_a_past_month_has_the_amount_it_ended_with(shop):
+    _budget_since(shop, "Shopping", 100, "2026-07-01")
+    _budget_since(shop, "Shopping", 150, "2026-08-03")
+    _budget_since(shop, "Shopping", 180, "2026-08-25")
+    _budget_since(shop, "Shopping", 180, "2026-09-10")       # saved again unchanged: not a change
+    assert [_amounts(date(2026, m, 1)) for m in (7, 8, 9)] == [
+        {"Shopping": 100.0}, {"Shopping": 180.0}, {"Shopping": 180.0}]
+    assert shop.execute("SELECT count(*) FROM budget_history").fetchone()[0] == 3
+
+
+def test_a_removed_budget_stays_in_the_months_it_covered(shop):
+    _budget_since(shop, "Shopping", 100, "2026-07-01")
+    _budget_since(shop, "Shopping", None, "2026-09-10")
+    assert _amounts(date(2026, 8, 1)) == {"Shopping": 100.0}
+    assert _amounts(date(2026, 9, 1)) == _amounts(date(2026, 10, 1)) == {}
+
+
+def test_a_budget_change_belongs_to_its_month_in_london(shop):
+    _budget_since(shop, "Shopping", 100, "2026-08-31 23:30+00")      # already 1 September in London (BST)
+    assert _amounts(date(2026, 8, 1)) == {}
+    assert _amounts(date(2026, 9, 1)) == {"Shopping": 100.0}
+
+
+def test_until_the_server_has_the_view_past_months_get_todays_budgets(shop, caplog):
+    bg.set_budget(_pid(shop, "Shopping"), 100)
+    shop.execute("DROP VIEW budget_history")
+    assert _amounts(date(2026, 9, 1)) == {"Shopping": 100.0}
+    assert bg.history(2, today=MID_OCT)[0]["budget"] == 100.0
+    assert "Past budgets not read" in caplog.text and "UndefinedTable" in caplog.text
+
+
+def test_deleting_a_category_outright_leaves_past_months_readable(shop):
+    shop.execute("INSERT INTO parent_categories VALUES (999, 'Pets', now())")
+    shop.execute("INSERT INTO category_roles VALUES (999, NULL, 'spend')")
+    _budget_since(shop, "Pets", 40, "2026-08-01")
+    assert _amounts(date(2026, 9, 1)) == {"Pets": 40.0}
+    shop.execute("DELETE FROM category_roles WHERE parent_id = 999")
+    shop.execute("DELETE FROM parent_categories WHERE id = 999")
+    assert _amounts(date(2026, 9, 1)) == {}
+
+
+def test_history_has_each_months_budget_and_a_gap_before_there_were_any(shop):
+    _budget_since(shop, "Shopping", 100, "2026-09-01")
+    _budget_since(shop, "Food & Drink", 200, "2026-10-01")
+    points = {p["month"].month: (p["spent"], p["budget"]) for p in bg.history(3, today=MID_OCT)}
+    assert points == {8: (120.0, None),                       # today's budgeted categories, no line
+                      9: (95.0, 100.0),                       # only Shopping had a budget
+                      10: (110.0, 300.0)}
+
+
+def test_history_has_no_spend_for_a_month_without_budgets_when_there_are_none_today(shop):
+    _budget_since(shop, "Shopping", 100, "2026-08-01")
+    _budget_since(shop, "Shopping", None, "2026-10-01")
+    points = bg.history(4, today=MID_OCT)
+    assert [(p["month"].month, p["spent"], p["budget"]) for p in points] == [
+        (7, None, None), (8, 120.0, 100.0), (9, 95.0, 100.0), (10, None, None)]
+
+
+def test_history_can_end_with_an_earlier_month(shop):
+    _budget_since(shop, "Shopping", 100, "2026-08-01")
+    _budget_since(shop, "Shopping", 180, "2026-10-01")
+    assert bg.history(2, today=MID_OCT, end=date(2026, 9, 30)) == [
+        {"month": date(2026, 8, 1), "spent": 120.0, "budget": 100.0},
+        {"month": date(2026, 9, 1), "spent": 95.0, "budget": 100.0}]
 
 
 # ── how often, and which alerts ───────────────────────────────────────────────
@@ -252,11 +347,13 @@ def test_alerts_are_the_wanted_ones_once_per_category_per_month(shop):
 
 
 def test_unwanted_alerts_and_past_months_send_nothing(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 50)
+    _budget_since(shop, "Shopping", 50, "2026-01-10")
     bg.set_alerts_wanted(["pace"])
     assert bg.alerts_due(bg.month_budgets(today=MID_OCT)) == []
     bg.set_alerts_wanted(["near", "over", "pace"])
-    assert bg.alerts_due(bg.month_budgets(month=date(2026, 9, 1), today=MID_OCT)) == []
+    september = bg.month_budgets(month=date(2026, 9, 1), today=MID_OCT)
+    assert [s.state for s in september.statuses] == ["over"]
+    assert bg.alerts_due(september) == []
 
 
 # ── the messages ──────────────────────────────────────────────────────────────
@@ -302,7 +399,7 @@ def test_a_failed_send_is_tried_again_next_run(shop, monkeypatch):
 
 
 def test_the_summaries_get_budget_lines(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 50)
+    _budget_since(shop, "Shopping", 50, "2026-01-10")
     lines = budget_messages.budget_lines(bg.month_budgets(today=MID_OCT))
     assert lines[1] == "Budgets, October so far (day 15 of 31): £60 of £50"
     assert lines[2] == "  🔴 Shopping: £60 of £50 · £10 over"
@@ -313,7 +410,7 @@ def test_the_summaries_get_budget_lines(shop):
 # ── the charts ────────────────────────────────────────────────────────────────
 
 def test_every_chart_is_a_png_and_nothing_to_draw_is_none(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 50)
+    _budget_since(shop, "Shopping", 50, "2026-01-10")
     mb = bg.month_budgets(today=MID_OCT)
     pngs = [charts.budget_bars(mb),
             charts.budget_bars(bg.month_budgets(month=date(2026, 9, 1), today=MID_OCT)),
@@ -326,18 +423,95 @@ def test_every_chart_is_a_png_and_nothing_to_draw_is_none(shop):
     assert charts.months_trend([{"month": MID_OCT, "spent": 0, "budget": 0}], "t") is None
 
 
+def test_the_trend_chart_leaves_gaps_for_a_month_without_a_budget_or_spend(monkeypatch):
+    figs = []
+    monkeypatch.setattr(charts, "_png", lambda fig: figs.append(fig) or b"png")
+    points = [{"month": date(2026, 7, 1), "spent": None, "budget": None},
+              {"month": date(2026, 8, 1), "spent": 120.0, "budget": None},
+              {"month": date(2026, 9, 1), "spent": 95.0, "budget": 100.0}]
+    assert charts.months_trend(points, "t") == b"png"
+    [ax] = figs[0].axes
+    charts.plt.close(figs[0])
+    [line] = ax.lines
+    assert [None if math.isnan(y) else y for y in line.get_ydata()] == [None, None, 100.0]
+    assert [t.get_text() for t in ax.texts] == ["£120", "£95.00"]           # no label for July
+    assert charts.months_trend(points[:1], "t") is None                     # nothing but a gap
+
+
+@pytest.fixture
+def trend(shop, telegram, monkeypatch):
+    """Sends September's charts, in October, and gives what the trend chart was asked to draw."""
+    drawn = []
+    monkeypatch.setattr(bg, "today_london", lambda: MID_OCT)
+    monkeypatch.setattr(charts, "months_trend", lambda points, title: drawn.append((points, title)))
+
+    def send():
+        monthly_summary.send_month_charts(monthly_summary.get_month_stats("2026-09"),
+                                          bg.month_budgets(month=date(2026, 9, 1)))
+        [(points, title)] = drawn
+        return [(p["month"].month, p["spent"], p.get("budget")) for p in points], title
+    return send
+
+
+def test_the_monthly_trend_sets_budgeted_spending_against_each_months_budgets(shop, trend):
+    _budget_since(shop, "Shopping", 100, "2026-08-01")
+    _budget_since(shop, "Shopping", 150, "2026-09-05")
+    _budget_since(shop, "Shopping", 180, "2026-10-02")                      # today's, not September's
+    points, title = trend()
+    assert points == [(4, 0.0, None), (5, 0.0, None), (6, 0.0, None), (7, 90.0, None),
+                      (8, 120.0, 100.0), (9, 95.0, 150.0)]                  # not September's £50 of Food & Drink
+    assert title == "Spending in budgeted categories, the last six months"
+
+
+@pytest.mark.parametrize("budget_today", [False, True])
+def test_the_monthly_trend_is_all_spending_when_none_of_its_months_had_a_budget(shop, trend, budget_today):
+    if budget_today:
+        _budget_since(shop, "Shopping", 180, "2026-10-02")
+    points, title = trend()
+    assert points == [(4, 0.0, None), (5, 0.0, None), (6, 0.0, None), (7, 90.0, None),
+                      (8, 120.0, None), (9, 145.0, None)]
+    assert title == "Spending, the last six months"
+
+
 # ── the agent: reading budgets, and proposing one ─────────────────────────────
 
 def test_the_agent_reads_budgets_through_its_own_login(shop):
-    bg.set_budget(_pid(shop, "Shopping"), 50)
+    _budget_since(shop, "Shopping", 50, "2026-01-10")
     out = agent_tools.get_budgets({"month": "2026-10-01"})
     [b] = out["budgets"]
     assert (b["category"], b["budget"], b["spent"], b["status"]) == ("Shopping", 50.0, 60.0, "over")
     assert {n["category"] for n in out["no_budget"]} == {"Food & Drink"}
 
 
+def test_the_agents_login_reads_a_past_months_own_budget(shop, monkeypatch, caplog):
+    monkeypatch.setattr(bg, "today_london", lambda: MID_OCT)
+    _budget_since(shop, "Shopping", 50, "2026-09-05")
+    _budget_since(shop, "Shopping", 80, "2026-10-02")
+
+    def budget(month):
+        [b] = agent_tools.get_budgets({"month": month})["budgets"]
+        return b["budget"]
+
+    assert (budget("2026-09-01"), budget("2026-10-01")) == (50.0, 80.0)
+    assert "Past budgets not read" not in caplog.text
+    # A login the server hasn't granted the view yet: today's budgets, and a line in the log.
+    shop.execute(f"REVOKE SELECT ON budget_history FROM {AGENT_ROLE}")
+    assert budget("2026-09-01") == 80.0
+    assert "Past budgets not read" in caplog.text and "InsufficientPrivilege" in caplog.text
+
+
 def test_without_budgets_the_agent_is_told_where_they_are_set(shop):
     assert "Budget page" in agent_tools.get_budgets({})["note"]
+
+
+def test_the_agent_is_told_when_only_the_past_month_had_no_budgets(shop, monkeypatch):
+    monkeypatch.setattr(bg, "today_london", lambda: MID_OCT)
+    _budget_since(shop, "Shopping", 80, "2026-10-02")
+    out = agent_tools.get_budgets({"month": "2026-09-01"})
+    assert out["budgets"] == []
+    assert "no budgets in September 2026" in out["note"] and "call again without a month" in out["note"]
+    assert "No budgets are set yet" not in out["note"]
+    assert "note" not in agent_tools.get_budgets({})
 
 
 def test_a_proposal_changes_nothing_and_rides_on_the_answer(shop):

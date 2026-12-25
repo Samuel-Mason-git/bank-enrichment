@@ -20,7 +20,7 @@ TABLES = {
     "prompt_versions", "app_settings", "budgets", "budget_alerts", "unusual_payment_alerts", "subscription_alerts",
 }
 VIEWS = {"transactions", "transaction_current", "transaction_roles", "transaction_lines", "needs_context", "needs_label",
-         "quick_categories", "classifier_errors", "taxonomy_moves"}
+         "quick_categories", "classifier_errors", "taxonomy_moves", "budget_history"}
 
 # The columns the old DuckDB transactions table had, minus processed_at,
 # which nothing read. The view offers every one of them, under the same names.

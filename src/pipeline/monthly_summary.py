@@ -135,16 +135,18 @@ def last_months_spend(first: date, months: int = 6) -> list[dict]:
 
 def send_month_charts(stats: dict, standing) -> None:
     """After the newest month's text: spend by category, the month's budget
-    bars, and the last six months. Best-effort, newest month only."""
+    bars, and the last six months: spending in the budgeted categories against
+    each month's budgets, as on the Budget page, or all spending if none of
+    them had a budget. Best-effort, newest month only."""
     import telegram_charts as charts
     first = date.fromisoformat(f"{stats['month']}-01")
-    trend = last_months_spend(first)
-    for p in trend:
-        p["budget"] = standing.budgeted if standing.statuses else None
+    trend, title = bg.history(6, end=first), "Spending in budgeted categories, the last six months"
+    if not any(p["budget"] for p in trend):
+        trend, title = last_months_spend(first), "Spending, the last six months"
     budget_messages.send_charts(
         charts.spend_by_category(stats["spend_by_category"], f"Spending, {first:%B %Y}"),
         charts.budget_bars(standing, "Budgets") if standing.statuses else None,
-        charts.months_trend(trend, "Spending, the last six months"),
+        charts.months_trend(trend, title),
     )
 
 

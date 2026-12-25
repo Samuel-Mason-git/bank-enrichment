@@ -119,3 +119,11 @@ def row(con, txn_id: str) -> dict | None:
 
 def now() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def date_budget_changes(con, when, since=0):
+    """Make the recorded budget changes after change `since` look as if they were made at `when`, so a past month
+    can have a budget. Returns the last change's id, to pass as `since` for the next ones."""
+    con.execute("UPDATE settings_changes SET changed_at = %s WHERE table_name = 'budgets' AND change_id > %s",
+                [when, since])
+    return con.execute("SELECT COALESCE(max(change_id), 0) FROM settings_changes").fetchone()[0]

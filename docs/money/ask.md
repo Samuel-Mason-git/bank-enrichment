@@ -13,8 +13,9 @@ resort, one read-only SQL query. On the dashboard, **Show workings** under each 
 it used, what it asked for and what came back, so any figure can be checked.
 
 - **Read-only, by login.** It reads through its own database login, `bank_enrichment_agent`, which can
-  see only the `transaction_roles` view, subscriptions and the category tables (granted in
-  `sql/postgres/schema.sql`) and can't write anything. Without that login, Ask is off.
+  see only the `transaction_roles` and `transaction_lines` views, subscriptions, the category tables, and
+  your budgets now and in past months (granted in `sql/postgres/schema.sql`), and can't write anything.
+  Without that login, Ask is off.
 - **A daily limit**, set on the Settings page ($0.30 to begin with), shared by the dashboard and
   Telegram. A typical question costs well under $0.01.
 - **Nothing you ask is kept.** Each call's cost, tokens and timing are recorded (the AI usage page), but

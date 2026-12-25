@@ -75,6 +75,6 @@ anything: those settings live in `config/.env`, and the setup command writes the
 - **Live database:** the one the app reads. Shown with its host, port and name. The password isn't shown.
 - **Bronze copy:** optional, off by default. Shows its kind (folder or bucket), where it goes, how many copies
   are kept, and when the last one went. A test button runs the same checks the setup command does. See
-  [Backups](../data/backups.md#a-daily-copy-somewhere-else).
+  [Backups](../data/backups.md#a-bronze-copy-somewhere-else).
 - **Silver:** not in use yet. When it is, it lives in a schema in the live database.
 
