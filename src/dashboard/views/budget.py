@@ -178,8 +178,23 @@ def _history_chart() -> None:
     st.plotly_chart(fig, width="stretch", key="budget_history")
 
 
+def _fill_boxes(rows: list[dict]) -> None:
+    """Put each category's stored amount in its box, and remember it: only a box that differs from what it was
+    filled from is the user's edit. A box they haven't edited follows a budget changed elsewhere, e.g. on
+    Telegram; one they have keeps their amount. Written only when the stored amount has changed: writing a box
+    replaces what is in the browser, typed but not saved yet."""
+    for r in rows:
+        key, start, stored = f"budget_{r['parent_id']}", f"budget_from_{r['parent_id']}", float(r["budget"] or 0)
+        if key not in st.session_state or (st.session_state.get(start) != stored and not _edited(r["parent_id"])):
+            st.session_state[key] = st.session_state[start] = stored
+
+
+def _edited(parent_id: int) -> bool:
+    value, start = (st.session_state.get(f"{k}_{parent_id}") or 0 for k in ("budget", "budget_from"))
+    return round(value, 2) != round(start, 2)
+
+
 def _edit_budgets(mb: bg.MonthBudgets) -> None:
-    current = {s.parent_id: s for s in mb.statuses}
     rows = [{"parent_id": s.parent_id, "category": s.category, "spent": s.spent, "budget": s.budget,
              "suggested": None} for s in mb.statuses]
     rows += [{"parent_id": u["parent_id"], "category": u["category"], "spent": u["spent"], "budget": None,
@@ -196,6 +211,7 @@ def _edit_budgets(mb: bg.MonthBudgets) -> None:
             st.session_state[f"budget_{r['parent_id']}"] = float(r["suggested"])
         st.rerun()
 
+    _fill_boxes(rows)
     with st.form("budget_form"):
         st.caption("A monthly amount per category; 0 for none. It counts from this month on: past months keep the "
                    "budgets they had. Suggestions are the average of your last three full months, rounded up to £10.")
@@ -204,29 +220,29 @@ def _edit_budgets(mb: bg.MonthBudgets) -> None:
             name.markdown(f"**{r['category']}**")
             spent.caption(f"{_fmt(r['spent'])} spent in {mb.month:%B}"
                           + (f" · suggested {_fmt(r['suggested'])}" if r["suggested"] and not r["budget"] else ""))
-            key = f"budget_{r['parent_id']}"
-            if key not in st.session_state:
-                st.session_state[key] = float(r["budget"] or 0)
-            box.number_input(f"Budget for {r['category']}", key=key, min_value=0.0, max_value=float(bg.MAX_BUDGET),
-                             step=10.0, format="%.0f", label_visibility="collapsed")
+            box.number_input(f"Budget for {r['category']}", key=f"budget_{r['parent_id']}", min_value=0.0,
+                             max_value=float(bg.MAX_BUDGET), step=10.0, format="%.0f", label_visibility="collapsed")
         if st.form_submit_button("Save budgets", type="primary"):
             changed, problems = 0, []
             for r in rows:
+                if not _edited(r["parent_id"]):
+                    continue
                 value = float(st.session_state[f"budget_{r['parent_id']}"] or 0)
-                had = current.get(r["parent_id"])
+                had = bg.current_budget(r["parent_id"])     # read now: the page's figures can be a minute old
                 try:
                     if value <= 0 and had:
                         bg.clear_budget(r["parent_id"])
                         changed += 1
-                    elif value > 0 and (not had or round(value, 2) != round(had.budget, 2)):
+                    elif value > 0 and (not had or round(value, 2) != round(had, 2)):
                         bg.set_budget(r["parent_id"], value)
                         changed += 1
+                    st.session_state[f"budget_from_{r['parent_id']}"] = value
                 except bg.BudgetError as e:
                     problems.append(f"{r['category']}: {e}")
+            st.cache_data.clear()   # even with a problem: the others were saved, and old figures would refill them
             for p in problems:
                 st.error(p)
             if not problems:
-                st.cache_data.clear()
                 st.session_state["budget_saved"] = changed
                 st.rerun()
     if "budget_saved" in st.session_state:

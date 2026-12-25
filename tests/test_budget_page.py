@@ -5,6 +5,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 import budgets as bg
@@ -117,6 +118,102 @@ def test_saving_while_looking_at_a_past_month_changes_this_months_budgets(shop, 
         at.number_input(key=f"budget_{shopping}").set_value(amount)
         _save(at)
         assert bg.current_budget(shopping) == saved
+
+
+# A budget changed elsewhere (on Telegram, say) while the page is open. The page keeps its figures for a minute,
+# so each is tried with the page still on the old ones, and once it has the new ones.
+
+@pytest.fixture(params=["old figures", "new figures"])
+def open_page(shop, monkeypatch, request):
+    """Opens the page, makes a change elsewhere, edits some boxes and saves. Gives the page afterwards."""
+    def go(elsewhere, edits):
+        st.cache_data.clear()
+        at = _budget_page(monkeypatch)
+        elsewhere()
+        if request.param == "new figures":
+            st.cache_data.clear()
+        for name, amount in edits.items():
+            at.number_input(key=f"budget_{_pid(shop, name)}").set_value(amount)
+        _save(at)
+        return at
+    return go
+
+
+def _budgets(shop):
+    return {name: bg.current_budget(_pid(shop, name)) for name in ("Food & Drink", "Shopping")}
+
+
+def _boxes(at, shop):
+    return {name: at.number_input(key=f"budget_{_pid(shop, name)}").value for name in ("Food & Drink", "Shopping")}
+
+
+def _saved(at):
+    return [s.value for s in at.success]
+
+
+def test_a_budget_changed_elsewhere_survives_saving_another(shop, open_page):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.set_budget(food, 300), {"Shopping": 90.0})
+    assert _budgets(shop) == _boxes(at, shop) == {"Food & Drink": 300.0, "Shopping": 90.0}
+    assert _saved(at) == ["Saved 1 change."]
+    _save(at)                                               # what the boxes were filled from is what's stored
+    assert _budgets(shop) == {"Food & Drink": 300.0, "Shopping": 90.0} and _saved(at) == ["Nothing had changed."]
+
+
+def test_a_budget_added_elsewhere_is_not_deleted(shop, open_page):
+    at = open_page(lambda: bg.set_budget(_pid(shop, "Food & Drink"), 300), {"Shopping": 90.0})
+    assert _budgets(shop) == _boxes(at, shop) == {"Food & Drink": 300.0, "Shopping": 90.0}
+
+
+def test_a_budget_removed_elsewhere_stays_removed(shop, open_page):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.clear_budget(food), {"Shopping": 90.0})
+    assert _budgets(shop) == {"Food & Drink": None, "Shopping": 90.0}
+    assert _boxes(at, shop) == {"Food & Drink": 0.0, "Shopping": 90.0}
+
+
+@pytest.mark.parametrize("mine, stored, saved", [(250.0, 250.0, "Saved 1 change."), (0.0, None, "Saved 1 change."),
+                                                 (300.0, 300.0, "Nothing had changed.")])
+def test_the_users_own_edit_wins_over_a_change_elsewhere(shop, open_page, mine, stored, saved):
+    food = _pid(shop, "Food & Drink")
+    bg.set_budget(food, 200)
+    at = open_page(lambda: bg.set_budget(food, 300), {"Food & Drink": mine})
+    assert _budgets(shop)["Food & Drink"] == stored and _boxes(at, shop)["Food & Drink"] == mine
+    assert _saved(at) == [saved]
+
+
+def test_a_rerun_leaves_the_boxes_in_the_browser_alone(shop, monkeypatch):
+    """An amount typed but not saved is known only to the browser until the form is sent, so changing the month
+    mustn't write the boxes again."""
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch, month=date(2026, 9, 1))
+    assert not at.number_input(key=f"budget_{_pid(shop, 'Shopping')}").proto.set_value
+
+
+def test_filled_in_suggestions_are_saved(shop, monkeypatch):
+    bg.set_budget(_pid(shop, "Food & Drink"), 200)
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch)
+    at.button(key="budget_fill_suggestions").click().run()
+    assert _boxes(at, shop) == {"Food & Drink": 200.0, "Shopping": 110.0}
+    assert _budgets(shop)["Shopping"] is None               # not until it's saved
+    _save(at)
+    assert _budgets(shop) == {"Food & Drink": 200.0, "Shopping": 110.0}
+    assert _saved(at) == ["Saved 1 change."]
+
+
+def test_a_problem_with_one_amount_keeps_the_others_that_were_saved(shop, monkeypatch):
+    st.cache_data.clear()
+    at = _budget_page(monkeypatch)
+    for name, amount in (("Food & Drink", 0.5), ("Shopping", 90.0)):          # a budget is at least £1
+        at.number_input(key=f"budget_{_pid(shop, name)}").set_value(amount)
+    _save(at)
+    assert any("Food & Drink" in e.value for e in at.error)
+    at.run()
+    assert _budgets(shop) == {"Food & Drink": None, "Shopping": 90.0}
+    assert _boxes(at, shop) == {"Food & Drink": 0.5, "Shopping": 90.0}        # the bad one is still there to fix
 
 
 def test_the_six_month_chart_has_a_gap_where_there_is_nothing_to_compare(shop, monkeypatch):

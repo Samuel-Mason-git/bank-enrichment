@@ -18,7 +18,7 @@ A budget is a monthly amount for one spending category, for example Food & Drink
 - A charge goes in the category of the subscription's latest classified payment. Subscriptions don't store one; the Subscriptions page says under each which budget it counts in, or why it is in none.
 
 **The Budget page** (top bar, beside Ask):
-- Set a monthly amount per category. Categories without one get a suggestion: the average of your last three full months, rounded up to £10. Setting a budget to 0 removes it.
+- Set a monthly amount per category. Categories without one get a suggestion: the average of your last three full months, rounded up to £10. Setting a budget to 0 removes it. Saving changes only the amounts you edited, so a budget set on Telegram while the page is open is kept.
 - Summary cards: budgeted, spent, left, where the month is heading and, when subscriptions are still expected, what is still due.
 - A bar per category on a fixed 0–100% scale, so they compare directly. Fixed costs come first: solid slate once paid, hatched while still due. Other spending follows. A category that is, or will be, over its budget is red and labelled with by how much. The solid line is where you'd be if your other spending were spread evenly through the month. The dashed line is the budget. Telegram draws the same bars.
 - A "Before payday" section: what is still expected to go out before your next payday, from the median of your last three pay cycles, with the subscriptions due before then. It needs three complete cycles.
