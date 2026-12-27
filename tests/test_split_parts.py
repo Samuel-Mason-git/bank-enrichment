@@ -1,5 +1,5 @@
 """The split payments' lines, as the dashboard's category pages count them. The rows are the ones transaction_lines
-gives for the same split payments (id, line_no, amount, llm_category, llm_subcategory, role), read from split_events
+gives for the same split payments (id, line_no, amount, llm_category, llm_subcategory, role), plus each line's own note, read from split_events
 without reading the transaction_lines view. An unsplit payment has no rows here, and a split that was cleared
 has none either."""
 import ast
@@ -9,7 +9,7 @@ from pathlib import Path
 import split_store
 from tests.local_helpers import ensure_category, insert_transaction, label
 
-_COLUMNS = ["id", "line_no", "amount", "llm_category", "llm_subcategory", "role"]
+_COLUMNS = ["id", "line_no", "amount", "llm_category", "llm_subcategory", "role", "part_context"]
 
 
 def _split_event(db, txn_id, lines):
@@ -81,13 +81,13 @@ def test_split_payments_return_the_rows_transaction_lines_gives(db):
     assert cols == _COLUMNS
     assert [[r[0], r[1], float(r[2]), r[3], r[4], r[5]] for r in rows] == [list(r) for r in from_view]
     assert [list(r) for r in rows] == [
-        ["ref", 1, 10.0, "Shopping", "Clothing", "spend"],
-        ["ref", 2, 20.0, "Shopping", "Gifts", "saving"],
-        ["rent", 1, -600.0, "Bills & Utilities", None, "spend"],
-        ["rent", 2, -350.0, "Transport", "Fuel", "spend"],
-        ["tesco", 1, -20.0, "Personal Care & Consumables", "Toiletries", "spend"],
-        ["tesco", 2, -10.0, "Food & Drink", "Coffee Shops", "spend"],
-        ["tesco", 3, -20.0, "Food & Drink", "Groceries", "spend"],
+        ["ref", 1, 10.0, "Shopping", "Clothing", "spend", None],
+        ["ref", 2, 20.0, "Shopping", "Gifts", "saving", None],
+        ["rent", 1, -600.0, "Bills & Utilities", None, "spend", None],
+        ["rent", 2, -350.0, "Transport", "Fuel", "spend", None],
+        ["tesco", 1, -20.0, "Personal Care & Consumables", "Toiletries", "spend", None],
+        ["tesco", 2, -10.0, "Food & Drink", "Coffee Shops", "spend", None],
+        ["tesco", 3, -20.0, "Food & Drink", "Groceries", "spend", None],
     ]
 
 
@@ -117,3 +117,14 @@ def test_read_split_parts_sql_never_names_transaction_lines():
            if isinstance(n, ast.Constant) and isinstance(n.value, str) and n is not docstring]
     assert any("split_events" in s for s in sql), "expected the SQL to read split_events"
     assert not any("transaction_lines" in s for s in sql)
+
+
+def test_each_line_brings_its_own_note(db):
+    _seed(db)
+    parent, _ = ensure_category(db, "Food & Drink", "Groceries")
+    insert_transaction(db, "noted", amount=-8.0, description="Shop", merchant_name="Shop",
+                       created_at="2026-08-06 09:00:00")
+    _split_event(db, "noted", [{"parent_id": parent, "subcategory_id": None, "pence": 500, "context": "Kombucha"},
+                               {"parent_id": parent, "subcategory_id": None, "pence": 300, "context": ""}])
+    _, rows = split_store.read_split_parts()
+    assert [(r[1], r[6]) for r in rows if r[0] == "noted"] == [(1, "Kombucha"), (2, None)]

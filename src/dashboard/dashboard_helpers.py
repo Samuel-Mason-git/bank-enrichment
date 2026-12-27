@@ -468,7 +468,8 @@ def expand_split_rows(payments: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFra
     """One row per part of each payment. A split payment's own row is replaced by one row per line of
     its split, with that line's amount, category and role; every other payment keeps its one row.
     The category pages read this, so a split counts by its parts. `parts` has the split lines:
-    id, line_no, amount, llm_category, llm_subcategory, role. Unsplit rows get line_no 0."""
+    id, line_no, amount, llm_category, llm_subcategory, role, and optionally part_context, which becomes the line's
+    user_context where it's set. Unsplit rows get line_no 0."""
     payments = payments.assign(line_no=0)
     if parts.empty:
         return payments
@@ -477,6 +478,12 @@ def expand_split_rows(payments: pd.DataFrame, parts: pd.DataFrame) -> pd.DataFra
     base = payments[payments["id"].isin(split_ids)].drop(
         columns=["amount", "llm_category", "llm_subcategory", "role", "line_no"])
     expanded = base.merge(parts, on="id", how="inner")
+    if "part_context" in expanded.columns:
+        # Each line's own note ("Kombucha", "Tissues and lemsip"), or the payment's where a line has none.
+        own = expanded.pop("part_context")
+        if "user_context" in expanded.columns:
+            own = own.where(own.notna(), expanded["user_context"])
+        expanded["user_context"] = own
     return pd.concat([unsplit, expanded], ignore_index=True)
 
 

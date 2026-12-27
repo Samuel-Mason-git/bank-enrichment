@@ -46,3 +46,18 @@ def test_the_payment_details_come_along_to_every_line():
     ])
     rows = expand_split_rows(_payments(), parts)
     assert set(rows[rows["id"] == "tesco"]["merchant_name"]) == {"Tesco"}
+
+
+def test_each_line_shows_its_own_note_or_else_the_payments():
+    payments = _payments().assign(user_context=["Split: kombucha, tissues", "Rent"])
+    parts = pd.DataFrame([
+        {"id": "tesco", "line_no": 1, "amount": -20.0, "llm_category": "Food & Drink",
+         "llm_subcategory": "Soft Drinks", "role": "spend", "part_context": "Kombucha"},
+        {"id": "tesco", "line_no": 2, "amount": -30.0, "llm_category": "Food & Drink",
+         "llm_subcategory": "Groceries", "role": "spend", "part_context": None},
+    ])
+    rows = expand_split_rows(payments, parts)
+    tesco = rows[rows["id"] == "tesco"].sort_values("line_no")
+    assert list(tesco["user_context"]) == ["Kombucha", "Split: kombucha, tissues"]
+    assert "part_context" not in rows.columns
+    assert list(rows[rows["id"] == "rent"]["user_context"]) == ["Rent"]

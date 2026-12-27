@@ -429,10 +429,22 @@ def match_existing(client: anthropic.Anthropic, transactions: list[dict], subcat
         _warn_if_truncated(response, "Pass 0", len(transactions))
         raw = llm_calls.response_text(response)
         results = _parsed(raw, len(transactions))
+        # Pass 0 only matches against what exists: a pair that isn't in the taxonomy
+        # (the model naming a subcategory as its own parent, say) would otherwise be
+        # created by the upserts after it, skipping the new-category card. Such a
+        # transaction is left unmatched for Passes 1 and 2 instead.
+        known = {(s["parent_name"].strip().lower(), s["name"].strip().lower()): (s["parent_name"], s["name"])
+                 for s in subcategories}
         matched = {}
         for r in results:
-            if r.get("category") and r.get("subcategory"):
-                matched[r["id"]] = {"category": r["category"], "subcategory": r["subcategory"]}
+            if not (r.get("category") and r.get("subcategory")):
+                continue
+            pair = known.get((str(r["category"]).strip().lower(), str(r["subcategory"]).strip().lower()))
+            if pair is None:
+                log.warning(f"  Pass 0 named {r['category']!r} / {r['subcategory']!r} for {r.get('id')}, "
+                            f"which isn't in the taxonomy; left for Passes 1 and 2")
+                continue
+            matched[r["id"]] = {"category": pair[0], "subcategory": pair[1]}
         return matched
     except Exception as e:
         log.error(f"Pass 0 LLM error: {e}")

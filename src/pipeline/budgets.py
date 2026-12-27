@@ -7,7 +7,8 @@ connection to use).
 Only spend categories can have a budget. What counts against one is the
 category's outgoing spend-role money, exactly as the Overview counts spend:
 transfers, pot moves and refunds never use up a budget. Budgets run per
-calendar month, London time.
+calendar month, London time. A past month is judged on the budgets it had: one set
+or changed during a month counts for the whole of that month and the ones after.
 
 Fixed costs: payments to your confirmed subscriptions (rent included, if it
 is one) are known in advance, so they are kept apart from the rest. A budget
@@ -22,15 +23,20 @@ the 1st doesn't set them off.
 
 Kept free of pandas: the worker runs it."""
 import calendar
+import logging
 import math
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+import psycopg
+
 import app_settings
 import outgoings
 from database_functions import get_con, get_setting, set_setting
+
+log = logging.getLogger(__name__)
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -410,6 +416,36 @@ def over_label(s: BudgetStatus) -> tuple[str, str] | None:
     return None
 
 
+def budgets_by_month(months: list[date], today: date | None = None, con=None) -> dict[date, dict[int, float]]:
+    """The budgets in force in each month (1sts): {month: {parent_id: amount}}. This month (and any later one)
+    has today's. A past month has what it ended with, from the record of every change (budget_history), so a
+    budget set since doesn't reach back into it. Only categories that are still spending ones count.
+
+    The dashboard can be running newer code than the server, which makes the view on start: until it's there,
+    past months get today's budgets."""
+    con = con or get_con()
+    this_month = month_start(today or today_london())
+    live = {c["id"] for c in spend_categories(con)}
+    now = {r["parent_id"]: float(r["monthly_amount"])
+           for r in _rows(con, "SELECT parent_id, monthly_amount FROM budgets") if r["parent_id"] in live}
+    if all(m >= this_month for m in months):
+        return {m: now for m in months}
+    try:
+        changes = _rows(con, "SELECT parent_id, month, monthly_amount FROM budget_history ORDER BY change_id")
+    except (psycopg.errors.UndefinedTable, psycopg.errors.InsufficientPrivilege) as e:
+        log.warning(f"Past budgets not read, so past months get today's: {type(e).__name__}: {e}")
+        return {m: now for m in months}
+    out = {}
+    for m in months:
+        if m >= this_month:
+            out[m] = now
+            continue
+        latest = {c["parent_id"]: c["monthly_amount"] for c in changes
+                  if c["month"] <= m and c["parent_id"] in live}
+        out[m] = {pid: float(amount) for pid, amount in latest.items() if amount is not None}
+    return out
+
+
 def month_budgets(month: date | None = None, today: date | None = None, con=None,
                   spend: dict[tuple[date, str], Decimal] | None = None,
                   fixed: tuple[list[dict], dict] | None = None) -> MonthBudgets:
@@ -426,8 +462,7 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
     day = today.day if current else (days if first < month_start(today) else 0)
 
     categories = {c["id"]: c["name"] for c in spend_categories(con)}
-    budgets = {r["parent_id"]: float(r["monthly_amount"])
-               for r in _rows(con, "SELECT parent_id, monthly_amount FROM budgets")}
+    budgets = budgets_by_month([first], today, con)[first]
     if spend is None:
         spend = spend_by_month(add_months(first, -SUGGEST_MONTHS), last, con)
     spent = _spent_in(spend, first, last)
@@ -464,28 +499,28 @@ def month_budgets(month: date | None = None, today: date | None = None, con=None
 
 
 def history(months: int = 6, today: date | None = None, con=None,
-            spend: dict[tuple[date, str], Decimal] | None = None) -> list[dict]:
-    """Spend in budgeted categories per month, the last `months` up to this one,
-    against today's budgets (budgets aren't kept per month). One read for all
-    the months together, unless `spend` (a spend_by_month result covering them) is given."""
+            spend: dict[tuple[date, str], Decimal] | None = None, end: date | None = None) -> list[dict]:
+    """Spend in budgeted categories per month, the last `months` up to `end`'s (default: this one), against the
+    budgets each month had. A month with no budgets has None for its budget, and its spend is that of today's
+    budgeted categories, so there is still something to compare with; with none today either, its spend is None
+    too. One read for all the months together, unless `spend` (a spend_by_month result covering them) is given."""
     con = con or get_con()
     today = today or today_london()
-    budgets = {r["name"]: float(r["monthly_amount"]) for r in _rows(con, """
-        SELECT p.name, b.monthly_amount FROM budgets b JOIN parent_categories p ON p.id = b.parent_id
-        WHERE p.archived_at IS NULL""")}
-    first = add_months(month_start(today), -(months - 1))
-    last = month_end(month_start(today))
+    names = {c["id"]: c["name"] for c in spend_categories(con)}
+    this_month = month_start(today)
+    last = month_start(end or today)
+    first = add_months(last, -(months - 1))
+    starts = [add_months(first, i) for i in range(months)]
+    budgets = {m: {names[pid]: amount for pid, amount in b.items()}
+               for m, b in budgets_by_month([*starts, this_month], today, con).items()}
     if spend is None:
-        spend = spend_by_month(first, last, con)
-    by_month: dict[date, Decimal] = {}
-    for (m, category), amount in spend.items():
-        if category in budgets and first <= m <= last:
-            by_month[m] = by_month.get(m, Decimal(0)) + amount
+        spend = spend_by_month(first, month_end(last), con)
     out = []
-    for i in range(months):
-        m = add_months(first, i)
-        out.append({"month": m, "spent": round(float(by_month.get(m, Decimal(0))), 2),
-                    "budget": round(sum(budgets.values()), 2)})
+    for m in starts:
+        counted = budgets[m] or budgets[this_month]
+        spent = sum((spend.get((m, category), Decimal(0)) for category in counted), Decimal(0))
+        out.append({"month": m, "spent": round(float(spent), 2) if counted else None,
+                    "budget": round(sum(budgets[m].values()), 2) if budgets[m] else None})
     return out
 
 

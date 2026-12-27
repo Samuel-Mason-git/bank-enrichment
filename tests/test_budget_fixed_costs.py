@@ -8,7 +8,7 @@ import outgoings as og
 import subscriptions
 import telegram_charts as charts
 from tests.local_helpers import insert_transaction
-from tests.test_budgets import _pid, shop, telegram  # noqa: F401  (fixtures)
+from tests.test_budgets import _budget_since, _pid, shop, telegram  # noqa: F401  (fixtures)
 from tests.test_finance_agent import agent_db, money  # noqa: F401  (fixtures the shop fixture needs)
 
 EARLY_OCT = date(2026, 10, 5)
@@ -136,7 +136,7 @@ def test_an_unbudgeted_charge_is_listed_apart(shop):
 
 def test_a_past_month_has_nothing_due(shop):
     _fixed(shop)
-    bg.set_budget(_pid(shop, "Shopping"), 200)
+    _budget_since(shop, "Shopping", 200, "2026-01-10")
     [s] = bg.month_budgets(month=date(2026, 9, 1), today=EARLY_OCT).statuses
     assert (s.fixed_paid, s.due) == (70.0, 0.0)
 
@@ -144,7 +144,7 @@ def test_a_past_month_has_nothing_due(shop):
 def test_the_agent_login_can_work_out_fixed_costs(shop):
     import agent_tools
     _fixed(shop)
-    bg.set_budget(_pid(shop, "Shopping"), 200)
+    _budget_since(shop, "Shopping", 200, "2026-01-10")
     [b] = agent_tools.get_budgets({"month": "2026-10-01"})["budgets"]
     assert "still_due" in b and b["fixed_costs_paid"] > 0
 

@@ -128,18 +128,20 @@ def spend_by_category(rows: list[dict], title: str, limit: int = 10, subtitle: s
 
 
 def months_trend(points: list[dict], title: str) -> bytes | None:
-    """Spend per month as bars, with the budget as a line when there is one.
-    points: [{"month": date, "spent", "budget"}]."""
+    """Spend per month as bars, with each month's budget as a line; a month without one leaves a gap,
+    as does one whose spend is None (nothing to show). points: [{"month": date, "spent", "budget"}]."""
     if not points or not any(p["spent"] for p in points):
         return None
     labels = [p["month"].strftime("%b") for p in points]
     fig, ax = plt.subplots(figsize=(WIDTH, 3.2))
-    bars = ax.bar(labels, [p["spent"] for p in points], color=PACE, width=0.6)
-    budget = [p.get("budget") or 0 for p in points]
-    if any(budget):
-        ax.plot(labels, budget, color=RED, linewidth=1.6, linestyle="--", label="Budget (today's)")
+    bars = ax.bar(labels, [p["spent"] or 0 for p in points], color=PACE, width=0.6)
+    budget = [p.get("budget") or float("nan") for p in points]
+    if any(p.get("budget") for p in points):
+        ax.plot(labels, budget, color=RED, linewidth=1.6, linestyle="--", marker="o", markersize=3, label="Budget")
         ax.legend(frameon=False, fontsize=8, loc="upper left")
     for b, p in zip(bars, points):
+        if p["spent"] is None:
+            continue
         ax.text(b.get_x() + b.get_width() / 2, b.get_height(), _money(p["spent"]),
                 ha="center", va="bottom", fontsize=8, color=INK)
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"£{v:,.0f}"))
