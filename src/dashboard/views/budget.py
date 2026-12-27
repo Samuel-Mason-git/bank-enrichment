@@ -4,8 +4,8 @@ and the Ask agent, so every figure matches.
 
 Spent counts as the Overview counts spend (outgoing spend-role money): pot
 moves, transfers and refunds never use up a budget, and unclassified spending
-counts once it's classified. Budgets apply to every month; the month picker
-only changes which month you're looking at. Subscriptions are shown as fixed
+counts once it's classified. A past month is shown against the budgets it had;
+setting one changes this month and the ones after. Subscriptions are shown as fixed
 costs: paid, and still due this month."""
 import html
 from datetime import date, timedelta
@@ -170,15 +170,31 @@ def _history_chart() -> None:
     fig = go.Figure()
     fig.add_bar(x=labels, y=[p["spent"] for p in points], name="Spent", marker_color=PACE,
                 hovertemplate="%{x}<br>£%{y:,.2f}<extra></extra>")
-    fig.add_scatter(x=labels, y=[p["budget"] for p in points], name="Budget (today's)", mode="lines",
-                    line={"color": RED, "dash": "dash"})
+    fig.add_scatter(x=labels, y=[p["budget"] for p in points], name="Budget", mode="lines+markers",
+                    line={"color": RED, "dash": "dash"}, connectgaps=False,
+                    hovertemplate="%{x}<br>Budget £%{y:,.2f}<extra></extra>")
     fig.update_layout(height=320, margin={"t": 30, "b": 10, "l": 10, "r": 10}, yaxis_tickprefix="£",
                       legend={"orientation": "h", "y": 1.12})
     st.plotly_chart(fig, width="stretch", key="budget_history")
 
 
+def _fill_boxes(rows: list[dict]) -> None:
+    """Put each category's stored amount in its box, and remember it: only a box that differs from what it was
+    filled from is the user's edit. A box they haven't edited follows a budget changed elsewhere, e.g. on
+    Telegram; one they have keeps their amount. Written only when the stored amount has changed: writing a box
+    replaces what is in the browser, typed but not saved yet."""
+    for r in rows:
+        key, start, stored = f"budget_{r['parent_id']}", f"budget_from_{r['parent_id']}", float(r["budget"] or 0)
+        if key not in st.session_state or (st.session_state.get(start) != stored and not _edited(r["parent_id"])):
+            st.session_state[key] = st.session_state[start] = stored
+
+
+def _edited(parent_id: int) -> bool:
+    value, start = (st.session_state.get(f"{k}_{parent_id}") or 0 for k in ("budget", "budget_from"))
+    return round(value, 2) != round(start, 2)
+
+
 def _edit_budgets(mb: bg.MonthBudgets) -> None:
-    current = {s.parent_id: s for s in mb.statuses}
     rows = [{"parent_id": s.parent_id, "category": s.category, "spent": s.spent, "budget": s.budget,
              "suggested": None} for s in mb.statuses]
     rows += [{"parent_id": u["parent_id"], "category": u["category"], "spent": u["spent"], "budget": None,
@@ -195,37 +211,38 @@ def _edit_budgets(mb: bg.MonthBudgets) -> None:
             st.session_state[f"budget_{r['parent_id']}"] = float(r["suggested"])
         st.rerun()
 
+    _fill_boxes(rows)
     with st.form("budget_form"):
-        st.caption("A monthly amount per category; 0 for none. Suggestions are the average of your last three "
-                   "full months, rounded up to £10.")
+        st.caption("A monthly amount per category; 0 for none. It counts from this month on: past months keep the "
+                   "budgets they had. Suggestions are the average of your last three full months, rounded up to £10.")
         for r in rows:
             name, spent, box = st.columns([3, 2, 2])
             name.markdown(f"**{r['category']}**")
             spent.caption(f"{_fmt(r['spent'])} spent in {mb.month:%B}"
                           + (f" · suggested {_fmt(r['suggested'])}" if r["suggested"] and not r["budget"] else ""))
-            key = f"budget_{r['parent_id']}"
-            if key not in st.session_state:
-                st.session_state[key] = float(r["budget"] or 0)
-            box.number_input(f"Budget for {r['category']}", key=key, min_value=0.0, max_value=float(bg.MAX_BUDGET),
-                             step=10.0, format="%.0f", label_visibility="collapsed")
+            box.number_input(f"Budget for {r['category']}", key=f"budget_{r['parent_id']}", min_value=0.0,
+                             max_value=float(bg.MAX_BUDGET), step=10.0, format="%.0f", label_visibility="collapsed")
         if st.form_submit_button("Save budgets", type="primary"):
             changed, problems = 0, []
             for r in rows:
+                if not _edited(r["parent_id"]):
+                    continue
                 value = float(st.session_state[f"budget_{r['parent_id']}"] or 0)
-                had = current.get(r["parent_id"])
+                had = bg.current_budget(r["parent_id"])     # read now: the page's figures can be a minute old
                 try:
                     if value <= 0 and had:
                         bg.clear_budget(r["parent_id"])
                         changed += 1
-                    elif value > 0 and (not had or round(value, 2) != round(had.budget, 2)):
+                    elif value > 0 and (not had or round(value, 2) != round(had, 2)):
                         bg.set_budget(r["parent_id"], value)
                         changed += 1
+                    st.session_state[f"budget_from_{r['parent_id']}"] = value
                 except bg.BudgetError as e:
                     problems.append(f"{r['category']}: {e}")
+            st.cache_data.clear()   # even with a problem: the others were saved, and old figures would refill them
             for p in problems:
                 st.error(p)
             if not problems:
-                st.cache_data.clear()
                 st.session_state["budget_saved"] = changed
                 st.rerun()
     if "budget_saved" in st.session_state:
@@ -291,7 +308,9 @@ st.caption(f"All spend in {mb.month:%B}: {_fmt(mb.all_spend)}, the same as the O
            f"when its sidebar filters are not narrowing it, of which unclassified {_fmt(mb.unclassified)}. "
            f"{_fmt(mb.outside_budgets)} of it is outside the budgeted categories "
            "(categories without a budget, unclassified payments, or spend filed under a non-spending category).")
-if not mb.statuses:
+if not mb.statuses and mb_now.statuses:
+    st.info(f"You had no budgets in {mb.month:%B %Y}.")
+elif not mb.statuses:
     st.info("No budgets yet. Set some below: the suggestions are a good start. You can also ask on the Ask page or "
             "with /ask on Telegram, and confirm what the agent proposes.")
 
@@ -303,12 +322,12 @@ st.caption("The budget message and the alerts are set in Settings. The budgets t
 settings_link("Budgets")
 
 st.subheader("Set budgets")
-_edit_budgets(mb)
+_edit_budgets(mb_now)   # always this month's, whichever month is being looked at
 
 st.subheader("The last six months")
-st.caption("The dashed line is today's budget, applied to every month. Past budgets are not kept, so it does not "
-           "show what the budget was in those months. A bar marked \"(so far)\" is the current month, "
-           "which is not finished, so it is partial.")
+st.caption("Spending in the categories that had a budget, against what the budgets were in each month. A month "
+           "without any shows today's budgeted categories, with no line, or nothing if there are none today either. "
+           "A bar marked \"(so far)\" is the current month, which is not finished, so it is partial.")
 _history_chart()
 st.subheader("Alerts sent")
 st.caption("Every budget alert sent, by month. A stronger alert also records the weaker ones it covers, "

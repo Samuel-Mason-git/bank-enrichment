@@ -17,7 +17,7 @@ The pipeline sends two kinds of Telegram summary, automatically.
 - Net (saved or overspent)
 - Full breakdown by parent category for both spend and income
 
-The weekly summary also gets this week's budget lines and charts, and the monthly summary gets the month's budgets, a spending chart and a six-month trend (see [Budgets](budgets.md)).
+The weekly summary also gets this week's budget lines and charts, and the monthly summary gets the budgets the month had, a spending chart and a six-month trend: spending in the budgeted categories against each month's own budgets, or all spending if none of the six months had a budget (see [Budgets](budgets.md)).
 
 You don't have to wait for them: on Telegram, `/week` and `/month` send this week or month so far, and `/week last` and `/month last` the one before. Those on-demand copies aren't recorded, so the scheduled summary still comes. See [Telegram](../capture/telegram.md).
 

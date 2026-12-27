@@ -10,7 +10,7 @@ import pytest
 import bot_commands as bc
 import budgets as bg
 import outgoings as o
-from tests.local_helpers import insert_transaction
+from tests.local_helpers import date_budget_changes, insert_transaction
 from tests.test_ask_telegram import _message
 from tests.test_finance_agent import agent_db, money  # noqa: F401  (fixtures)
 
@@ -245,5 +245,15 @@ def test_week_and_month_answer_from_the_summaries(money):
     assert "October 2026 Summary" in month.text and "Income: £2000.00" in month.text
     assert "So far: day 15 of 31." in month.text
     assert "September 2026 Summary" in bc.build("month", "last", MID_OCT).text
+
+
+def test_month_last_uses_the_budget_last_month_had(money):
+    food = money.execute("SELECT id FROM parent_categories WHERE name = 'Food & Drink'").fetchone()[0]
+    bg.set_budget(food, 40)
+    since = date_budget_changes(money, "2026-09-05")
+    bg.set_budget(food, 200)
+    date_budget_changes(money, "2026-10-02", since)
+    assert "Budgets, September: £50 of £40" in bc.build("month", "last", MID_OCT).text
+    assert "£50 of £200" in bc.build("month", "", MID_OCT).text
     assert "Week 42, 2026" in bc.build("week", "", MID_OCT).text
     assert "last week" in bc.build("week", "next", MID_OCT).text           # anything else: how to use it
