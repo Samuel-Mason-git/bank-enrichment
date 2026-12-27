@@ -78,6 +78,7 @@ A Monzo payment fires a webhook. The server stores it, then either applies a rul
 | [Security](docs/data/security.md) | Who can reach what |
 | [Architecture](docs/data/architecture.md) | Project structure, tech stack and CI/CD |
 | [Advanced setup](docs/setup/advanced.md) | Small servers, firewalls, a database elsewhere, Windows, automatic deploys |
+| [Rollout plan](docs/roadmap/rollout.md) | Not built yet: the route to a quick self-hosted setup, then a version anyone can use |
 
 ## Disclaimer
 
