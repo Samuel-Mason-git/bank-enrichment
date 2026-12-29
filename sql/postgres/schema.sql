@@ -290,8 +290,8 @@ CREATE TABLE IF NOT EXISTS unusual_payment_alerts (
 );
 
 CREATE TABLE IF NOT EXISTS summaries (
-    period         VARCHAR(5)    NOT NULL CHECK (period IN ('week', 'month')),
-    period_key     VARCHAR(10)   NOT NULL,   -- '2026-W43' / '2026-10'
+    period         VARCHAR(5)    NOT NULL CHECK (period IN ('week', 'month', 'year')),
+    period_key     VARCHAR(10)   NOT NULL,   -- '2026-W43' / '2026-10' / '2026'
     total_spend    DECIMAL(19,4) NOT NULL,
     total_income   DECIMAL(19,4) NOT NULL,
     net            DECIMAL(19,4) NOT NULL,
@@ -311,6 +311,9 @@ ALTER TABLE rule_suggestions   ADD COLUMN IF NOT EXISTS sent_at TIMESTAMPTZ;
 ALTER TABLE taxonomy_proposals ADD COLUMN IF NOT EXISTS examples JSONB NOT NULL DEFAULT '[]';
 -- 'declined' added to rule_suggestions' statuses (a CHECK can't be widened in
 -- place, so it's made again -- every row already passes the wider one).
+-- The year in review (year_summary.py) is recorded alongside the weekly and monthly summaries.
+ALTER TABLE summaries DROP CONSTRAINT IF EXISTS summaries_period_check;
+ALTER TABLE summaries ADD CONSTRAINT summaries_period_check CHECK (period IN ('week', 'month', 'year'));
 ALTER TABLE rule_suggestions DROP CONSTRAINT IF EXISTS rule_suggestions_status_check;
 ALTER TABLE rule_suggestions ADD CONSTRAINT rule_suggestions_status_check
     CHECK (status IN ('pending', 'approved', 'denied', 'declined'));

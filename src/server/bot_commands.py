@@ -5,6 +5,7 @@
     /subs                      active subscriptions and what they cost a month, with a button to switch one off
     /week [last]               this week's summary so far (or last week's), with its chart
     /month [last]              this month's summary so far (or last month's), with budgets and a chart
+    /year [last]               the year in review so far (or last year's), with a chart of each month
     /spent <what>              a category or merchant: this month, last month, and the latest payments
     /unusual                   payments in the last 30 days far above what that merchant usually costs
     /review                    the oldest payment still waiting for your answer, as its card again
@@ -220,6 +221,17 @@ def month(arg: str, today: date) -> Reply:
     chart = (charts.spend_by_category(stats["spend_by_category"], f"Spending, {first:%B %Y}")
              if stats["spend_by_category"] else None)
     return Reply(text, photo=chart)
+
+
+def year(arg: str, today: date) -> Reply:
+    import year_summary as ys
+    last = _last(arg)
+    if last is None:
+        return Reply("Send /year for this year so far, or <code>/year last</code> for last year.")
+    stats = ys.get_year_stats(today.year - 1 if last else today.year, today)
+    if stats is None:
+        return Reply(f"No payments in {today.year - 1 if last else today.year} yet.")
+    return Reply(ys.format_year_message(stats, today), photo=ys.year_chart(stats))
 
 
 # ── /spent ────────────────────────────────────────────────────────────────────
@@ -483,7 +495,7 @@ def answer_setbudget(data: str) -> str:
 
 # ── Routing ───────────────────────────────────────────────────────────────────
 
-COMMANDS = {"upcoming": upcoming, "payday": payday, "subs": subs, "week": week, "month": month,
+COMMANDS = {"upcoming": upcoming, "payday": payday, "subs": subs, "week": week, "month": month, "year": year,
             "spent": spent, "unusual": unusual, "review": review, "setbudget": setbudget}
 CALLBACK_PREFIXES = ("subend:", "setbudget:")
 

@@ -19,6 +19,7 @@ from database_functions import init_db, get_con, apply_quick_tap_classifications
 from llm_labelling import run as run_classifier, regenerate_category_proposals, make_placement_reviewer
 from monthly_summary import run as run_monthly_summary
 from weekly_summary import run as run_weekly_summary
+from year_summary import run as run_year_summary
 from budget_messages import run as run_budget_messages
 from export_destinations import nightly as run_export
 from subscription_alerts import run as run_subscription_alerts
@@ -206,6 +207,13 @@ def _steps() -> None:
             run_monthly_summary()
         except Exception as e:
             log.error(f"Monthly summary run failed: {e}", exc_info=True)
+
+    with _timed("year_summary"):
+        try:
+            if run_year_summary():
+                log.info("Year in review sent")
+        except Exception as e:
+            log.error(f"Year in review failed: {e}", exc_info=True)
 
     with _timed("weekly_summary"):
         try:
