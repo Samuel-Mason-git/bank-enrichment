@@ -206,6 +206,26 @@ def _emit(rows: list, labels: list, when: datetime, spec: dict, name: str, pound
     labels.append((parent, sub))
 
 
+# Monzo's own category for each, and a merchant's emoji, as its payloads carry them: by subcategory, else parent.
+MONZO = {
+    "Bills & Utilities": ("bills", "🧾"), "Career & Learning": ("expenses", "📚"), "Entertainment": ("entertainment", "🎟"),
+    "Food & Drink": ("eating_out", "🍽"), "Health": ("personal_care", "💊"), "Holidays": ("holidays", "✈️"),
+    "Income": ("income", "💰"), "Investments": ("savings", "📈"), "Loans": ("finances", "🏦"),
+    "Personal Care & Consumables": ("personal_care", "🧴"), "Shopping": ("shopping", "🛍"),
+    "Subscriptions & Software": ("bills", "💻"), "Transfers": ("transfers", "💸"), "Transport": ("transport", "🚆"),
+    "Groceries": ("groceries", "🛒"), "Coffee Shops": ("eating_out", "☕"), "Bars & Pubs": ("eating_out", "🍺"),
+    "Takeaway": ("eating_out", "🥡"), "Fuel": ("transport", "⛽"), "Taxi & Rideshare": ("transport", "🚕"),
+    "Cinema": ("entertainment", "🎬"), "Gifts": ("gifts", "🎁"), "Clothing": ("shopping", "👕"),
+}
+
+
+def _monzo_fields(data: dict, parent: str, sub: str) -> None:
+    category, emoji = MONZO.get(sub) or MONZO.get(parent, ("general", "💳"))
+    data["category"] = category
+    if data["merchant"]:
+        data["merchant"].update(category=category, emoji=emoji)
+
+
 def build_payments(seed: int = 42, today: date | None = None) -> list[dict]:
     """Six months of invented payments up to `today` (default: the real one), oldest first. Each item is
     {"payload", "parent", "subcategory"}."""
@@ -249,5 +269,6 @@ def build_payments(seed: int = 42, today: date | None = None) -> list[dict]:
     for k in order:
         rows[k]["data"]["id"] = f"tx_demo_{len(out) + 1:05d}"
         parent, sub = labels[k]
+        _monzo_fields(rows[k]["data"], parent, sub)
         out.append({"payload": rows[k], "parent": parent, "subcategory": sub})
     return out
