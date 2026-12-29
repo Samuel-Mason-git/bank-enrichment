@@ -197,7 +197,7 @@ def week(arg: str, today: date) -> Reply:
         return Reply("Send /week for this week so far, or <code>/week last</code> for last week.")
     day = today - timedelta(days=7) if last else today
     stats = ws.get_week_stats(ws._week_key(day))
-    text = html.escape(ws.format_weekly_message(stats))
+    text = ws.format_weekly_message(stats)
     if not last:
         text += f"\n\nSo far: Monday to {today:%A}."
     return Reply(text, photo=ws.week_chart(stats) if stats["total_spend"] > 0.005 else None)
@@ -214,8 +214,8 @@ def month(arg: str, today: date) -> Reply:
     message = ms.format_monthly_message(stats)
     standing = bg.month_budgets(month=first, today=today)
     if standing.statuses:
-        message += "\n" + "\n".join(budget_messages.budget_lines(standing))
-    text = html.escape(message)
+        message += "\n" + "\n".join(_e(line) for line in budget_messages.budget_lines(standing))
+    text = message
     if not last:
         text += f"\n\nSo far: day {today.day} of {bg.month_end(today).day}."
     chart = (charts.spend_by_category(stats["spend_by_category"], f"Spending, {first:%B %Y}")

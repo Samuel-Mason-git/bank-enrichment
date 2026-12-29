@@ -82,8 +82,9 @@ def get_month_stats(month_str: str) -> dict:
 
 
 def format_monthly_message(stats: dict) -> str:
+    """The month as Telegram HTML: headings in bold, category names escaped."""
     month_label = datetime.strptime(stats["month"], "%Y-%m").strftime("%B %Y")
-    lines = [f"📊 *{month_label} Summary*\n"]
+    lines = [f"📊 <b>{month_label} Summary</b>\n"]
     lines.append(f"💸 Spend: £{stats['total_spend']:.2f}")
     lines.append(f"💰 Income: £{stats['total_income']:.2f}")
     lines.append(f"{'📈' if stats['net'] >= 0 else '📉'} Net: £{stats['net']:.2f}")
@@ -95,23 +96,21 @@ def format_monthly_message(stats: dict) -> str:
         lines.append(f"↔ Transferred: £{stats['total_transferred']:.2f} (excluded from totals)")
 
     if stats["spend_by_category"]:
-        lines.append("\n*Spend by category:*")
+        lines.append("\n<b>Spend by category:</b>")
         for c in stats["spend_by_category"]:
-            lines.append(f"  • {c['category']}: £{c['amount']:.2f}")
+            lines.append(f"  • {html.escape(c['category'], quote=False)}: £{c['amount']:.2f}")
 
     if stats["income_by_category"]:
-        lines.append("\n*Income by category:*")
+        lines.append("\n<b>Income by category:</b>")
         for c in stats["income_by_category"]:
-            lines.append(f"  • {c['category']}: £{c['amount']:.2f}")
+            lines.append(f"  • {html.escape(c['category'], quote=False)}: £{c['amount']:.2f}")
 
     return "\n".join(lines)
 
 
 def send_monthly_report(month_str: str, message: str) -> None:
     con = get_con()
-    # Escaped: category names like "Food & Drink" would otherwise break
-    # Telegram's HTML parsing and the message would be rejected.
-    if not send_telegram(html.escape(message)):
+    if not send_telegram(message):
         raise RuntimeError("Telegram didn't take the message -- not recorded, so it's retried next run")
     stats = get_month_stats(month_str)
     con.execute(
