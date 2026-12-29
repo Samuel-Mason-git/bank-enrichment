@@ -106,11 +106,12 @@ def get_week_stats(week_key: str) -> dict:
 
 
 def format_weekly_message(stats: dict) -> str:
+    """The week as Telegram HTML: headings in bold, category names escaped."""
     monday: date = stats["monday"]
     sunday: date = stats["sunday"]
     date_range = f"{monday.day} {monday.strftime('%b')} – {sunday.day} {sunday.strftime('%b %Y')}"
     iso = monday.isocalendar()
-    lines = [f"📅 *Week {iso[1]}, {iso[0]} ({date_range})*\n"]
+    lines = [f"📅 <b>Week {iso[1]}, {iso[0]} ({date_range})</b>\n"]
     lines.append(f"💸 Spend: £{stats['total_spend']:.2f}")
     lines.append(f"💰 Income: £{stats['total_income']:.2f}")
     lines.append(f"{'📈' if stats['net'] >= 0 else '📉'} Net: £{stats['net']:.2f}")
@@ -122,16 +123,16 @@ def format_weekly_message(stats: dict) -> str:
         lines.append(f"↔ Transferred: £{stats['total_transferred']:.2f} (excluded from totals)")
 
     if stats["spend_by_category"] or stats["unclassified_spend"] > 0.005:
-        lines.append("\n*Spend by category:*")
+        lines.append("\n<b>Spend by category:</b>")
         for c in stats["spend_by_category"]:
-            lines.append(f"  • {c['category']}: £{c['amount']:.2f}")
+            lines.append(f"  • {html.escape(c['category'], quote=False)}: £{c['amount']:.2f}")
         if stats["unclassified_spend"] > 0.005:
             lines.append(f"  • Unclassified: £{stats['unclassified_spend']:.2f}")
 
     if stats["income_by_category"] or stats["unclassified_income"] > 0.005:
-        lines.append("\n*Income by category:*")
+        lines.append("\n<b>Income by category:</b>")
         for c in stats["income_by_category"]:
-            lines.append(f"  • {c['category']}: £{c['amount']:.2f}")
+            lines.append(f"  • {html.escape(c['category'], quote=False)}: £{c['amount']:.2f}")
         if stats["unclassified_income"] > 0.005:
             lines.append(f"  • Unclassified: £{stats['unclassified_income']:.2f}")
 
@@ -144,9 +145,7 @@ def send_weekly_report(week_key: str, stats: dict, message: str, chart: bytes | 
     own, with the chart after it. The text is what counts: if it doesn't go, the week isn't recorded and
     it's tried again next run."""
     con = get_con()
-    # Escaped: category names like "Food & Drink" would otherwise break
-    # Telegram's HTML parsing and the message would be rejected.
-    text = html.escape(message)
+    text = message
     if chart and len(text) <= budget_messages.CAPTION_LIMIT:
         sent = send_telegram_photo(chart, caption=text)
         if not sent:

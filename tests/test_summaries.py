@@ -103,7 +103,7 @@ class TestFormatWeeklyMessage:
     def test_spend_categories_listed(self):
         stats = _week_stats(spend_by_category=[{"category": "Food & Drink", "amount": 30.0}])
         msg = format_weekly_message(stats)
-        assert "Food & Drink" in msg
+        assert "Food &amp; Drink" in msg
         assert "30.00" in msg
 
     def test_income_categories_listed(self):
@@ -267,3 +267,20 @@ class TestGetWeekStats:
         stats = get_week_stats("2026-W27")
         cats = [c["category"] for c in stats["spend_by_category"]]
         assert "Food & Drink" in cats
+
+
+# ── Sent as Telegram HTML ─────────────────────────────────────────────────────
+
+class TestSummariesAreTelegramHtml:
+    """Telegram reads these as HTML: Markdown asterisks would show as they are, and a bare & breaks the message."""
+
+    def test_week_headings_are_bold_and_names_escaped(self):
+        msg = format_weekly_message(_week_stats(spend_by_category=[{"category": "Food & Drink", "amount": 20.0}]))
+        assert "<b>Week 27, 2026" in msg and "<b>Spend by category:</b>" in msg
+        assert "Food &amp; Drink" in msg and "*" not in msg
+
+    def test_month_headings_are_bold_and_names_escaped(self):
+        msg = format_monthly_message(_month_stats(spend_by_category=[{"category": "Bills & Utilities",
+                                                                      "amount": 900.0}]))
+        assert "<b>May 2026 Summary</b>" in msg and "<b>Spend by category:</b>" in msg
+        assert "Bills &amp; Utilities" in msg and "*" not in msg
