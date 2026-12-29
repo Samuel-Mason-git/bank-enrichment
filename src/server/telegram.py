@@ -53,7 +53,9 @@ class TelegramBot:
             try:
                 response = requests.post(url, json=payload, timeout=10)
             except requests.RequestException as e:
-                log.error(f"Telegram API request to {endpoint} failed (attempt {attempt + 1}/{attempts}): {e}")
+                # requests puts the URL in its message, and the URL holds the bot token.
+                reason = str(e).replace(self.api_key, "<token>")
+                log.error(f"Telegram API request to {endpoint} failed (attempt {attempt + 1}/{attempts}): {reason}")
                 if last:
                     return None
                 _sleep(RETRY_WAITS[min(attempt, len(RETRY_WAITS) - 1)])
@@ -279,9 +281,10 @@ class TelegramBot:
             f"<b>{suggestion['txn_count']}</b> transactions from {field_label.lower()} "
             f"<b>{html.escape(suggestion['match_value'])}</b> have always been categorized as "
             f"<b>{html.escape(suggestion['category'])} › {html.escape(suggestion['subcategory'])}</b>.",
-            "",
-            f'Suggested context: "{html.escape(suggestion["auto_context"])}"',
         ]
+        # A rule that only files the payment has no context to give: no line saying "".
+        if suggestion.get("auto_context"):
+            lines += ["", f'Suggested context: "{html.escape(suggestion["auto_context"])}"']
         if suggestion.get("llm_reasoning"):
             lines += ["", f"🤖 {html.escape(suggestion['llm_reasoning'])}"]
         lines += ["", "Create a rule so future ones skip the card and go straight to that category?"]
