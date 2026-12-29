@@ -4,6 +4,8 @@
 
 A multi-pass classification system runs every hour through the day on the server, against the shared database:
 
+![Settings, Classification tab: the model the classifier uses](../images/settings-classification.png)
+
 **Pass 0 — Match existing taxonomy:** Claude first checks whether each transaction 
 confidently matches an already-existing subcategory. If it does, the transaction is 
 classified immediately and the remaining passes are skipped. This keeps the taxonomy 

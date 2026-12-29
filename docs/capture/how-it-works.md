@@ -14,3 +14,5 @@
 10. Every Monday, a weekly summary is sent to your Telegram — spend, income, net, and a breakdown by category for the week just ended. A monthly summary follows at the end of each month. Once a month, the pipeline also reviews your existing taxonomy for subcategories that have quietly grown a coherent cluster of mislabelled transactions inside them, and proposes a split or move (see [Monthly Taxonomy Review](../classification/new-categories.md#monthly-taxonomy-review)).
 11. Budgets are checked after each run: a budget message in the morning (on the days you choose), an instant alert when a category is near or over, and `/budget` on demand (see [Budgets](../money/budgets.md))
 12. Local Streamlit dashboard lets you explore your spending, view charts, correct labels, track subscriptions and budgets, and ask questions of your data (see [Ask](../money/ask.md))
+
+<img src="../images/telegram-card.png" width="360" alt="A payment card on Telegram: the details, a quick tap, Enrich, Split and Skip">

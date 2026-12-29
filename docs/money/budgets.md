@@ -4,6 +4,8 @@
 
 A budget is a monthly amount for one spending category, for example Food & Drink £500. Only spending categories can have one. Income, savings, investments and transfers can't.
 
+![The Budget page: each category's spending against its budget, with what's still due](../images/budget.png)
+
 **What counts.** A category's spending is its outgoing spend-role money, the same way the Overview counts it. Transfers, pot moves and refunds never use up a budget. Skipped transactions are left out. An unclassified payment is counted in the month's all-spend figure, which is the Overview's Spend; it counts against a category's budget once it's classified. The Budget page names the all-spend figure, how much of it is unclassified, and how much sits outside the budgeted categories.
 
 **Past months.** Setting, changing or removing a budget counts from that month on. Past months keep the budgets they had: a new £150 budget doesn't make last month look £150 better. If you change a budget during a month, the whole month uses the amount it ended with. This goes for the Budget page's month picker, its six-month chart, the monthly summary and the Ask agent. A category you have since archived or deleted, or that is no longer a spending one, drops out of past months too.
@@ -43,3 +45,13 @@ A budget is a monthly amount for one spending category, for example Food & Drink
 **The Ask agent** can read budgets ("am I on track?"), including fixed costs paid, still due and free, and can suggest a budget for you to confirm. Its suggestion shows a **Set it / Dismiss** card on the Ask page, and two buttons on Telegram. Nothing changes until you press Set it. A Telegram suggestion expires after 30 minutes.
 
 **Where it's kept.** Today's budgets live in the `budgets` table. Past ones are read from the record of every settings change (`settings_changes`), through the `budget_history` view. Both tables are backed up, so they're in any backup of the database (see [Backups](../data/backups.md)). The alerts already sent are kept in `budget_alerts`, so an alert isn't repeated.
+
+## On the Overview and on Telegram
+
+The Overview shows this month's budgets, and how each month went against them:
+
+![Budgets on the Overview, with spent against budget month by month](../images/overview-budgets.png)
+
+`/budget` sends the same standing to Telegram, with money in and the next payday:
+
+<img src="../images/telegram-budget.png" width="360" alt="The /budget message: a bar chart and each budget's standing">

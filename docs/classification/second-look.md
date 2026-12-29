@@ -11,6 +11,8 @@ rhythm of what that subcategory already holds and where the same merchant has be
 filed before, and is told the categories exist to aggregate spending over time, so 
 neighbouring-subcategory nitpicks aren't worth raising.
 
+<img src="../images/telegram-second-look.png" width="360" alt="A second-look card: move it, keep it, try again or skip">
+
 If it objects, nothing changes by itself: the transaction is held behind the same kind 
 of Telegram card, offering its suggestion alongside **"Keep it where it was"**. Choosing 
 keep is remembered — the same merchant with the same placement isn't questioned again — 

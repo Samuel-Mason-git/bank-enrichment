@@ -17,6 +17,16 @@ It learns as it goes, and it doesn't trust its own first answer. Claude places e
 
 Merchants are learned too. Each merchant's usual categories feed the quick taps, and when a merchant has always landed in the same category, the app suggests a rule that files it automatically, but only after a second Claude check that it's a single-purpose merchant rather than a general retailer. Rules file the payments you've already settled. For the rest, Telegram asks one question, quick taps offer the categories you use for each merchant, and your answer is the context Claude classifies from. Because the context is stored separately from the labels, you can reclassify everything under a new set of categories without losing anything.
 
+## See it
+
+![A tour of the dashboard: the Overview, Transactions, Category Drill-Down, Budget and the Queue](docs/images/tour.gif)
+
+On Telegram: a payment as it arrives, `/budget`, and the year in review.
+
+<img src="docs/images/telegram-card.png" width="260" alt="A payment card with a quick tap"> <img src="docs/images/telegram-budget.png" width="260" alt="The /budget message"> <img src="docs/images/telegram-year.png" width="260" alt="The year in review">
+
+Every payment in these pictures is invented: they come from [demo mode](docs/setup/demo.md), which runs the dashboard on six months of made-up payments with one command. More on each page in the [docs](#documentation).
+
 ## What it does
 
 - **📲 Asks about what rules don't cover.** A payment no rule settles arrives in Telegram with a one-line question and quick taps for the merchants you pay most. Your answer, or a tap, is the context Claude classifies from. [Details](docs/capture/point-of-purchase.md)

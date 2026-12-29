@@ -24,6 +24,10 @@ The bot talks only to your own chat (`TELEGRAM_CHAT_ID`). Anyone else who messag
 | `/health` | Is the app working: the server answers, the database is reachable, when the last Monzo payment arrived, how the last worker run went, and whether the Claude key is set. It never calls Claude or Monzo, so it costs nothing. A line starts with ⚠️ when something needs a look. |
 | `/help` | The commands, and what a plain message does. |
 
+<img src="../images/telegram-spent.png" width="300" alt="/spent groceries"> <img src="../images/telegram-upcoming.png" width="300" alt="/upcoming"> <img src="../images/telegram-payday.png" width="300" alt="/payday">
+
+<img src="../images/telegram-subs.png" width="300" alt="/subs"> <img src="../images/telegram-review.png" width="300" alt="/review"> <img src="../images/telegram-health.png" width="300" alt="/health">
+
 None of the look-up commands call Claude or Monzo, so they cost nothing. They only read, apart from the buttons on `/subs` and `/setbudget`.
 
 `/ask` and `/budget` can be switched off, or their timings changed, on the Settings page's Ask and Budgets tabs.
@@ -59,6 +63,8 @@ The parts have to add up to the payment exactly. A split you start and don't fin
   commands to look at it, and once more when runs start again. Nothing is expected overnight, so the
   quiet hours never set it off.
 - **Category and rule decisions** that need your approval. See [New categories](../classification/new-categories.md) and [Rules](rules.md).
+
+<img src="../images/telegram-card.png" width="300" alt="A payment question"> <img src="../images/telegram-second-look.png" width="300" alt="A second-look card"> <img src="../images/telegram-rule-suggestion.png" width="300" alt="A rule suggestion">
 
 ## Setting it up
 

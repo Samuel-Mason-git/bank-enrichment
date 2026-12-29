@@ -4,6 +4,8 @@
 
 Everything you see and manage is in the Streamlit dashboard on your own machine (Part 2 of [SETUP.md](../../SETUP.md)); the server has no web pages of its own.
 
+![A tour of the dashboard: the Overview, then Transactions, Category Drill-Down, Budget and Queue](../images/tour.gif)
+
 ## Pages
 
 The pages are grouped in the top bar: **Ask** and **Budget** on their own, then three menus: **Your money** (overview, trends, transactions, drill-downs, merchants, subscriptions), **Manage** (queue, payment details, rules, settings) and **Behind the scenes** (activity, AI usage).
@@ -42,3 +44,55 @@ excluding something hides it from view, it does not delete or reclassify it.
 | Settings | Split into tabs: **Categories**, **Budgets** (when the budget message and the alerts go to Telegram), **Alerts** (the unusual-payment alert: on or off, and how sensitive), **Ask** (the daily limit), **Backups**, and **Danger zone**. Categories: stat cards (parent categories, subcategories, % classified). Tree view of all categories with a Role selector per parent (and per-subcategory override) driving the Standard vs Actual figures elsewhere. Add, rename, move, and delete categories — renaming keeps a category's custom Role, and a clear error is shown if a rename would collide with an existing category name. Click any subcategory to view its transactions or bulk-reassign them. Wipe labels per category to force re-classification, or wipe the entire taxonomy structure from the Danger Zone at the bottom (heavily guarded — requires typing a confirmation phrase). Also holds the Ask page's daily spending limit and the Backups section (see [Backups](../data/backups.md)). |
 | Activity | What the app did on any day: each hourly run (and any it missed), every warning and error from the server and the worker, and everything that happened to your payments. |
 | AI usage | What the calls to Claude cost and did: spend by day, job, model and prompt version; each call's tokens, cost, response and thinking; and how good the answers were (how often you corrected the classifier, what the placement judge caught, the payments you flagged as wrongly classified by month and prompt version, and the subcategory renames, merges and deletes that moved labels). Flag one from a Transactions row; only a flag counts as a classifier error, not a correction. |
+
+## What the pages look like
+
+All of these are from [demo mode](../setup/demo.md), on invented payments.
+
+### Overview
+
+![The Overview: income, spend, net and saving cards for the range](../images/overview.png)
+
+![Where did it go: spending by category, with each one's share of spend and of income](../images/overview-where.png)
+
+![Month by month: money in, money out and what was kept](../images/overview-month-by-month.png)
+
+### Transactions
+
+Search from the sidebar, and every figure on the page follows it.
+
+![Searching for coffee: the cards and the table narrow to the matching payments](../images/search.gif)
+
+![The Transactions page](../images/transactions.png)
+
+### Payment details
+
+One payment in full: a split shop, with each part's words, category and amount.
+
+![Payment details for a split supermarket shop](../images/payment.png)
+
+### Category Drill-Down
+
+![Category Drill-Down for Food & Drink](../images/drill-down.png)
+
+### Over Time
+
+![Over Time: averages per month and the saving and investing trend](../images/over-time.png)
+
+### Top Merchants
+
+![Top Merchants by total spend](../images/merchants.png)
+
+### Queue
+
+Answer a payment here instead of on Telegram: pick it, type a few words, save.
+
+![Answering a payment from the Queue](../images/queue-answer.gif)
+
+![The Queue, with a second-look card waiting](../images/queue.png)
+
+### Activity
+
+![Activity: runs, problems and payments by day](../images/activity.png)
+
+Budget, Subscriptions, Rules, AI usage and Settings are shown on their own pages: [Budgets](budgets.md), [Subscriptions](../capture/subscriptions.md), [Rules](../capture/rules.md), [AI usage](../classification/ai-usage.md), [Settings](settings.md).

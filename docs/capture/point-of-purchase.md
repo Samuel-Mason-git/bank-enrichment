@@ -4,6 +4,8 @@
 
 A payment that no rule settles arrives in Telegram with a one-line question while you still remember it: one tap files it, a sentence explains it, or you skip it. Your answer, or a tap, is the context Claude classifies from. Payments a rule settles never reach Telegram. Follow-ups and the rest of the flow are in [How it works](how-it-works.md).
 
+<img src="../images/telegram-card.png" width="360" alt="A payment card with a quick tap for the merchant's usual category">
+
 ## Why context at the point of purchase
 
 Traditional budgeting tools ask you to categorise transactions at the end of 
