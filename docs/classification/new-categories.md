@@ -15,6 +15,12 @@ off the table (and no bias toward forcing it into an existing category — a rej
 evidence none of the offered ideas were right, existing or new). There is no minimum size; 
 a single unusual transaction is reason enough to ask.
 
+<img src="../images/telegram-new-category.gif" width="360" alt="A new-category card for a pet shop payment: Shopping › Pet Supplies or Personal Care & Consumables › Pet Supplies, picked with a tap">
+
+The same card waits on the dashboard's Queue page:
+
+![A new-category card on the Queue: picking Shopping › Pet Supplies](../images/new-category.gif)
+
 ## Monthly Taxonomy Review
 
 Once a month, the pipeline separately reviews subcategories with at least 8 transactions, 

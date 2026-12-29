@@ -82,7 +82,7 @@ point is a pattern reliable enough to automate.
 
 ![Creating a rule from a suggestion on the dashboard](../images/rule-suggestion.gif)
 
-<img src="../images/telegram-rule-suggestion.png" width="360" alt="The same suggestion on Telegram">
+<img src="../images/telegram-rule-suggestion.gif" width="360" alt="The same suggestion on Telegram, accepted with Create rule">
 
 Statistical consistency in your own history isn't the same as a merchant being safe to
 automate, though — a supermarket that's happened to be Groceries every time so far could

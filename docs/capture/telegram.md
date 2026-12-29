@@ -68,7 +68,7 @@ The parts have to add up to the payment exactly. A split you start and don't fin
   quiet hours never set it off.
 - **Category and rule decisions** that need your approval. See [New categories](../classification/new-categories.md) and [Rules](rules.md).
 
-<img src="../images/telegram-card.gif" width="300" alt="A payment question"> <img src="../images/telegram-second-look.png" width="300" alt="A second-look card"> <img src="../images/telegram-rule-suggestion.png" width="300" alt="A rule suggestion">
+<img src="../images/telegram-card.gif" width="300" alt="A payment question"> <img src="../images/telegram-second-look.gif" width="300" alt="A second-look card"> <img src="../images/telegram-rule-suggestion.gif" width="300" alt="A rule suggestion">
 
 ## Setting it up
 

@@ -44,4 +44,6 @@ payment alerts once, and skipped payments are never checked. It can be switched 
 
 `/unusual` on Telegram lists the unusual payments of the last 30 days by the same test, even with the alert off.
 
+<img src="../images/telegram-unusual.gif" width="360" alt="A £16.80 Blue Coffee payment arrives, then /unusual lists it: usually about £3.92">
+
 Missed a question? `/review` sends the oldest payment still waiting for your answer, with its quick taps.

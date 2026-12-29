@@ -65,9 +65,9 @@ Search from the sidebar, and every figure on the page follows it.
 
 ### Payment details
 
-One payment in full: a split shop, with each part's words, category and amount.
+One payment in full: where it came from, what it has now, its context and its whole history. A payment that covers more than one thing can be split here: describe each part in a few words and give its amount, leaving one blank for whatever is left.
 
-![Payment details for a split supermarket shop](../images/payment.png)
+![Splitting a £59.71 shop on its payment page: shampoo and toothpaste £8.40, the weekly food shop for the rest](../images/payment-split.gif)
 
 ### Category Drill-Down
 
