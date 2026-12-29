@@ -72,6 +72,16 @@ class TestTelegramRetries:
         with patch("telegram.requests.post", side_effect=requests.ConnectionError("down")):
             self._bot().send_message(1, "hello")
 
+    def test_a_failed_request_never_logs_the_bot_token(self, retry_waits, caplog):
+        bot = self._bot()
+        url = f"https://api.telegram.org/bot{bot.api_key}/sendMessage"
+        error = requests.ConnectionError(f"HTTPSConnectionPool(host='api.telegram.org', port=443): "
+                                         f"Max retries exceeded with url: {url}")
+        with patch("telegram.requests.post", side_effect=error):
+            bot.send_message(1, "hello")
+        assert "Max retries exceeded" in caplog.text
+        assert bot.api_key not in caplog.text
+
     def test_a_button_acknowledgement_is_never_retried(self, retry_waits):
         """It only clears the spinner, and has to be quick."""
         with patch("telegram.requests.post", side_effect=requests.ConnectionError("down")) as post:
