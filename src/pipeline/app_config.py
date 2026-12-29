@@ -5,13 +5,18 @@ MONZO_LOGIN_PASSWORD (the Monzo login guards linking a Monzo account). Config
 written under the older names must be renamed in config/.env.
 
 Read at call time, so a test or a change to the environment takes effect at once.
+
+BANK_ENRICHMENT_ENV_FILE names another file to read instead of config/.env. Demo mode
+(demo/run.py) uses it, so the demo never sees the live settings: none of its database, keys or
+tokens.
 """
 import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-ENV_FILE = Path(__file__).resolve().parent.parent.parent / "config" / ".env"
+ENV_FILE = Path(os.getenv("BANK_ENRICHMENT_ENV_FILE")
+                or Path(__file__).resolve().parent.parent.parent / "config" / ".env")
 load_dotenv(ENV_FILE)
 
 

@@ -1,0 +1,11 @@
+# The demo database: a throwaway Postgres 18. No volume, so `docker compose down` wipes it
+# and the next `up` starts empty. Reload with demo/seed.py.
+services:
+  demo-db:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: demo
+    ports:
+      - "5433:5432"   # 5433 on purpose: your own Postgres on 5432 is left alone
+    tmpfs:
+      - /var/lib/postgresql   # Postgres 18 wants the mount one level up; kept in memory, gone on stop
