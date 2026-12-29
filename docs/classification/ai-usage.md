@@ -6,7 +6,7 @@ The **AI usage** page on the dashboard shows what the calls to Claude cost and d
 day, job, model and prompt version; each call's tokens, cost, response and thinking; and how good the
 answers were (how often a result was unusable, and what the placement judge caught).
 
-![AI usage: Claude's cost by day, job, model and prompt version](../images/ai-usage.png)
+![AI usage: Claude's cost by day, job, model and prompt version](../images/ai-usage.gif)
 
 Failures are reported on Telegram, see [Failure alerts](failure-alerts.md).
 

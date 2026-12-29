@@ -5,7 +5,7 @@
 Recurring payments are spotted automatically and listed on the dashboard's
 [Subscriptions](../money/dashboard.md) page, with what each costs per month and per year.
 
-![The Subscriptions page: the next 30 days, and every subscription](../images/subscriptions.png)
+![The Subscriptions page: the next 30 days, then adding one by hand](../images/subscriptions.gif)
 
 - Suggestions group payments by merchant name, or payee when there is none, since many direct debits only populate the latter.
 - A fast-cadence pattern (weekly or fortnightly) needs more supporting occurrences before it's suggested.
@@ -18,7 +18,7 @@ Confirmed, active subscriptions are what the dashboard expects next ("Next 30 da
 what [budgets](../money/budgets.md) treat as fixed costs. Add rent and other set payments here too, with the
 payee as the merchant.
 
-<img src="../images/telegram-upcoming.png" width="300" alt="/upcoming"> <img src="../images/telegram-subs.png" width="300" alt="/subs">
+<img src="../images/telegram-upcoming.gif" width="300" alt="/upcoming"> <img src="../images/telegram-subs.gif" width="300" alt="/subs">
 
 On Telegram, `/upcoming` lists what's expected in the next 30 days (`/upcoming 7` for a week), and `/subs`
 lists your active subscriptions with what they cost a month, with a button to switch off one you've cancelled.

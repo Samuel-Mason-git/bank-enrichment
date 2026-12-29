@@ -4,7 +4,7 @@
 
 A budget is a monthly amount for one spending category, for example Food & Drink £500. Only spending categories can have one. Income, savings, investments and transfers can't.
 
-![The Budget page: each category's spending against its budget, with what's still due](../images/budget.png)
+![The Budget page: each category against its budget, then setting Entertainment to £320 and saving](../images/budget.gif)
 
 **What counts.** A category's spending is its outgoing spend-role money, the same way the Overview counts it. Transfers, pot moves and refunds never use up a budget. Skipped transactions are left out. An unclassified payment is counted in the month's all-spend figure, which is the Overview's Spend; it counts against a category's budget once it's classified. The Budget page names the all-spend figure, how much of it is unclassified, and how much sits outside the budgeted categories.
 
@@ -40,6 +40,8 @@ A budget is a monthly amount for one spending category, for example Food & Drink
 - Where subscriptions are still expected, the budget message also says how much is due and free, and lists what is still to come, including charges in categories without a budget.
 - **`/budget`** sends this month's budgets on demand: the text and the chart. Below the headline it adds money in: this month's income against all your spending ("£2,000 in this month, £1,350 spent in all: £650 more in than out so far"), and, once a regular payday is found, your budgets as a share of your last pay and the next payday with what usually goes out before it (the Budget page's "Before payday"). The scheduled budget message carries the same lines. If income can't be read, they're left out and the rest still goes. When the text fits a photo's caption (1,024 characters), they come as one message; otherwise the chart comes first, then the text. It works only from your own chat. See [Telegram](../capture/telegram.md).
 
+<img src="../images/telegram-setbudget.gif" width="360" alt="/setbudget entertainment 300, confirmed with a tap">
+
 **`/setbudget <category> <amount>`** on Telegram sets a budget after a tap to confirm, with the current budget and the suggestion shown; `/setbudget <category> off` removes one. `/payday` sends the "Before payday" figures on their own. See [Telegram](../capture/telegram.md).
 
 **The Ask agent** can read budgets ("am I on track?"), including fixed costs paid, still due and free, and can suggest a budget for you to confirm. Its suggestion shows a **Set it / Dismiss** card on the Ask page, and two buttons on Telegram. Nothing changes until you press Set it. A Telegram suggestion expires after 30 minutes.
@@ -54,4 +56,4 @@ The Overview shows this month's budgets, and how each month went against them:
 
 `/budget` sends the same standing to Telegram, with money in and the next payday:
 
-<img src="../images/telegram-budget.png" width="360" alt="The /budget message: a bar chart and each budget's standing">
+<img src="../images/telegram-budget.gif" width="360" alt="The /budget message: a bar chart and each budget's standing">

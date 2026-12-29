@@ -24,9 +24,11 @@ The bot talks only to your own chat (`TELEGRAM_CHAT_ID`). Anyone else who messag
 | `/health` | Is the app working: the server answers, the database is reachable, when the last Monzo payment arrived, how the last worker run went, and whether the Claude key is set. It never calls Claude or Monzo, so it costs nothing. A line starts with ⚠️ when something needs a look. |
 | `/help` | The commands, and what a plain message does. |
 
-<img src="../images/telegram-spent.png" width="300" alt="/spent groceries"> <img src="../images/telegram-upcoming.png" width="300" alt="/upcoming"> <img src="../images/telegram-payday.png" width="300" alt="/payday">
+<img src="../images/telegram-spent.gif" width="300" alt="/spent groceries"> <img src="../images/telegram-upcoming.gif" width="300" alt="/upcoming"> <img src="../images/telegram-payday.gif" width="300" alt="/payday">
 
-<img src="../images/telegram-subs.png" width="300" alt="/subs"> <img src="../images/telegram-review.png" width="300" alt="/review"> <img src="../images/telegram-health.png" width="300" alt="/health">
+<img src="../images/telegram-subs.gif" width="300" alt="/subs"> <img src="../images/telegram-review.gif" width="300" alt="/review"> <img src="../images/telegram-health.gif" width="300" alt="/health">
+
+<img src="../images/telegram-unusual.gif" width="300" alt="/unusual"> <img src="../images/telegram-help.gif" width="300" alt="/help">
 
 None of the look-up commands call Claude or Monzo, so they cost nothing. They only read, apart from the buttons on `/subs` and `/setbudget`.
 
@@ -42,12 +44,14 @@ Some payments cover more than one category: a supermarket trip with toiletries a
 
 Every message shows the payment, the parts so far and what's left.
 
-1. **Pick the first category.** Tap one of the suggestions: the merchant's own categories come first, then the ones used in recent splits. To find another, type part of its name (for example `groc`) and send it. The bot lists the matches as buttons. If there are more than eight, **Show more** pages through them.
-2. **Say how much of the payment it is.** Tap an amount (£5, £10, £20, or **All** of what's left), or type one and send it, for example `12.50`. Only amounts that fit what's left are offered as buttons.
-3. **Add another part**, or tap **The rest goes to one category** to give the remainder to the last one.
-4. **Confirm.** The bot shows every part and its amount. Tap **✅ Confirm** to save, or **Cancel** to change nothing.
+1. **Say what the first part was**, in a few words (for example `shampoo`), and send it. There's no category list to pick from.
+2. **Say how much of the payment it is.** Tap an amount (£5, £10, £20, or **All** of what's left), or type one and send it, for example `4.50`. Only amounts that fit what's left are offered as buttons.
+3. **Add another part** by sending its words, or tap **The rest goes to one part** to give the remainder to the next part you describe.
+4. **Save.** The bot shows every part and its amount. Tap **✅ Save**, or **Cancel** to change nothing. Each part's words are then sorted into a category, the same way a payment's context is, and the bot replies with where each part went.
 
-Made a mistake? **Undo last part** takes the last part back, and you choose its category again. It's offered once there's a part, and at the confirm step.
+Made a mistake? **Undo last part** takes the last part back. It's offered once there's a part, and at the save step as **Take the last part back**.
+
+<img src="../images/telegram-split.gif" width="360" alt="Splitting a £23.40 shop: shampoo £4.50, the weekly food shop for the rest, saved and sorted into two categories">
 
 The parts have to add up to the payment exactly. A split you start and don't finish expires after ten minutes, and nothing is saved. The dashboard's payment page does the same thing, with the same checks.
 
@@ -64,7 +68,7 @@ The parts have to add up to the payment exactly. A split you start and don't fin
   quiet hours never set it off.
 - **Category and rule decisions** that need your approval. See [New categories](../classification/new-categories.md) and [Rules](rules.md).
 
-<img src="../images/telegram-card.png" width="300" alt="A payment question"> <img src="../images/telegram-second-look.png" width="300" alt="A second-look card"> <img src="../images/telegram-rule-suggestion.png" width="300" alt="A rule suggestion">
+<img src="../images/telegram-card.gif" width="300" alt="A payment question"> <img src="../images/telegram-second-look.png" width="300" alt="A second-look card"> <img src="../images/telegram-rule-suggestion.png" width="300" alt="A rule suggestion">
 
 ## Setting it up
 

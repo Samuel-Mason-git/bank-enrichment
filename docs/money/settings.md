@@ -5,6 +5,8 @@
 Everything you can change without touching the code is on the dashboard's **Settings** page, in tabs. Pages that
 have settings link to the right tab, and the page says "Set this up in Settings → …".
 
+![Settings: a look through the tabs](../images/settings.gif)
+
 ## Setup check
 
 Whether each part of the app is working, checked when you press **Run the checks** (two of the checks

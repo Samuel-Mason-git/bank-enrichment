@@ -51,7 +51,7 @@ All of these are from [demo mode](../setup/demo.md), on invented payments.
 
 ### Overview
 
-![The Overview: income, spend, net and saving cards for the range](../images/overview.png)
+![The Overview: scrolling through the cards, the spending pace, budgets and what needs you, and opening an ⓘ](../images/overview.gif)
 
 ![Where did it go: spending by category, with each one's share of spend and of income](../images/overview-where.png)
 
@@ -61,9 +61,7 @@ All of these are from [demo mode](../setup/demo.md), on invented payments.
 
 Search from the sidebar, and every figure on the page follows it.
 
-![Searching for coffee: the cards and the table narrow to the matching payments](../images/search.gif)
-
-![The Transactions page](../images/transactions.png)
+![Transactions: searching for coffee narrows the cards and the table, then choosing a category to edit](../images/transactions.gif)
 
 ### Payment details
 
@@ -73,26 +71,24 @@ One payment in full: a split shop, with each part's words, category and amount.
 
 ### Category Drill-Down
 
-![Category Drill-Down for Food & Drink](../images/drill-down.png)
+![Category Drill-Down: choosing Food & Drink, then Coffee Shops](../images/drill-down.gif)
 
 ### Over Time
 
-![Over Time: averages per month and the saving and investing trend](../images/over-time.png)
+![Over Time: switching the category heatmap to % of income, and tracking Shopping too](../images/over-time.gif)
 
 ### Top Merchants
 
-![Top Merchants by total spend](../images/merchants.png)
+![Merchants: ranking by how often you pay them, then searching for coffee](../images/merchants.gif)
 
 ### Queue
 
 Answer a payment here instead of on Telegram: pick it, type a few words, save.
 
-![Answering a payment from the Queue](../images/queue-answer.gif)
-
-![The Queue, with a second-look card waiting](../images/queue.png)
+![The Queue: picking a payment that needs an answer and giving it context](../images/queue.gif)
 
 ### Activity
 
-![Activity: runs, problems and payments by day](../images/activity.png)
+![Activity: stepping back a day at a time, with each day's runs](../images/activity.gif)
 
 Budget, Subscriptions, Rules, AI usage and Settings are shown on their own pages: [Budgets](budgets.md), [Subscriptions](../capture/subscriptions.md), [Rules](../capture/rules.md), [AI usage](../classification/ai-usage.md), [Settings](settings.md).

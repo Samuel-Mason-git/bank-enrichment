@@ -6,7 +6,7 @@ Rules are matched against each incoming transaction before the Telegram notifica
 If a rule matches, the transaction is auto-enriched with the rule's context and the 
 notification is skipped entirely.
 
-![The Rules page: a suggestion waiting, the rule form, and the saved rules](../images/rules.png)
+![The Rules page: filling in a rule, its live preview, and adding it to your rules](../images/rules.gif)
 
 Each rule specifies:
 

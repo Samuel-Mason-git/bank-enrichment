@@ -7,6 +7,8 @@ or from your phone by sending the Telegram bot `/ask` and your question (`/ask h
 this week?`). Follow-ups carry on the conversation (on Telegram, any `/ask` within half an hour); a
 bare `/ask` starts afresh.
 
+<img src="../images/telegram-ask.gif" width="360" alt="/ask how much did I spend on coffee this month, and where? The answer, shop by shop">
+
 Claude (Haiku 5.5) answers by calling a few tools over the database: totals counted exactly as the
 Overview page counts them, matching transactions, subscriptions, the category list, and, as a last
 resort, one read-only SQL query. On the dashboard, **Show workings** under each answer lists every tool
