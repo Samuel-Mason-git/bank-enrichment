@@ -25,9 +25,9 @@ One payment from start to finish: it arrives on Telegram, you tap Enrich and say
 
 ![A tour of the dashboard: the Overview, Transactions, Category Drill-Down, Budget and the Queue](docs/images/tour.gif)
 
-On Telegram: a payment as it arrives, `/budget`, and the year in review.
+On Telegram: splitting a payment, `/budget`, and the year in review.
 
-<img src="docs/images/telegram-card.gif" width="260" alt="A payment card with a quick tap"> <img src="docs/images/telegram-budget.gif" width="260" alt="The /budget message"> <img src="docs/images/telegram-year.gif" width="260" alt="The year in review">
+<img src="docs/images/telegram-split.gif" width="260" alt="Splitting a payment into parts"> <img src="docs/images/telegram-budget.gif" width="260" alt="The /budget message"> <img src="docs/images/telegram-year.gif" width="260" alt="The year in review">
 
 Every payment in these pictures is invented: they come from [demo mode](docs/setup/demo.md), which runs the dashboard on six months of made-up payments with one command. More on each page in the [docs](#documentation).
 

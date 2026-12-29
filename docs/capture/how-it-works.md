@@ -18,5 +18,3 @@
 The whole loop for one payment: it arrives on Telegram, Enrich and a one-line reply, then the classifier files it and the payment page shows every step.
 
 ![A payment arrives on Telegram, is enriched with a reply, and shows up classified on the dashboard](../images/full-flow.gif)
-
-<img src="../images/telegram-card.gif" width="360" alt="A payment card on Telegram: the details, a quick tap, Enrich, Split and Skip">
