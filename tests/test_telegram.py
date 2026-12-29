@@ -298,3 +298,19 @@ class TestSendMessageReplyMarkup:
             bot.send_message(123, "saved", reply_markup=markup)
         _, kwargs = mock_post.call_args
         assert kwargs["json"]["reply_markup"] == markup
+
+
+class TestRuleSuggestionCard:
+    def _text(self, auto_context):
+        bot = TelegramBot()
+        with patch("telegram.requests.post", return_value=_ok_response()) as mock_post:
+            bot.send_rule_suggestion(1, {"id": 3, "match_field": "merchant_name", "match_value": "Fresh Market",
+                                         "category": "Food & Drink", "subcategory": "Groceries", "txn_count": 11,
+                                         "auto_context": auto_context, "llm_reasoning": ""})
+        return mock_post.call_args.kwargs["json"]["text"]
+
+    def test_a_rule_with_no_context_has_no_context_line(self):
+        assert "Suggested context" not in self._text("")
+
+    def test_a_rule_with_context_names_it(self):
+        assert 'Suggested context: "weekly shop"' in self._text("weekly shop")

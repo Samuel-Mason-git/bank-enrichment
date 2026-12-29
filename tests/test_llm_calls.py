@@ -289,6 +289,18 @@ def test_ai_page_shows_spend_and_a_call(db):
     assert any("Classifier: pick the category" in md.value for md in at.markdown)
 
 
+def test_ai_page_with_no_prompt_versions_recorded(db):
+    """Calls made without a prompt function have no version: the page still renders its versions table."""
+    _call(db)
+    db.execute("UPDATE llm_calls SET prompt_version = NULL")
+    st.cache_data.clear()
+    at = AppTest.from_file(_DASHBOARD_PATH, default_timeout=30)
+    at.switch_page("views/ai.py")
+    at.run()
+    assert not at.exception
+    assert any("By prompt version" in md.value for md in at.markdown)
+
+
 def test_ai_page_does_not_call_a_period_before_recording_complete(db):
     """Calls recorded only from the 1st of this month: last month's total is not known, so the page says recording
     started later rather than 'All calls recorded'. All time still says it."""
