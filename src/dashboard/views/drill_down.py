@@ -128,6 +128,9 @@ st.dataframe(
     })
 
 # ── Subcategories over time ────────────────────────────────────────────────────
+SMALL_PANEL_PX = 200   # each subcategory's panel
+SMALL_LABELS_PX = 60   # its slanted month labels
+SMALL_GAP_PX = SMALL_LABELS_PX + 40   # between rows: one row's month labels, then the next row's title
 st.divider()
 _section("Subcategories over time", f"Each subcategory's {main['label'].lower()} month by month, on its own scale so "
          "a small one's trend shows as clearly as a big one's. The dotted line is its average month.",
@@ -140,8 +143,12 @@ elif not _by_month.empty:
     _long = _by_month.reset_index(names="Subcategory").melt(id_vars="Subcategory", var_name="Month", value_name="Amount")
     _long["Month"] = _long["Month"].map(lambda m: label_so_far(m, so_far))
     _wrap = min(3, len(_by_month))
+    _rows = -(-len(_by_month) // _wrap)
+    # The gap between rows in pixels, not as a share of the height: room for a row's slanted month labels and
+    # the next row's title, however many rows there are.
+    _plot_h = SMALL_PANEL_PX * _rows + SMALL_GAP_PX * (_rows - 1)
     _small = px.bar(_long, x="Month", y="Amount", facet_col="Subcategory", facet_col_wrap=_wrap,
-                    facet_row_spacing=0.12, category_orders={"Subcategory": list(_by_month.index), "Month": labels},
+                    facet_row_spacing=SMALL_GAP_PX / _plot_h if _rows > 1 else 0, category_orders={"Subcategory": list(_by_month.index), "Month": labels},
                     labels={"Amount": "", "Month": ""},
                     color_discrete_sequence=[row_colors[COLOUR[main["label"]]].rsplit(",", 1)[0] + ", 0.9)"])
     _small.for_each_annotation(lambda a: a.update(text=f"<b>{a.text.split('=', 1)[-1]}</b>"))
@@ -152,9 +159,8 @@ elif not _by_month.empty:
         _avg = float(_by_month.loc[_sub, _done_months or months].mean())
         _row = len(_order) // _wrap + (1 if len(_order) % _wrap else 0) - _i // _wrap
         _small.add_hline(y=_avg, line_dash="dot", line_color="rgba(200,200,200,0.7)", row=_row, col=_i % _wrap + 1)
-    _rows = -(-len(_order) // _wrap)
-    _small.update_layout(height=230 * _rows + 30, margin=dict(l=0, r=0, t=30, b=0), showlegend=False,
-                         bargap=0.25)
+    _small.update_layout(height=_plot_h + 30 + SMALL_LABELS_PX, margin=dict(l=0, r=0, t=30, b=SMALL_LABELS_PX),
+                         showlegend=False, bargap=0.25)
     _small.update_xaxes(type="category", tickangle=-45, showticklabels=True)
     _small.update_yaxes(tickprefix="£", tickformat=",.0f", matches=None, showticklabels=True, automargin=True,
                         gridcolor="rgba(128,128,128,0.15)")
