@@ -7,6 +7,7 @@ HELP = (
     "/spent &lt;what&gt; — a category or merchant this month against last, e.g. <code>/spent takeaway</code>\n"
     "/week — this week so far; <code>/week last</code> for last week\n"
     "/month — this month so far, with budgets; <code>/month last</code> for last month\n"
+    "/year — the year in review so far; <code>/year last</code> for last year\n"
     "/payday — the next payday, and what usually goes out before it\n"
     "/upcoming — subscriptions and bills due in the next 30 days; <code>/upcoming 7</code> for a week\n"
     "/subs — your subscriptions and what they cost, with a tap to switch off one you've cancelled\n"
