@@ -8,7 +8,7 @@ individually, e.g. a "Refunds" subcategory under "Income" is Excluded rather tha
 Roles drive what actually counts as income or spend throughout the dashboard, so a refund or
 an internal transfer between your own accounts doesn't inflate your real income or spend.
 
-![Categories in Settings, with each one's role](../images/settings-categories.png)
+![Refunds is a subcategory of Income set to Excluded. Switching it to Income in Settings moves £424.73 of refunds into Actual income on the Overview](../images/categories.gif)
 
 This is why most of the dashboard shows two versions of the same figures:
 
