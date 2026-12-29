@@ -19,6 +19,10 @@ Merchants are learned too. Each merchant's usual categories feed the quick taps,
 
 ## See it
 
+One payment from start to finish: it arrives on Telegram, you tap Enrich and say what it was, and the next run files it with your words and its whole history.
+
+![A payment arrives on Telegram, is enriched with a reply, and shows up classified on the dashboard](docs/images/full-flow.gif)
+
 ![A tour of the dashboard: the Overview, Transactions, Category Drill-Down, Budget and the Queue](docs/images/tour.gif)
 
 On Telegram: a payment as it arrives, `/budget`, and the year in review.

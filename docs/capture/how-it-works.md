@@ -15,4 +15,8 @@
 11. Budgets are checked after each run: a budget message in the morning (on the days you choose), an instant alert when a category is near or over, and `/budget` on demand (see [Budgets](../money/budgets.md))
 12. Local Streamlit dashboard lets you explore your spending, view charts, correct labels, track subscriptions and budgets, and ask questions of your data (see [Ask](../money/ask.md))
 
+The whole loop for one payment: it arrives on Telegram, Enrich and a one-line reply, then the classifier files it and the payment page shows every step.
+
+![A payment arrives on Telegram, is enriched with a reply, and shows up classified on the dashboard](../images/full-flow.gif)
+
 <img src="../images/telegram-card.png" width="360" alt="A payment card on Telegram: the details, a quick tap, Enrich, Split and Skip">
