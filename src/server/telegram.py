@@ -279,9 +279,10 @@ class TelegramBot:
             f"<b>{suggestion['txn_count']}</b> transactions from {field_label.lower()} "
             f"<b>{html.escape(suggestion['match_value'])}</b> have always been categorized as "
             f"<b>{html.escape(suggestion['category'])} › {html.escape(suggestion['subcategory'])}</b>.",
-            "",
-            f'Suggested context: "{html.escape(suggestion["auto_context"])}"',
         ]
+        # A rule that only files the payment has no context to give: no line saying "".
+        if suggestion.get("auto_context"):
+            lines += ["", f'Suggested context: "{html.escape(suggestion["auto_context"])}"']
         if suggestion.get("llm_reasoning"):
             lines += ["", f"🤖 {html.escape(suggestion['llm_reasoning'])}"]
         lines += ["", "Create a rule so future ones skip the card and go straight to that category?"]
