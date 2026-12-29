@@ -17,9 +17,15 @@ The dashboard opens on <http://localhost:8502>. Every page shows a **Demo mode**
 
 - About 750 payments over the last six months, up to today, across every default category: a salary,
   rent and bills on fixed days, everyday spending, a week abroad, savings and investments.
-- Each payment has context, as a quick tap or a short note, and its category.
-- Five budgets, set from the first month, so past months are judged against them too.
-- Nine subscriptions, and one rule.
+- How each was answered: mostly quick taps on Telegram, some notes for the classifier, a few left
+  until they timed out, and the rent, salary and morning coffee caught by three rules.
+- What the app did along the way: the hourly runs (08:00 to 22:00) of the last 90 days, the Claude
+  calls each made and what they cost, a couple of runs with problems, the second look's verdicts,
+  and the weekly and monthly summaries and budget alerts that would have been sent.
+- Things waiting for you: three payments in the queue, one on a second-look card, a rule suggestion,
+  and a split shop.
+- Five budgets, set from the first month, so past months are judged against them too, nine
+  subscriptions, and the monthly checks' reports.
 
 Every name is made up. The same month always gives the same payments.
 

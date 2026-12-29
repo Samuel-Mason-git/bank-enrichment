@@ -59,7 +59,7 @@ def main(argv: list[str]) -> int:
             return 1
     print(f"Demo dashboard on http://localhost:{PORT} (Ctrl+C to stop it; `--stop` to remove the database).")
     return subprocess.run([sys.executable, "-m", "streamlit", "run", str(ROOT / "src" / "dashboard" / "dashboard.py"),
-                           "--server.port", PORT], env=os.environ).returncode
+                           "--server.port", PORT, "--client.toolbarMode", "viewer"], env=os.environ).returncode
 
 
 if __name__ == "__main__":

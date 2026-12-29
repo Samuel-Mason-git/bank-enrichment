@@ -1,6 +1,5 @@
-"""Demo mode (demo/): invented payments that end with the current month, and settings that keep the
-demo away from the live configuration. The seed itself runs against its own Docker database, so it
-isn't run here; demo/run.py's first start is the check that it works."""
+"""Demo mode (demo/): invented payments that end with the current month, settings that keep the demo
+away from the live configuration, and the seed's history, filled into the test database."""
 import os
 import subprocess
 import sys
@@ -57,3 +56,25 @@ def test_demo_env_holds_nothing_secret():
     names = {line.split("=", 1)[0] for line in (ROOT / "demo" / "demo.env").read_text().splitlines()
              if line and not line.startswith("#")}
     assert names == {"DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"}
+
+
+# ── The seed's history ────────────────────────────────────────────────────────
+
+def test_the_seed_gives_every_page_something_to_show(db):
+    import history
+    import seed
+    from zoneinfo import ZoneInfo
+    assert seed.fill(db, date(2026, 12, 29)) > 700
+    count = lambda sql: db.execute(sql).fetchone()[0]
+    for table in ("runs", "llm_calls", "log_events", "judge_reviews", "split_events", "rule_suggestions",
+                  "category_proposals", "summaries", "check_reports", "budget_alerts", "prompt_versions"):
+        assert count(f"SELECT COUNT(*) FROM {table}"), f"{table} is empty"
+    assert count("SELECT COUNT(*) FROM needs_context") == history.WAITING
+    assert count("SELECT COUNT(*) FROM llm_calls WHERE prompt_version IS NULL") == 0
+    # Quick taps, the classifier and rules all filed some
+    sources = dict(db.execute("SELECT source, COUNT(*) FROM label_events GROUP BY 1").fetchall())
+    assert {"quick_tap", "llm", "rule"} <= set(sources)
+    # Runs only in the worker's hours, and nothing dated after the day it was seeded for
+    hours = {r[0].astimezone(ZoneInfo("Europe/London")).hour for r in db.execute("SELECT started_at FROM runs")}
+    assert hours <= set(history.RUN_HOURS)
+    assert count("SELECT COUNT(*) FROM label_events WHERE set_at > '2026-12-29 18:00+00'") == 0
