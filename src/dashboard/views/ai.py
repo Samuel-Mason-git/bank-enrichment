@@ -173,8 +173,9 @@ else:
     st.caption("A new version appears whenever a prompt's wording changes, so a change can be judged on cost "
                "and on how often its replies were unusable.")
     versions = _summary(["job_label", "prompt_version"])
-    first_used = calls.groupby("prompt_version")["started_at"].min()
-    versions["first_used"] = versions["prompt_version"].map(first_used)
+    # A merge, not .map(): with no versions recorded at all, mapping through an empty datetime series fails
+    first_used = calls.groupby("prompt_version")["started_at"].min().rename("first_used")
+    versions = versions.merge(first_used, left_on="prompt_version", right_index=True, how="left")
     st.dataframe(versions.rename(columns={"job_label": "Job", "prompt_version": "Version",
                                           "first_used": "First used"}),
                  hide_index=True, width="stretch",
