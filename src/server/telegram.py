@@ -53,7 +53,9 @@ class TelegramBot:
             try:
                 response = requests.post(url, json=payload, timeout=10)
             except requests.RequestException as e:
-                log.error(f"Telegram API request to {endpoint} failed (attempt {attempt + 1}/{attempts}): {e}")
+                # requests puts the URL in its message, and the URL holds the bot token.
+                reason = str(e).replace(self.api_key, "<token>")
+                log.error(f"Telegram API request to {endpoint} failed (attempt {attempt + 1}/{attempts}): {reason}")
                 if last:
                     return None
                 _sleep(RETRY_WAITS[min(attempt, len(RETRY_WAITS) - 1)])
