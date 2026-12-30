@@ -199,7 +199,11 @@ def _prompt_fn(job):
 def _call(con, run_id, at, job, model, txn_ids, rng, error=None):
     import llm_calls
     fn = _prompt_fn(job)
-    llm_calls._store_version(fn)
+    # Straight into this database: llm_calls._store_version skips versions this process stored elsewhere.
+    version, source = llm_calls._version_and_source(fn)
+    if source is not None:
+        con.execute("INSERT INTO prompt_versions (prompt_version, source) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                    [version, source])
     n = max(len(txn_ids), 1)
     tokens = {"input": 900 + 260 * n, "cache_write_5m": 0, "cache_write_1h": 0,
               "cache_read": 3800 if model == SONNET else 0, "output": 120 + 90 * n}
@@ -209,7 +213,7 @@ def _call(con, run_id, at, job, model, txn_ids, rng, error=None):
                cache_write_1h_tokens, cache_read_tokens, output_tokens, cost_usd, txn_ids, error, parsed, answered,
                expected, stop_reason)
            VALUES (%s, %s, %s, %s, %s, %s, %s, 0, 0, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        [at, rng.randint(1800, 9000), run_id, job, llm_calls.prompt_version(fn), model, tokens["input"], tokens["cache_read"], tokens["output"],
+        [at, rng.randint(1800, 9000), run_id, job, version, model, tokens["input"], tokens["cache_read"], tokens["output"],
          0 if error else cost, json.dumps(txn_ids), error, None if error else True,
          None if error else len(txn_ids), len(txn_ids), None if error else "end_turn"])
     return 0 if error else cost
@@ -222,8 +226,11 @@ def runs(con, now: datetime, by_run: dict) -> None:
     first = (now - timedelta(days=RUN_DAYS)).replace(minute=0, second=0, microsecond=0)
     hours = int((now - first).total_seconds() // 3600)
     daytime = [h for h in range(hours) if _runs_then(first + timedelta(hours=h))]
-    problem_hours = set(rng.sample(daytime, 3))
-    skipped_hour = rng.choice(daytime)
+    # The skipped run and the failed ones are hours the classifier labelled nothing in, since a skipped run
+    # makes no calls and a failed one leaves its payments for the next.
+    quiet = [h for h in daytime if first + timedelta(hours=h) not in by_run]
+    skipped_hour, *problems = rng.sample(quiet, 4)
+    problem_hours = set(problems)
     for h in range(hours + 1):
         start = first + timedelta(hours=h)
         if start > now:
@@ -364,11 +371,11 @@ def _summary(con, period, key, s, sent: date | datetime) -> None:
                  s["total_saved"], at])
 
 
-def budget_alerts(con, today: date, budgets: dict[str, float]) -> None:
+def budget_alerts(con, now: datetime, budgets: dict[str, float]) -> None:
     """The near and over alerts each budget would have sent, month by month."""
     import budgets as bg
     first = con.execute("SELECT MIN(created_at)::date FROM transactions").fetchone()[0].replace(day=1)
-    spend = bg.spend_by_month(first, bg.month_end(today), con)
+    spend = bg.spend_by_month(first, bg.month_end(now.date()), con)
     parents = dict(con.execute("SELECT name, id FROM parent_categories").fetchall())
     for (month, name), spent in spend.items():
         if name not in budgets:
@@ -378,7 +385,7 @@ def budget_alerts(con, today: date, budgets: dict[str, float]) -> None:
             if share >= line:
                 sent = datetime(month.year, month.month, min(day, 28), 13, tzinfo=timezone.utc)
                 con.execute("INSERT INTO budget_alerts (parent_id, month, kind, sent_at) VALUES (%s, %s, %s, %s)",
-                            [parents[name], month, kind, min(sent, datetime.now(timezone.utc))])
+                            [parents[name], month, kind, min(sent, now)])
 
 
 def checks(con, now: datetime) -> None:

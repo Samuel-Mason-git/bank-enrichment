@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "demo"))
 
 from demo_env import DB, point_at_demo  # noqa: E402
+import seed  # noqa: E402
 
 COMPOSE = ["docker", "compose", "-f", str(ROOT / "demo" / "docker-compose.yml")]
 PORT = "8502"
@@ -38,13 +39,19 @@ def _wait_for_postgres(seconds: int = 60) -> None:
             time.sleep(1)
 
 
-def _has_payments() -> bool:
+def _seeded() -> bool:
+    """Whether the demo database is filled. One the seed started but didn't finish is an error, not empty."""
     try:
         with psycopg.connect(host=DB["host"], port=DB["port"], user=DB["user"], password=DB["password"],
                              dbname=DB["dbname"], connect_timeout=3) as con:
-            return bool(con.execute("SELECT 1 FROM transactions_raw LIMIT 1").fetchone())
+            has_payments = bool(con.execute("SELECT 1 FROM transactions_raw LIMIT 1").fetchone())
+            finished = bool(con.execute("SELECT to_regclass(%s)", [seed.FINISHED]).fetchone()[0])
     except (psycopg.OperationalError, psycopg.errors.UndefinedTable):
         return False
+    if has_payments and not finished:
+        raise SystemExit("The last fill of the demo database didn't finish, so it's only partly there. Run "
+                         "`demo/run.py --stop` to remove it, then `demo/run.py` to start again.")
+    return finished
 
 
 def main(argv: list[str]) -> int:
@@ -53,13 +60,13 @@ def main(argv: list[str]) -> int:
     point_at_demo()
     subprocess.run([*COMPOSE, "up", "-d"], check=True)
     _wait_for_postgres()
-    if not _has_payments():
-        import seed
+    if not _seeded():
         if seed.main() != 0:
             return 1
     print(f"Demo dashboard on http://localhost:{PORT} (Ctrl+C to stop it; `--stop` to remove the database).")
     return subprocess.run([sys.executable, "-m", "streamlit", "run", str(ROOT / "src" / "dashboard" / "dashboard.py"),
-                           "--server.port", PORT, "--client.toolbarMode", "viewer"], env=os.environ).returncode
+                           "--server.port", PORT, "--server.address", "127.0.0.1",
+                           "--client.toolbarMode", "viewer"], env=os.environ).returncode
 
 
 if __name__ == "__main__":

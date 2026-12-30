@@ -26,6 +26,8 @@ from demo_env import DB, point_at_demo  # noqa: E402
 
 BUDGETS = {"Food & Drink": 1200, "Entertainment": 275, "Shopping": 400, "Transport": 650,
            "Personal Care & Consumables": 90}
+# Made as the seed's last step, so a database with payments but without it is one whose fill didn't finish.
+FINISHED = "demo_seed_finished"
 SUBSCRIPTIONS = [("Rent", "Juniper Lettings", 950), ("Broadband", "Fibrelane", 40), ("Mobile", "Pocket Mobile", 15),
                  ("Streambox", "Streambox", 10.99), ("Melody Stream", "Melody Stream", 7.99),
                  ("Assistant Tools", "Assistant Tools Co", 18), ("Cloudstore", "Cloudstore", 2.99),
@@ -51,12 +53,13 @@ def main(today: date | None = None) -> int:
     db.init_db()
     con = server_db.get_con()
     if con.execute("SELECT 1 FROM transactions_raw LIMIT 1").fetchone():
-        print(f"{DB['dbname']} already has payments. To start again: "
+        print(f"{DB['dbname']} already has payments (from a fill that may not have finished). To start again: "
               "docker compose -f demo/docker-compose.yml down, then run demo/run.py.")
         return 1
     count = fill(con, today)
+    con.execute(f"CREATE TABLE {FINISHED} (finished_at timestamptz NOT NULL DEFAULT now())")
     print(f"Seeded {count} payments, {len(BUDGETS)} budgets and {len(SUBSCRIPTIONS)} subscriptions, with their "
-          f"history, into {DB['dbname']} on localhost:{DB['port']}.")
+          f"history, into {DB['dbname']} on {DB['host']}:{DB['port']}.")
     return 0
 
 
@@ -80,7 +83,9 @@ def fill(con, today: date | None = None) -> int:
     set_subcategory_role(received, "income")
     upsert_subcategory("Loan Repayments", loans)
 
-    payments = build_payments(today=today)
+    now = datetime.now(timezone.utc) if today is None else datetime(today.year, today.month, today.day, 18,
+                                                                     tzinfo=timezone.utc)
+    payments = build_payments(today=now.date(), until=now)
     for item in payments:
         data = item["payload"]["data"]
         # The same insert the server's webhook makes, so the rows look like real ones
@@ -89,8 +94,6 @@ def fill(con, today: date | None = None) -> int:
             [data["id"], json.dumps(item["payload"]), data["created"]],
         )
     first = datetime.fromisoformat(min(p["payload"]["data"]["created"] for p in payments).replace("Z", "+00:00"))
-    now = datetime.now(timezone.utc) if today is None else datetime(today.year, today.month, today.day, 18,
-                                                                     tzinfo=timezone.utc)
     ids = {(p, s): (pid, sid) for p, s, pid, sid in con.execute(
         """SELECT p.name, s.name, p.id, s.id FROM subcategories s JOIN parent_categories p ON p.id = s.parent_id
            WHERE s.archived_at IS NULL AND p.archived_at IS NULL""").fetchall()}
@@ -110,7 +113,7 @@ def fill(con, today: date | None = None) -> int:
     history.backdate_settings(con, first)
 
     history.summaries(con, now.date())
-    history.budget_alerts(con, now.date(), BUDGETS)
+    history.budget_alerts(con, now, BUDGETS)
     history.checks(con, now)
     return len(payments)
 

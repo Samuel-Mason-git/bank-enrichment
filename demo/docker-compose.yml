@@ -6,6 +6,6 @@ services:
     environment:
       POSTGRES_PASSWORD: demo
     ports:
-      - "5433:5432"   # 5433 on purpose: your own Postgres on 5432 is left alone
+      - "127.0.0.1:5433:5432"   # this machine only; 5433 on purpose, so your own Postgres on 5432 is left alone
     tmpfs:
       - /var/lib/postgresql   # Postgres 18 wants the mount one level up; kept in memory, gone on stop

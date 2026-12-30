@@ -7,7 +7,8 @@ merchant's address and online/ATM flags. Every name is made up.
 
 Every subcategory in the default taxonomy (src/pipeline/database_functions.py) gets payments, and so
 do the two generic loan subcategories. The six months end with the month of `today`, so the
-dashboard's "this month" and budgets have something in them; nothing is dated after `today`. The
+dashboard's "this month" and budgets have something in them; nothing is dated after `until` (now, by
+default), not even later the same day. The
 same seed and month always give the same output.
 """
 import random
@@ -226,10 +227,17 @@ def _monzo_fields(data: dict, parent: str, sub: str) -> None:
         data["merchant"].update(category=category, emoji=emoji)
 
 
-def build_payments(seed: int = 42, today: date | None = None) -> list[dict]:
-    """Six months of invented payments up to `today` (default: the real one), oldest first. Each item is
-    {"payload", "parent", "subcategory"}."""
-    today = today or date.today()
+def _created(row: dict) -> datetime:
+    return datetime.fromisoformat(row["data"]["created"].replace("Z", "+00:00"))
+
+
+def build_payments(seed: int = 42, today: date | None = None, until: datetime | None = None) -> list[dict]:
+    """Six months of invented payments up to `until` (default: the end of `today`, or now when neither is
+    given), oldest first. Each item is {"payload", "parent", "subcategory"}."""
+    if until is None:
+        until = datetime.now(timezone.utc) if today is None else \
+            datetime(today.year, today.month, today.day, tzinfo=timezone.utc) + timedelta(days=1, microseconds=-1)
+    today = today or until.date()
     start = _start(today)
     rng = random.Random(seed)
     rows: list[dict] = []
@@ -262,8 +270,8 @@ def build_payments(seed: int = 42, today: date | None = None) -> list[dict]:
              city="Dublin", country="IE", description="DUBLIN PUB LUNCH")
     labels.append(("Food & Drink", "Lunches Out"))
 
-    # Oldest first, with labels kept in step with the payloads, and nothing after today
-    order = sorted((k for k in range(len(rows)) if rows[k]["data"]["created"][:10] <= f"{today}"),
+    # Oldest first, with labels kept in step with the payloads, and nothing after `until`
+    order = sorted((k for k in range(len(rows)) if _created(rows[k]) <= until),
                    key=lambda k: rows[k]["data"]["created"])
     out = []
     for k in order:
