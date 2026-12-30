@@ -163,6 +163,10 @@ page = st.navigation({
     ],
 }, position="top")
 
+# Demo mode (demo/run.py) runs on its own demo_ database: say so on every page, so it's never taken for real data.
+if os.getenv("DB_NAME", "").startswith("demo_"):
+    st.info("Demo mode: every payment here is invented. Nothing is sent to Claude, Telegram or Monzo.", icon="🧪")
+
 
 # ── Sidebar filters ────────────────────────────────────────────────────────────
 

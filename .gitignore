@@ -3,6 +3,9 @@
 config/.env
 config/.env.*
 !config/.env.example
+# Demo mode's settings hold nothing secret (demo/demo.env); a local demo bot's token would go in .env.demo
+!demo/demo.env
+demo/.env.demo
 
 # Database files
 *.db
