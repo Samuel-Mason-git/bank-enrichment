@@ -55,6 +55,8 @@ python src/pipeline/run_monthly_checks.py code --tests    # the code check, with
 Each run is a row in `check_reports`: which check, when, its status, and its findings as JSON. The table is backed up
 with everything else. Anything not all clear is also sent to Telegram, unless `--no-telegram` is given.
 
+![Settings, Checks tab: the latest report from each check](../images/settings-checks.png)
+
 ## What it doesn't do
 
 - It doesn't fix anything. A check says what's wrong; you decide what to change. The taxonomy review, which proposes

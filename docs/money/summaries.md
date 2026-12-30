@@ -4,6 +4,8 @@
 
 The pipeline sends two kinds of Telegram summary, automatically.
 
+<img src="../images/telegram-week.gif" width="260" alt="The weekly summary"> <img src="../images/telegram-month.gif" width="260" alt="The monthly summary"> <img src="../images/telegram-year.gif" width="260" alt="The year in review">
+
 **Weekly summary** — sent every Monday for the week just ended (Mon–Sun):
 
 - Total spend and income (skipped transactions excluded)

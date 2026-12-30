@@ -8,6 +8,8 @@ A webhook for a transaction already stored is ignored. Some merchants (e.g. Aldi
 fire when the transaction settles, days after the purchase, and that must not become a second
 transaction.
 
+![Payment details: what Monzo sent, and what the payment has now](../images/payment.png)
+
 ## Why store context separately from labels
 
 Labels change. The categories you care about today won't be the same in five 

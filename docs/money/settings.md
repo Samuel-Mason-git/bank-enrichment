@@ -5,6 +5,8 @@
 Everything you can change without touching the code is on the dashboard's **Settings** page, in tabs. Pages that
 have settings link to the right tab, and the page says "Set this up in Settings → …".
 
+![Settings: a look through the tabs](../images/settings.gif)
+
 ## Setup check
 
 Whether each part of the app is working, checked when you press **Run the checks** (two of the checks
@@ -27,6 +29,8 @@ Transfer or Excluded), and adding, renaming, moving or deleting categories. You 
 subcategory, reassign them, or wipe a category's labels so they're classified again. See
 [Categories and roles](../classification/categories-and-roles.md) and [Classification](../classification/classification.md).
 
+![Settings, Categories tab](../images/settings-categories.png)
+
 ## Budgets
 
 When the budget message comes to Telegram (off, every morning, weekdays only, chosen days of the week, or monthly on a day
@@ -34,6 +38,8 @@ you pick). Which instant alerts you get: halfway, nearly used up, over budget, o
 fire at (the halfway and nearly-used-up percentages, the pace rule, the weekly limit), the quiet hours, and which categories
 get no alerts are all set here too. Where a category has subscriptions, the halfway, nearly-used-up and pace points apply to
 what its budget leaves after them. The budgets themselves are set on the Budget page. See [Budgets](budgets.md).
+
+![Settings, Budgets tab](../images/settings-budgets.png)
 
 ## Alerts
 
@@ -43,6 +49,8 @@ what its budget leaves after them. The budgets themselves are set on the Budget 
 - **Subscriptions:** whether to ask to update a price that has repeated, and after how many payments (default 3); a changed price (on or off, and the change that counts in pounds and percent, default 50p and 5%),
   and a missed payment (on or off, and how many days late before the alert, default 7). See
   [Subscriptions](../capture/subscriptions.md#alerts).
+
+![Settings, Alerts tab](../images/settings-alerts.png)
 
 Each value has a range. A value out of range is refused when you save it, and falls back to its default if it's ever stored badly.
 
@@ -54,6 +62,8 @@ Each value has a range. A value out of range is refused when you save it, and fa
 - **Telegram chat timeout:** minutes after a question before a chat starts afresh (default 30).
 - **Budget suggestion timeout:** minutes a suggestion waits for a tap (default 30).
 - **Daily limit:** the most the Ask page and Telegram may spend on Claude in a day. See [Ask](ask.md).
+
+![Settings, Ask tab](../images/settings-ask.png)
 
 A chat that's already open keeps its model until it starts afresh.
 
@@ -71,6 +81,8 @@ warning, so the wipe is never a surprise. See [Categories and roles](../classifi
 
 Where the data is kept. The page shows each layer and tests the optional bronze copy. It doesn't change
 anything: those settings live in `config/.env`, and the setup command writes them.
+
+![Settings, Storage tab](../images/settings-storage.png)
 
 - **Live database:** the one the app reads. Shown with its host, port and name. The password isn't shown.
 - **Bronze copy:** optional, off by default. Shows its kind (folder or bucket), where it goes, how many copies
