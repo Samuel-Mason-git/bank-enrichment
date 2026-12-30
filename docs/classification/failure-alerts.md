@@ -10,3 +10,5 @@ balance too low, API key rejected, other Claude API errors, and the judge holdin
 transactions back. Alerts contain a kind, what to do about it, and counts — never 
 transaction text, and never an error's own message, since a parse error quotes the 
 model's output. An alert that can't be sent is dropped, and the log line stands.
+
+<img src="../images/telegram-alert.png" width="360" alt="The alert for running out of Anthropic credit: classification is paused until you top up, and nothing is lost">

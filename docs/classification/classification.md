@@ -4,6 +4,8 @@
 
 A multi-pass classification system runs every hour through the day on the server, against the shared database:
 
+![A payment arrives on Telegram, is enriched with a reply, and shows up classified on the dashboard](../images/full-flow.gif)
+
 **Pass 0 — Match existing taxonomy:** Claude first checks whether each transaction 
 confidently matches an already-existing subcategory. If it does, the transaction is 
 classified immediately and the remaining passes are skipped. This keeps the taxonomy 

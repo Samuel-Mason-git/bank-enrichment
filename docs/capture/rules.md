@@ -6,6 +6,8 @@ Rules are matched against each incoming transaction before the Telegram notifica
 If a rule matches, the transaction is auto-enriched with the rule's context and the 
 notification is skipped entirely.
 
+![Making a rule for Town Centre Parking: the preview shows the 12 payments it would have caught, then a new parking payment arrives and the rule files it with no question asked](../images/rules.gif)
+
 Each rule specifies:
 
 | Field | Description |
@@ -77,6 +79,10 @@ Each pipeline run also scans your already-classified transactions for a merchant
 counterparty that has shown up 5+ times with the *exact same* category/subcategory every
 single time — one disagreement anywhere in its history disqualifies it, since the whole
 point is a pattern reliable enough to automate.
+
+![Creating a rule from a suggestion on the dashboard](../images/rule-suggestion.gif)
+
+<img src="../images/telegram-rule-suggestion.gif" width="360" alt="The same suggestion on Telegram, accepted with Create rule">
 
 Statistical consistency in your own history isn't the same as a merchant being safe to
 automate, though — a supermarket that's happened to be Groceries every time so far could
